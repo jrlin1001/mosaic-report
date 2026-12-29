@@ -42,3 +42,15 @@
 #coPreview{width:100%;max-width:890px;box-shadow:0 2px 9px #293e501a;border:1px solid var(--line)}
 @media(max-width:1080px){.reporting #workspace{padding:18px}.reporting main{grid-template-columns:195px minmax(0,1fr)}.co-view{grid-template-columns:1fr}.co-shell .panel{padding:15px}.co-metrics span{display:grid;gap:1px}}
 @media(max-width:870px){.reporting main{display:block}.reporting #rail{display:block;padding:10px}.reporting #rail>*:not(.co-steps){display:none}.co-steps{grid-template-columns:repeat(3,1fr)}.co-steps button{padding:5px;gap:5px;font-size:11px}.co-paths{grid-template-columns:1fr}.co-steps b{display:none}}
+.md-file{overflow-wrap:anywhere;color:var(--deep);font-size:12px}
+.md-file b{color:var(--teal);padding-right:6px}
+.md-sections{overflow:auto;max-height:42vh;min-height:100px}
+.md-row{display:grid;gap:9px;padding:12px 6px;border-top:1px solid var(--line)}
+.md-settings{border:0;padding:0}
+.md-settings select{max-width:100%}
+#mdReview:empty{display:none}
+#mdLoose{overflow-wrap:anywhere}
+#mdLoose label{margin-top:8px}
+.co-mosaic{background:#eff8f7;border:1px solid #c8e4df;border-radius:8px;padding:13px 16px}
+.co-mosaic summary{margin-top:7px}
+.co-mosaic .small{overflow-wrap:anywhere}

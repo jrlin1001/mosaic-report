@@ -10,7 +10,8 @@ import numpy as np
 import pandas as pd
 
 from cohort_import import check_name, read_summaries, SCOPES, summary_archive
-from cohort_stats import compute
+import mosaic_audit
+import report_csv
 from workspace import blob, jsonbytes, Section, VERSION
 
 FAMILIES = ("gate","double","mean","topic","ifm","pair","graph")
@@ -113,6 +114,7 @@ class Reports:
         self.history={}
         self.codes={}
         self.labels={}
+        self.area_codes={}
         self.study=None
 
     def _code(self,k,v):
@@ -150,17 +152,22 @@ class Reports:
         else:
             raise ValueError("Unknown study input.")
         maps=_maps(meta,self.labels.setdefault(kind,{}))
+        native,roi_codes=mosaic_audit.inspect(sections,self.area_codes)
+        if native:
+            imported={g for section in sections for g in getattr(section,"mosaic",{}).get("gates",[])}
+            binary=list(dict.fromkeys(native["gates"]+[c for c in binary if c not in imported
+                        and not c.lower().startswith(("roi_","qc_")) and c.lower()!="group"]))
         token=secrets.token_hex(10)
         demo=any(s.meta["demo"] for s in sections)
         self.study=dict(kind=kind,source=source,sections=sections,hashes=hashes,maps=maps,token=token,demo=demo,
-                        features=features,columns=columns)
-        return dict(token=token,kind=kind,fields=columns,gates=binary,features=features,
+                        features=features,columns=columns,mosaic=native,rois=roi_codes)
+        return dict(token=token,kind=kind,mosaic=native,fields=columns,gates=binary,features=features,
                     labels={key:[dict(value=v,label=k) for k,v in table.items()] for key,table in maps.items()},
                     patients=len(set(r["patient"] for r in meta)),slides=len(set((r["source"],r["slide"]) for r in meta)),
                     samples=len(set((r["patient"],r["sample"]) for r in meta)),sections=len(meta),
                     cells=sum(r["n"] for r in meta),copies=demo,
                     regions=sorted({r["scope"] for r in source["rows"]}) if source else [],
-                    warnings=(source or {}).get("warnings",[]))
+                    warnings=(source or native).get("warnings",[]))
 
     def _coded(self, rows):
         for row in rows:
@@ -261,7 +268,9 @@ class Reports:
                     return False
                 return cfg["mode"]=="descriptive" or label("group" if cfg["mode"]=="groups" else "timepoint") in (cfg["a"],cfg["b"])
             included=[s for s in study["sections"] if selected(s)]
+            mosaic_audit.configure(study,included,opts)
             source=from_cells(included,opts,coded)
+            mosaic_audit.audit(self,included,cfg,source,coded)
             if cfg["ifm"] and cfg["sensitivity"] and len(study["maps"]["source"])>1:
                 source["methods"].append("All included sources use one IFM reference. Cohort medians include eligible specimens from all selected sources.")
         step(2,"Matching patients and estimating uncertainty…")
@@ -376,7 +385,8 @@ class Reports:
                     components.append(dict(**meta,feature=key,**component))
         _write_csv(coded/"measurements.csv",measurements)
         _write_csv(coded/"ifm_components.csv",components)
-        entry=dict(id=run_id,created=stamp,counts=counts,regions=regions,warnings=warnings,changes=changes,
+        tables=report_csv.downloads(ws,coded,report)
+        entry=dict(tables=tables,id=run_id,created=stamp,counts=counts,regions=regions,warnings=warnings,changes=changes,
                    recipe=recipe,pages=[ws.download(p)["download"] for p in pages],
                    report=ws.download(folder/"report.pdf"),settings=ws.download(settings),
                    data=ws.archive(coded,f"coded-{run_id}.zip"),tests=len(results))

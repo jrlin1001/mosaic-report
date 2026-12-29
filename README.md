@@ -13,9 +13,42 @@ The project was previously called Mosaic-analyze. Existing tables, manifests and
 
 </details>
 
-## Windows development build · 1.0.0
+## Windows development build · 1.1.0
 
-The [Windows standalone workflow](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) attaches a tested build to each successful run. Sign in to GitHub, open the latest successful run and download **Mosaic-Report-1.0.0-Win64** under Artifacts. Extract the artifact and then the Win64 ZIP inside. The workflow checks the extracted executable in Chrome and uploads the build and checksum. The legacy release above remains v0.1.0. Use the workflow artifact for the reporting features.
+The [Windows standalone workflow](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) attaches a tested build to each successful run. Sign in to GitHub, open the latest successful run and download **Mosaic-Report-1.1.0-Win64** under Artifacts. Extract the artifact and then the Win64 ZIP inside. The workflow checks the extracted executable in Chrome and uploads the build and checksum. The legacy release above remains v0.1.0. Use the workflow artifact for the reporting features.
+
+## Import a Mosaic Data batch directly
+
+Use **Report → Import Mosaic Data** to open a folder, one or more ZIPs, or multiple loose exports. You can also start in **Data → Mosaic Data batch**. The local app recognizes the files from Mosaic Data v1.7.0. A batch can be an ordinary folder of exports. No intermediate workbook, renaming or CSV joins are needed.
+
+1. In Mosaic Data, export **All cells** (or **Export merged CSV**) once per section. Include the accompanying files you want to use. Keep repeated filenames in separate slide folders. The Report importer also accepts matching slide prefixes, a shared gate table and the existing batch manifest. Select just one full measurement table per section.
+2. In Report, check the detected slide, patient code and group. **Section details** shows file assignments, specimen, visit, batch, spatial calibration and LDA role. If a match is ambiguous, assign the file here. A shared cell ID sequence is insufficient evidence of a match. Compare the source slide and segmentation run before continuing.
+3. Supply missing patient codes in the review grid or include existing metadata. Use the same code for repeated sections. Only use the slide-ID shortcut if every slide represents a different patient. Group names are optional for descriptive reports. Choose **Import and continue**. The app validates the entire batch before replacing or adding sections.
+4. Check the QC switch and ROI selector. All cells stay in the local workspace. The initial report includes only passing cells when all sections have QC. With partial coverage the filter starts off. If enabled, sections without QC are excluded. Multiple ROIs default to a union that counts each cell once. Select one ROI or disable the split as needed. These regions do not define IFM compartments.
+5. Select **Generate report**. Under **Download CSVs** choose any table individually or use **Coded tables** to save them together with settings and models. Export before closing the session.
+
+| Native file | Treatment |
+| --- | --- |
+| Mosaic-Data-cells.csv or Mosaic-Data-joined.csv | Keeps original measurements and applied calls. One table per coordinate frame with unique positive cell IDs. Selected-cell exports alone cannot establish whole-tissue denominators. |
+| gates.json | Restores thresholds, operators, joint gates, locks and approvals. Existing calls must agree. Missing marker calls are omitted from that marker’s denominator. |
+| gateTable.csv or gateTable.xlsx | Matches cutoffs by slide. Including this file applies recorded cutoffs. Confirm CyCIF (strict), natural log (inclusive), or raw (inclusive) because the wide file does not encode the operator. Check the selected slide under Section details. |
+| Mosaic-Data-ROI-membership.csv | Joins every ROI column by CellID within the section and preserves overlaps. Use this file when geometry and cell coordinates are in different frames. |
+| Mosaic-Data-ROIs.csv or GeoJSON | Builds membership from area shapes in the original coordinate frame and preserves QC roles. Supplied memberships must agree. When QC is absent, explicit include/exclude roles can supply ROI-only QC, which is flagged. |
+| Mosaic-Data-QC.csv | Imports status, pass flag, individual checks and reasons by CellID. Blank inactive checks stay inactive. Existing flags must agree. Reasons stay local to the cell workspace. |
+
+For an existing manifest use **path** relative to the manifest. An optional slide metadata CSV can instead use **slideName**, **patient_id** and **Response** when slide names match uniquely. For a multi-slide export without slideName, folder names or table stems supply initial keys. Use **Batch settings** to set a shared pixel size or change whether to append sections. Local staging accepts up to 2 GiB per expanded file, 16 GiB per selection and 10,000 members, subject to available memory.
+
+### Download tables
+
+Each report offers **results.csv**, **patients.csv**, **measurements.csv**, **cohort_counts.csv** and **region_counts.csv**. Available additional tables include **batch_counts.csv**, **ifm_components.csv**, **topic_weights.csv**, **exclusions.csv** and **changes.csv**. The preview of a Mosaic Data batch also offers the following tables when applicable.
+
+| File | Contents |
+| --- | --- |
+| batch_qc.csv | Total and eligible cells per coded section, pass, review and fail counts and counts flagged by active checks. Individual checks may overlap. |
+| gate_summary.csv | Positive and measured cells before and after the QC selection, eligible fraction and lock or approval status for selected imported gates. |
+| roi_summary.csv | Per-area and union membership, QC passing and eligible counts by coded section. ROI codes are shown alongside local names on the comparison screen. |
+
+These three import checks cover whole sections in the selected analysis, before the minimum measurement count and patient aggregation. Their eligible counts reflect the QC switch. Do not sum overlapping areas. Report downloads omit source filenames, patient identifiers, free-text reasons and original imported ROI labels. Review marker names and small groups. The separate Data workspace export retains original cell-level fields. A coded result ZIP cannot substitute for the original batch.
 
 ## Generate a cohort report
 

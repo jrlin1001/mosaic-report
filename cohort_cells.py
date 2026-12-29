@@ -65,6 +65,12 @@ def _prepare(sections, cfg, excluded):
         m["sample"] = m.get("sample") or m["slideName"]
         m["timepoint"] = m.get("timepoint") or ""
         m["role"] = m.get("role") or "train"
+        if cfg.get("union") is not None:
+            cols=cfg["union"].get(m["id"],[])
+            if cfg["roi"] in df:raise ValueError("Reserved ROI union field already exists.")
+            if cols:
+                df=df.copy(deep=False)
+                df[cfg["roi"]]=df[cols].eq(1).any(axis=1).astype("uint8")
         m["id"] = str(i)
         if cfg.get("qc"):
             try:
@@ -89,7 +95,13 @@ def _classify(work, markers, excluded):
         s.usable = set()
         for marker in markers:
             try:
-                v = spatial._numeric(s.df, marker)
+                if marker in s.df and s.df[marker].isna().any():
+                    part=s.df.loc[s.df[marker].notna(),[marker]]
+                    if part.empty:raise ValueError("No measured calls.")
+                    excluded["Unmeasured cells omitted from individual marker denominators"] += len(s.df)-len(part)
+                    v=spatial._numeric(part,marker)
+                else:
+                    v = spatial._numeric(s.df, marker)
             except ValueError:
                 excluded["Unavailable or nonnumeric marker and section combinations"] += 1
                 continue
@@ -171,14 +183,16 @@ def _row(s, scope, frame, labels, weights, excluded):
     for col, feature in labels.items():
         if col not in s.usable:
             continue
-        v = spatial._numeric(frame, col)
+        measured=frame[col].notna()
+        if not measured.any():continue
+        v = spatial._numeric(frame if measured.all() else frame.loc[measured,[col]], col)
         if not feature.startswith("mean:"):
             numerators[feature] = int(v.sum())
         mean = float(v.mean())
         if not np.isfinite(mean):
             raise ValueError("Marker means must be finite.")
         values[feature] = mean
-        denominators[feature] = len(frame)
+        denominators[feature] = len(v)
     if hasattr(s, "topics"):
         counts = s.topics.loc[frame.index].value_counts()
         assigned = int(counts.sum())

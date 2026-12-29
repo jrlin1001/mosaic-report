@@ -76,11 +76,12 @@ class Handler(BaseHTTPRequestHandler):
         if page.startswith("file/"):
             path=self.server.state.files.get(page[5:])
             if path and path.is_file():
+                if path.suffix==".csv":return self.send(path.read_bytes(),"text/csv; charset=utf-8",name=path.name)
                 if path.suffix==".png":return self.send(path.read_bytes(),"image/png")
                 return self.send(path.read_bytes(),"application/octet-stream",name=path.name)
         page=page or "index.html"
         mime={"html":"text/html; charset=utf-8","js":"text/javascript; charset=utf-8","css":"text/css; charset=utf-8"}
-        if page in {"index.html","app.js","compare.js","charts.js","style.css","analysis.js","pop.js","spatial-ui.js","figure-ui.js","immune-ui.js","cohort.js","cohort.css"}:
+        if page in {"index.html","app.js","compare.js","charts.js","style.css","analysis.js","pop.js","spatial-ui.js","figure-ui.js","immune-ui.js","cohort.js","cohort.css","mosaic-import.js","csv-downloads.js","csv-downloads.css"}:
             return self.send((BASE/"web"/page).read_bytes(),mime[page.rsplit(".",1)[-1]])
         return self.send({},code=404)
 

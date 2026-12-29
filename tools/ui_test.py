@@ -203,6 +203,10 @@ def run(exe):
                     click("ptForest")
                     assert page.evaluate("panels.at(-1).spec.kind==='forest'")
                     print("PASS six synthetic specimens, both IFMs, score export and patient CI plots")
+                    tab("Report")
+                    click("coNew")
+                    from batch_ui_test import check_batch
+                    check_batch(page)
                     assert not errors,errors
                     print("PASS desktop UI")
                 except Exception:

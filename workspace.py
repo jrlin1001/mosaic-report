@@ -14,7 +14,7 @@ import tables as cells
 from spatial import run_spatial
 
 BASE = Path(__file__).resolve().parent
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 META = ("dataset", "slideName", "section", "patient", "sample", "timepoint", "cohort", "x", "y", "units", "role", "um_per_unit", "source", "batch", "response")
 KEY = META[:3]
 
@@ -151,7 +151,9 @@ class Section:
         index={gate_name(r):r for r in rules["gates"]}
         for rule in spec["gates"]:
             name=gate_name(rule)
-            if name in rules.get("locks",[]) and rule!=index.get(name):
+            locked = set(rules.get("locks", []))
+            locked_pair = any(gate_name(r) in locked and rule.get("marker") in r.get("pair", []) for r in index.values())
+            if (name in locked or locked_pair) and rule!=index.get(name):
                 raise ValueError(f"{name} is locked.")
             index[name]=rule
         rules["gates"]=list(index.values())
@@ -532,6 +534,9 @@ class Workspace:
 
     def dispatch(self,p):
         a=p["action"]
+        if a.startswith("mosaic_"):
+            import mosaic_batch
+            return mosaic_batch.dispatch(self,p)
         if a in ("cohort_inspect","cohort_run"):
             from cohort import Reports
             if self.cohort is None:

@@ -1,0 +1,13 @@
+.co-shell #coCsvDownloads {padding:16px 19px}
+#coCsvDownloads p {margin:3px 0 9px}
+#coCsvDownloads button {
+  position:relative;display:block;width:100%;text-align:left;white-space:normal;
+  padding:6px 21px 6px 3px;border:0;border-top:1px solid var(--line);
+  border-radius:0;overflow-wrap:anywhere;color:var(--teal)
+}
+#coCsvDownloads button::after {
+  content:"↓";position:absolute;top:50%;right:3px;
+  transform:translateY(-50%);font-size:16px
+}
+#coCsvDownloads button:hover {background:var(--wash)}
+#coCsvDownloads small {display:block;margin-top:1px}

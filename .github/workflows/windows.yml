@@ -1,0 +1,105 @@
+name: Windows standalone
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    outputs:
+      release: ${{ steps.marker.outputs.ready }}
+    env:
+      PACKAGE: Mosaic-Analyze-0.1.0-Win64
+      PYTHONUTF8: "1"
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+          architecture: x64
+          cache: pip
+      - name: Install test dependencies
+        run: |
+          python -m pip install --only-binary=:all: -r requirements.txt playwright
+      - name: Test source
+        shell: pwsh
+        run: |
+          python -m unittest discover -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'tests/__init__.py')) { python -m unittest discover -s tests -v }
+      - name: Build isolated Windows folder and ZIP
+        shell: pwsh
+        run: ./tools/build.ps1
+      - name: Test extracted application and browser workflow
+        shell: pwsh
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP 'Mosaic extracted package'
+          [IO.Compression.ZipFile]::ExtractToDirectory("$PWD\dist\$env:PACKAGE.zip", $dest)
+          $exe = Join-Path $dest "$env:PACKAGE\MosaicAnalyze.exe"
+          & $exe --self-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/ui_test.py --exe $exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mosaic-Analyze-0.1.0-Win64
+          path: |
+            dist/Mosaic-Analyze-0.1.0-Win64.zip
+            dist/Mosaic-Analyze-0.1.0-Win64.zip.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Check release marker in tested commit
+        id: marker
+        shell: pwsh
+        run: |
+          git cat-file -e "${env:GITHUB_SHA}:RELEASE" 2>$null
+          if ($LASTEXITCODE -eq 0 -and (Test-Path -Path RELEASE -PathType Leaf)) {
+            "ready=true" >> $env:GITHUB_OUTPUT
+          }
+          exit 0
+
+  release:
+    needs: windows
+    if: needs.windows.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: mosaic-analyze-release-v0.1.0
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Mosaic-Analyze-0.1.0-Win64
+      - name: Verify archive and create v0.1.0 once
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=Mosaic-Analyze-0.1.0-Win64.zip
+          sha256sum --check "$archive.sha256"
+          version=v0.1.0
+          previous=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "v0.1.0") | .id')
+          if [[ -n "$previous" ]]; then
+            echo 'v0.1.0 already has a release. No changes made.'
+            exit 0
+          fi
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$version" --jq '.[] | select(.ref == "refs/tags/v0.1.0") | .object.sha')
+          if [[ -n "$tag" && "$tag" != "$GITHUB_SHA" ]]; then
+            echo 'The existing tag points elsewhere. Refusing to release a different commit.'
+            exit 1
+          fi
+          gh release create "$version" "$archive" "$archive.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Mosaic-analyze 0.1.0 for Windows x64" \
+            --notes "Extract the complete ZIP and run MosaicAnalyze.exe. The standalone launcher is unsigned. The accompanying SHA256 file verifies the archive."

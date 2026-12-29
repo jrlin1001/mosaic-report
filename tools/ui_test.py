@@ -1,0 +1,111 @@
+"""Drive the extracted Windows launcher or the source build in a real browser."""
+import argparse
+import io
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import urllib.request
+import zipfile
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(exe):
+    command = [str(Path(exe).resolve())] if exe else [sys.executable, str(ROOT / "app.py")]
+    with tempfile.TemporaryDirectory() as tmp:
+        proc = subprocess.Popen([*command, "--no-browser"], cwd=tmp, stdout=subprocess.PIPE,
+                                stderr=None, text=True, encoding="utf8", errors="replace")
+        url=None
+        try:
+            for line in proc.stdout:
+                if line.startswith("http://127.0.0.1:"):
+                    url=line.strip()
+                    break
+                print(line.strip())
+            assert url, "Launcher exited before serving the UI."
+            with sync_playwright() as pw:
+                browser=pw.chromium.launch(channel="chrome" if sys.platform=="win32" else None, headless=True)
+                page=browser.new_page(viewport={"width":1450, "height":950})
+                page.set_default_timeout(55000)
+                errors=[]
+                page.on("pageerror",lambda e: errors.append(str(e)))
+                page.on("console",lambda m: print("console:",m.text[:300]) if m.type=="error" else None)
+                def tab(name):
+                    page.locator('#tabs button').filter(has_text=name).click()
+                def wait():
+                    page.locator("#progress").wait_for(state='hidden',timeout=150000)
+                def click(key):
+                    page.locator("#"+key).click()
+                try:
+                    page.goto(url)
+                    wait()
+                    page.locator("#lcanvas").wait_for()
+                    page.wait_for_function("document.querySelector('#lcanvas').width>300")
+                    assert page.evaluate("M.sections.length===3 && M.sections.every(s=>s.n===10991)")
+                    assert page.evaluate("M.cols.CD45pECADp.reduce((a,b)=>a+b,0)===510")
+                    assert page.evaluate("document.querySelector('#rcanvas').onpointerdown!==null")
+                    print("Three independent sections and both charts ready.")
+                    page.locator('[data-call=CD45pECADp]').click()
+                    assert page.evaluate("M.selected.size===510")
+                    click("clearSel")
+                    box=page.locator("#lcanvas").bounding_box()
+                    page.mouse.move(box["x"]+box["width"]*.37,box["y"]+box["height"]*.35)
+                    page.mouse.down()
+                    page.mouse.move(box["x"]+box["width"]*.62,box["y"]+box["height"]*.63,steps=12)
+                    page.mouse.up()
+                    page.wait_for_function("M.selected.size>5 && M.selected.size<10991")
+                    print("Linked brush selected",page.evaluate("M.selected.size"))
+                    click("clearSel")
+                    click("lpin")
+                    tab("Compare")
+                    page.locator(".ma-cmp table").first.wait_for()
+                    tab("Populations")
+                    page.locator("#gateOpen").wait_for()
+                    tab("Data")
+                    assert page.locator("#workspace tbody tr").count()==3
+                    tab("Spatial")
+                    click("runSpatial")
+                    wait()
+                    page.wait_for_function("typeof report !== 'undefined' && report.summary?.length===3")
+                    assert page.evaluate("M.cols.Region.filter(v=>v===1).length===6121 && Math.max(...M.cols.ClusterID)===17 && M.cols.topics.length===10991")
+                    print("Packaged batch spatial test passed.")
+                    tab("Figures")
+                    with page.expect_download(timeout=140000) as event:
+                        click("renderFigure")
+                    wait()
+                    with zipfile.ZipFile(event.value.path()) as z:
+                        assert z.testzip() is None and any(f.endswith(('.pdf','.png','.jpg')) for f in z.namelist())
+                    print("Figure download verified.")
+                    page.set_viewport_size({"width":1150,"height":800})
+                    tab("Explore")
+                    page.locator("#rcanvas").wait_for()
+                    assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
+                    assert not errors,errors
+                    print("PASS desktop UI")
+                except Exception:
+                    print("Browser exceptions:", errors)
+                    print("Visible:",page.locator("body").inner_text()[:3000])
+                    raise
+                finally:
+                    browser.close()
+        finally:
+            if url:
+                try:
+                    req=urllib.request.Request(url+"api",data=b'{"action":"quit"}',
+                                               headers={"Content-Type":"application/json"})
+                    urllib.request.urlopen(req,timeout=5).close()
+                except Exception: pass
+            try:proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                if os.name=="nt":subprocess.run(["taskkill","/F","/T","/PID",str(proc.pid)])
+                else:proc.kill()
+                proc.wait()
+
+if __name__=="__main__":
+    options=argparse.ArgumentParser()
+    options.add_argument("--exe")
+    run(options.parse_args().exe)

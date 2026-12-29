@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "gates": [
+    {"marker": "CD45", "threshold": 1500},
+    {"marker": "ECAD", "threshold": 1500},
+    {"pair": ["CD45", "ECAD"]}
+  ],
+  "locks": [],
+  "approved": []
+}

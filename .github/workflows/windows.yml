@@ -11,7 +11,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 40
     env:
-      PACKAGE: Mosaic-Report-1.1.0-Win64
+      PACKAGE: Mosaic-Report-1.2.0-Win64
       PYTHONUTF8: "1"
       MPLBACKEND: Agg
       MOSAIC_CHECK_EMBEDDINGS: "1"
@@ -48,10 +48,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
-          name: Mosaic-Report-1.1.0-Win64
+          name: Mosaic-Report-1.2.0-Win64
           path: |
-            dist/Mosaic-Report-1.1.0-Win64.zip
-            dist/Mosaic-Report-1.1.0-Win64.zip.sha256
+            dist/Mosaic-Report-1.2.0-Win64.zip
+            dist/Mosaic-Report-1.2.0-Win64.zip.sha256
           if-no-files-found: error
           compression-level: 0
           retention-days: 14

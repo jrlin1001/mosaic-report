@@ -49,7 +49,11 @@ def configure(study,sections,opts):
 def audit(reports,sections,cfg,source,coded):
     from cohort import _write_csv,_meta
     study=reports.study
-    if not study.get("mosaic"):return
+    if not study.get("mosaic") and not cfg.get("preparation"):return
+    added=[r["marker"]+"p" for r in cfg.get("preparation",{}).get("gates",[])]
+    calls=study["mosaic"].get("gates",[])+added
+    if study.get("review"):
+        calls.extend(item["name"] for item in study["review"]["markers"] if item["binary"])
     qc=[];rois=[];gates=[]
     cells=passed=review=failed=checked=0
     for s in sections:
@@ -74,20 +78,20 @@ def audit(reports,sections,cfg,source,coded):
                 if key in frame and frame[key].notna().any():
                     counts[key+"_flagged"]=int(frame[key].eq(0).sum())
         qc.append(counts)
-        if not hasattr(s,"mosaic"):continue
+        rois_here=getattr(s,"mosaic",{}).get("roi",[])
         union=pd.Series(False,index=frame.index)
         def roi_row(label,role,mask):
             rois.append(dict(meta,roi=label,role=role,cells=n,members=int(mask.sum()),
                              qc_pass_members=int((mask&flags).sum()) if flags is not None else None,
                              eligible_members=int((mask&eligible).sum()),eligible_cells=int(eligible.sum())))
-        for item in s.mosaic["roi"]:
+        for item in rois_here:
             col=item["column"]
             member=frame[col].eq(1)
             union|=member
             roi_row(study["rois"][col],item["role"],member)
-        if s.mosaic['roi']:roi_row(UNION,"union",union)
-        for g in s.mosaic['gates']:
-            if g not in study["mosaic"]["gates"] or g not in cfg["markers"]:continue
+        if rois_here:roi_row(UNION,"union",union)
+        for g in dict.fromkeys(calls):
+            if g not in frame or g not in cfg["markers"]:continue
             measured=frame[g].notna()
             use=eligible&measured
             pos=frame[g].eq(1)
@@ -107,5 +111,5 @@ def audit(reports,sections,cfg,source,coded):
         source["methods"].append(status)
     if cfg.get("roi"):
         source["methods"].append(f"The analysis used {cfg['roi']}. The ROI table counts overlaps in each area and once in the union.")
-    for warning in study["mosaic"]["warnings"]:
+    for warning in study["mosaic"].get("warnings",[]):
         if warning not in source["warnings"]:source["warnings"].append(warning)

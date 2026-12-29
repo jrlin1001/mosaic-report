@@ -13,9 +13,51 @@ The project was previously called Mosaic-analyze. Existing tables, manifests and
 
 </details>
 
-## Windows development build · 1.1.0
+## Windows development build · 1.2.0
 
-The [Windows standalone workflow](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) attaches a tested build to each successful run. Sign in to GitHub, open the latest successful run and download **Mosaic-Report-1.1.0-Win64** under Artifacts. Extract the artifact and then the Win64 ZIP inside. The workflow checks the extracted executable in Chrome and uploads the build and checksum. The legacy release above remains v0.1.0. Use the workflow artifact for the reporting features.
+The [Windows standalone workflow](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) attaches a tested build to each successful run. Sign in to GitHub, open the latest successful run and download **Mosaic-Report-1.2.0-Win64** under Artifacts. Extract the artifact and then the Win64 ZIP inside. The workflow checks the extracted executable in Chrome and uploads the build and checksum. The legacy release above remains v0.1.0. Use the workflow artifact for the reporting features.
+
+## From a single-cell table to a cohort report
+
+Start in **Report**. The full workflow runs in Mosaic Report. Use Mosaic Data first if you want to check cells on images, draw regions, or review gating and QC interactively.
+
+```mermaid
+flowchart TD
+  C["Single-cell CSV or TSV"] --> I["Link cells to sections, specimens and patients"]
+  C --> D["Optional image review in Mosaic Data"]
+  D --> B["Import batch with gates, ROIs and QC"]
+  B --> I
+  I --> F["Check QC and select markers"]
+  F --> S["Measure sections and regions"]
+  F --> M["Optional specimen IFM or shared spatial LDA"]
+  M --> P["Combine repeats within each patient and arm"]
+  S --> P
+  R["Existing slide summaries"] --> P
+  P --> A["Summarize patients or compare groups or paired visits"]
+  A --> T["Trace results and export PDF, CSVs and recipe"]
+```
+
+1. **Import.** Choose **Import cells** for one long table, multiple files, a folder or a ZIP. Verify the detected headers or select overrides. Click **Review sections**. Patient codes must identify the same person consistently across the study. If a code is only unique within one site, qualify it before pooling. Review the slide, section, patient and group in each row. An explicit patient code can cover many sections. Never assign a new patient to each repeated slide.
+2. **Prepare cells.** Check the numbers of cells, physical sections and patients. Inspect assignments locally. Select QC and the region, then choose means or existing positive fractions. An optional raw cutoff adds a separate gate such as CD8ap for CD8a. Choose inclusive or strict comparison. No cutoff is inferred for user data. Unmeasured cells do not enter that marker's denominator. For more complex gates or QC, edit the loaded cells in **Populations** or **Data** and return via **Data → Prepare report**.
+3. **Compare patients.** Choose an independent group comparison, paired visits or a descriptive summary. Set a minimum cell count and a rule for repeated sections. The default averages eligible section values within each patient. The weighted option uses the eligible cell count for that measurement. Patients always carry equal weight in the group mean. For longitudinal data, select the intended visit or use complete pairs. Optional IFM uses annotated tumor center and invasive margin compartments and pools cells by specimen. Spatial LDA needs calibrated coordinates and a common ordered vocabulary of calls or counts.
+4. **Report & tables.** Generate the report and open **Trace a result from sections to patients**. Change the measurement or region to audit its patient values and contributing sections. Export the PDF, individual CSVs or the **Coded tables** ZIP. The recipe saves the analysis settings and raw cutoffs. Reload the same input and verify its mapping and codes before applying a recipe. The PDF and coded tables still need disclosure review.
+
+### What to include
+
+| Columns in the [simulated example](demo/Single-cell-study.csv) | Role |
+| --- | --- |
+| CellID, slideName | Positive integer cell key unique within a physical section. A local ID can recur on another slide. Map section or field when one slide contains independent coordinate frames. |
+| patient_id, sample | Patient is required by analysis and can be assigned at import. Specimen is optional and defaults to slide. Distinct patients must have distinct codes. |
+| cohort, batch | Optional group and batch. Response takes precedence over cohort. A visit or timepoint column enables paired analysis. |
+| CD8a and other channels | Continuous means, existing 0/1 calls or report-only thresholds. Select scientific features and review any labels before export. |
+| QC_Pass, ROI | Optional pass flag and regional membership. Without a QC filter all cells enter. Without regions use whole tissue. |
+| X_centroid, Y_centroid, Region, Phenotype | Optional spatial inputs. The example coordinates are in micrometers. Region 1 marks tumor center and 2 marks invasive margin. |
+
+### Reproduce a comparison in one minute
+
+Choose **Try raw example → Compare patients → Generate report**. This replaces the current cell workspace after confirmation if it contains user data. The example uses 2,372 synthetic cells, 2,257 passing QC, nine slides, eight patients and two groups. It supplies a raw cutoff of **500 for simulation only**. With the default whole-tissue CD8a gate, one patient's sections yield 32/244 and 91/308, or 13.11% and 29.55%. Their mean is 21.33%. The group means are 18.31% and 27.52%, a difference of −9.21 percentage points for A minus B. Reopen the comparison with cell weighting to see the repeated patient's value change to 22.28%.
+
+Follow the same measurement across **measurements.csv** (fraction per section), **patients.csv** (percentage per patient for gates), and **results.csv** (group estimates and contrasts). **gate_summary.csv**, **batch_qc.csv** and **roi_summary.csv** document the input counts. The simulated numbers demonstrate software behavior only.
 
 ## Import a Mosaic Data batch directly
 
@@ -45,15 +87,15 @@ Each report offers **results.csv**, **patients.csv**, **measurements.csv**, **co
 | File | Contents |
 | --- | --- |
 | batch_qc.csv | Total and eligible cells per coded section, pass, review and fail counts and counts flagged by active checks. Individual checks may overlap. |
-| gate_summary.csv | Positive and measured cells before and after the QC selection, eligible fraction and lock or approval status for selected imported gates. |
+| gate_summary.csv | Positive and measured cells before and after the QC selection, eligible fraction and lock or approval status for selected imported and report-time gates. |
 | roi_summary.csv | Per-area and union membership, QC passing and eligible counts by coded section. ROI codes are shown alongside local names on the comparison screen. |
 
 These three import checks cover whole sections in the selected analysis, before the minimum measurement count and patient aggregation. Their eligible counts reflect the QC switch. Do not sum overlapping areas. Report downloads omit source filenames, patient identifiers, free-text reasons and original imported ROI labels. Review marker names and small groups. The separate Data workspace export retains original cell-level fields. A coded result ZIP cannot substitute for the original batch.
 
 ## Generate a cohort report
 
-1. Open **Report → Try synthetic study → Generate report** to run a simulated cohort with 12 independent patients, two sources, explicit regions, IFM1 and IFM2, spatial LDA and graph interactions. Inspect any page with the page selector. This example is separate from the three identical Exemplar fields in Explore.
-2. For a real study, choose **Report → Choose files** for slide summaries. For cell data, use **Data → Import tables**, check patient assignments, then return to **Report → Use sections**. The synthetic example never replaces your cell workspace.
+1. Open **Report → Try prepared IFM and LDA → Generate report** to run a simulated cohort with 12 independent patients, two sources, explicit regions, IFM1 and IFM2, spatial LDA and graph interactions. Inspect any page with the page selector. This example is separate from the three identical Exemplar fields in Explore.
+2. For a real study, choose **Report → Choose files** for slide summaries. For cell data, choose **Report → Import cells** or **Data → Prepare report** for loaded tables. The prepared IFM and LDA example leaves the current cell workspace intact.
 3. Choose two independent groups, paired visits, or descriptive summaries. Confirm the order of A and B. Select the primary source and optionally compare individual sources and the pooled set. Set a minimum eligible cell count, sections to average within each patient and regions to include. Test the same comparison after changing the repeat rule to check sensitivity.
 4. Select **Generate report**. Review scope and counts, caveats, aligned forest plots, patient dots, co-expression, topics, interactions, optional immune scores and methods. Available modules and table length determine the page count. Enable volcano plots or separate figures before generating the report. Figures export as vector PDF and 300 dpi PNG and JPG plates.
 5. Save **PDF**, **Recipe**, and where appropriate **Coded tables**. Each run stays separate until the server closes. The ZIP contains aggregate results, coded patient and section measurements, model outputs where available, checksums and run settings. The recipe stores decisions, not the data. Reopen the inputs and use **Load recipe** to rerun. Recheck coded group and source assignments, especially if the set of labels changes. Use the previous-run selector for numerical changes within a session.
@@ -114,7 +156,7 @@ These are research image feature models from [Lin et al., Nature Cancer 2023, Fi
 
 1. Extract the **entire ZIP** to a short writable path such as `C:\Mosaic`. Keep the runtime folder beside **MosaicReport.exe**. The x64 launcher is unsigned and includes Python, numerical libraries and the demo. You need a modern browser. No separate Python installation is required.
 2. Open **MosaicReport.exe** and keep the console open. The app launches a temporary session at a unique address on 127.0.0.1. If the browser stays closed, open the address printed in the console.
-3. Try **Report → Try synthetic study → Generate report**. For the original cell workflow, in **Explore**, click **CD45pECADp**. Both the cell map and UMAP highlight 510 cells. Drag a rectangle or lasso to change the selection. Shift adds and Alt subtracts. The sidebar population and QC filters change the displayed scope. Highlighting cells leaves the denominator unchanged.
+3. Try **Report → Try prepared IFM and LDA → Generate report**. For the original cell workflow, in **Explore**, click **CD45pECADp**. Both the cell map and UMAP highlight 510 cells. Drag a rectangle or lasso to change the selection. Shift adds and Alt subtracts. The sidebar population and QC filters change the displayed scope. Highlighting cells leaves the denominator unchanged.
 4. In **Spatial**, click **Run analysis**. The demo uses one training section and two application sections. Inspect areas, clusters, distances and topics in the map selector. Select **Save model** to reuse the fitted LDA model.
 5. Select **+ Figure** on a plot. Add another plot, then open **Figures** to set dimensions, preview the layout and export it. Use **Export data → Entire batch** for the tables, models and analysis settings.
 6. Save your outputs before quitting. Use **? → Stop local session**, or press Ctrl+C in the console. Closing the tab alone leaves the local server running. The app keeps working data in memory and temporary storage for this session. Input files are never edited.

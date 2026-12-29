@@ -207,6 +207,8 @@ def run(exe):
                     click("coNew")
                     from batch_ui_test import check_batch
                     check_batch(page)
+                    from cell_path_ui_test import check_cell_path
+                    check_cell_path(page)
                     assert not errors,errors
                     print("PASS desktop UI")
                 except Exception:

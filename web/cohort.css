@@ -41,7 +41,7 @@
 .co-pager button.flat{background:transparent}
 #coPreview{width:100%;max-width:890px;box-shadow:0 2px 9px #293e501a;border:1px solid var(--line)}
 @media(max-width:1080px){.reporting #workspace{padding:18px}.reporting main{grid-template-columns:195px minmax(0,1fr)}.co-view{grid-template-columns:1fr}.co-shell .panel{padding:15px}.co-metrics span{display:grid;gap:1px}}
-@media(max-width:870px){.reporting main{display:block}.reporting #rail{display:block;padding:10px}.reporting #rail>*:not(.co-steps){display:none}.co-steps{grid-template-columns:repeat(3,1fr)}.co-steps button{padding:5px;gap:5px;font-size:11px}.co-paths{grid-template-columns:1fr}.co-steps b{display:none}}
+@media(max-width:870px){.reporting main{display:block}.reporting #rail{display:block;padding:10px}.reporting #rail>*:not(.co-steps){display:none}.co-steps{grid-template-columns:repeat(4,1fr)}.co-steps button{padding:5px;gap:5px;font-size:11px}.co-paths{grid-template-columns:1fr}.co-steps b{display:none}}
 .md-file{overflow-wrap:anywhere;color:var(--deep);font-size:12px}
 .md-file b{color:var(--teal);padding-right:6px}
 .md-sections{overflow:auto;max-height:42vh;min-height:100px}
@@ -54,3 +54,16 @@
 .co-mosaic{background:#eff8f7;border:1px solid #c8e4df;border-radius:8px;padding:13px 16px}
 .co-mosaic summary{margin-top:7px}
 .co-mosaic .small{overflow-wrap:anywhere}
+.cell-path{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px;margin:0 0 5px;padding:17px;background:#eaf5f3;border-radius:10px}
+.cell-path li{position:relative;display:flex;gap:10px;align-items:center}
+.cell-path li+li::before{content:'→';position:absolute;left:-23px;color:#3b817c}
+.cell-path svg{width:33px;height:32px;color:#05766b;flex-shrink:0}
+.cell-path b{font-size:14px;color:var(--deep)}
+.cell-path small{display:block;color:#476173;font-size:12px}
+.prep-cut{display:flex;gap:6px;max-width:190px}
+.prep-cut select{width:58px;flex:none}
+.prep-cut input{min-width:85px}
+.co-trace select{min-width:0;max-width:100%}
+.co-shell .co-trace{padding:14px 18px}
+@media(max-width:1050px){.cell-path li{flex-direction:column;align-items:start;gap:4px}}
+@media(max-width:640px){.cell-path,.co-steps{grid-template-columns:1fr 1fr}.cell-path{gap:14px 24px}.cell-path li:nth-child(3)::before{content:none}.cell-path li{flex-direction:row}.co-metrics{grid-template-columns:1fr 1fr}}

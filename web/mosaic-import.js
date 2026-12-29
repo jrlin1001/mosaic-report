@@ -2,15 +2,17 @@
 
 // Files are staged in bounded pieces on the local server. Relative paths serve only
 // to group the exports. The server never opens a path supplied by a manifest.
-window.mosaicImport = (after = null) => {
+window.mosaicImport = (after = null, raw = false) => {
   const labels={rules:'Gate rules',thresholds:'Gate table',membership:'ROI membership',geometry:'ROI geometry',qc:'QC calls'};
   const report=Boolean(after);
-  modal('Import Mosaic Data', '<p>Choose a folder, ZIP or files from the same export. Include All cells or Export merged CSV for every section.</p>'+
+  modal(raw?'Import single-cell tables':'Import Mosaic Data', (raw?
+    '<p>Choose a combined table or a batch of tables. Use one row per cell and a cell ID unique within each physical section.</p>':
+    '<p>Choose a folder, ZIP or files from the same export. Include All cells or Export merged CSV for every section.</p>')+
     '<div class="row">'+btn('mdFolderPick','Choose folder','primary')+btn('mdFilePick','Choose files or ZIP')+'</div>'+
     '<input hidden id="mdFolder" type="file" webkitdirectory multiple><input hidden id="mdFiles" type="file" multiple accept=".zip,.csv,.tsv,.json,.geojson,.xlsx">'+
     '<div class="small">Keep each slide’s exports in its own folder when filenames repeat. A manifest is optional. Cell IDs are matched separately within each section.</div>'+
     '<div id="mdReview" class="stack"></div>',true);
-  let token=null;
+  let token=null, units='';
   $('dialog').addEventListener('close',()=>{
     if(token)api({action:'mosaic_cancel',token}).catch(()=>{});
   },{once:true});
@@ -29,13 +31,32 @@ window.mosaicImport = (after = null) => {
           await api({action:'mosaic_chunk',token,name:f.webkitRelativePath||f.name,data:piece.data,offset});
         }
       }
-      const plan=await api({action:'mosaic_scan',token});
-      review(plan);
+      if(raw)match(await api({action:'mosaic_headers',token}));
+      else review(await api({action:'mosaic_scan',token}));
     });
   };
   for(const id of ['mdFiles','mdFolder']){
     call(id==='mdFiles'?'mdFilePick':'mdFolderPick',()=>$(id).click());
     change(id,()=>pick($(id)));
+  }
+  function match({headers,mapping}){
+    const fields={id_column:'Cell ID',slideName:'Slide',section:'Section / field',patient:'Patient code',
+      sample:'Specimen',cohort:'Group',response:'Response',timepoint:'Visit',batch:'Batch',source:'Source',dataset:'Dataset',x:'X position',y:'Y position'};
+    const control=k=>sel('mdMap_'+k,fields[k],[['',mapping[k]?'Auto · '+mapping[k]:'Auto / optional'],...headers],'');
+    const all=Object.keys(fields);
+    $('mdReview').innerHTML='<h3>Match columns</h3>'+
+      '<p class="small">Auto reads each file separately. Override a match to use that column in every cell table. Use consistent patient codes across slides. You can fill in missing patient codes next.</p>'+
+      '<div class="three">'+all.slice(0,6).map(control).join('')+'</div>'+
+      '<details><summary>Visits, response, source and coordinates</summary><div class="three">'+all.slice(6).map(control).join('')+
+      sel('mdUnitsAll','Coordinate units',[['','From files or uncalibrated pixels'],['um','Micrometers'],['px','Pixels']],'')+
+      '</div><p class="small">Response takes priority over group. For multiple fields per slide, map section or field above so neighborhoods remain separate.</p></details>'+
+      '<div class="row right">'+btn('mdScan','Review sections','primary')+'</div>';
+    call('mdScan',async()=>{
+      const overrides=Object.fromEntries(all.map(k=>[k,val('mdMap_'+k)]).filter(([,v])=>v));
+      units=val('mdUnitsAll');
+      $('problem').hidden=true;
+      await busy('Linking sections to patients…',async()=>review(await api({action:'mosaic_scan',token,mapping:overrides})));
+    });
   }
   function review(plan){
     const list=plan.rows,keys=Object.keys(labels).filter(k=>plan.choices[k].length);
@@ -47,7 +68,7 @@ window.mosaicImport = (after = null) => {
         input('mdPatient'+i,'Patient code',v.patient||'')+input('mdGroup'+i,'Group or response',v.response||v.cohort||'')+'</div>'+
         '<details class="md-settings"><summary>Section details'+(keys.length?' · '+keys.filter(k=>r[k]).map(k=>labels[k]).join(', '):'')+'</summary>'+
         '<div class="three">'+input('mdSample'+i,'Specimen',v.sample||'')+input('mdVisit'+i,'Visit',v.timepoint||'')+input('mdBatch'+i,'Batch',v.batch||'')+
-        sel('mdUnits'+i,'Coordinate units',[['px','Pixels'],['um','Micrometers']],v.units||'px')+input('mdScale'+i,'µm per pixel',v.um_per_unit||'','number','min="0" step="any"')+
+        sel('mdUnits'+i,'Coordinate units',[['px','Pixels'],['um','Micrometers']],units||v.units||'px')+input('mdScale'+i,'µm per pixel',v.um_per_unit||'','number','min="0" step="any"')+
         sel('mdRole'+i,'LDA role',[['train','Train and apply'],['apply','Apply only']],v.role||'train')+
         keys.map(k=>sel('md'+k+i,labels[k],[['','None'],...plan.choices[k]],r[k])).join('')+
         (plan.choices.thresholds.length?'<div id="mdGateRow'+i+'"></div>':'')+'</div></details></div>';
@@ -59,9 +80,10 @@ window.mosaicImport = (after = null) => {
       '<div class="md-sections">'+list.map(detail).join('')+'</div>'+
       '<div id="mdLoose" class="warning" hidden></div>'+
       (list.some(r=>!r.meta.patient)?check('mdBySlide','Use slide IDs for missing patient codes. I confirm one distinct patient per slide.',false):'')+
-      '<details><summary>Batch settings</summary><div class="two">'+input('mdCal','µm per pixel for uncalibrated sections','','number','min="0" step="any"')+
+      '<details '+(raw&&M.sections.some(m=>!m.demo)?'open':'')+'><summary>Batch settings</summary><div class="two">'+input('mdCal','µm per pixel for uncalibrated sections','','number','min="0" step="any"')+
       check('mdReplace','Replace cell workspace',M.sections.every(m=>m.demo))+'</div></details>'+
-      '<div class="row right">'+btn('mdImport',report?'Import and continue':'Import sections','primary')+'</div>';
+      '<div class="row right">'+(raw?btn('mdRemap','Change mapping','flat'):'')+btn('mdImport',report?'Import and continue':'Import sections','primary')+'</div>';
+    if(raw)call('mdRemap',async()=>match(await api({action:'mosaic_headers',token})));
     const assignments=()=>{
       const used=new Set(list.flatMap((r,i)=>keys.map(k=>val('md'+k+i))));
       const left=keys.flatMap(k=>plan.choices[k].filter(v=>!used.has(v)));

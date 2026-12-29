@@ -14,7 +14,7 @@ import tables as cells
 from spatial import run_spatial
 
 BASE = Path(__file__).resolve().parent
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 META = ("dataset", "slideName", "section", "patient", "sample", "timepoint", "cohort", "x", "y", "units", "role", "um_per_unit", "source", "batch", "response")
 KEY = META[:3]
 
@@ -537,6 +537,17 @@ class Workspace:
         if a.startswith("mosaic_"):
             import mosaic_batch
             return mosaic_batch.dispatch(self,p)
+        if a == "cell_example":
+            from cell_prepare import example
+            return example(self)
+        if a == "cell_example_csv":
+            return self.download(BASE / "demo" / "Single-cell-study.csv")
+        if a == "cohort_trace":
+            from patient_trace import trace
+            run = self.cohort.history.get(p.get("run")) if self.cohort else None
+            if not run:
+                raise ValueError("Select a report from this session.")
+            return trace(run["coded"], p)
         if a in ("cohort_inspect","cohort_run"):
             from cohort import Reports
             if self.cohort is None:

@@ -87,9 +87,9 @@ def _prepare(sections, cfg, excluded):
     return work
 
 
-def _classify(work, markers, excluded):
+def _classify(work, markers, excluded, continuous=()):
     """Classify once across the batch so a constant section can't change units."""
-    binary, all_columns = set(markers), set()
+    binary, all_columns = set(markers).difference(continuous), set()
     for s in work:
         all_columns.update(s.df.columns)
         s.usable = set()
@@ -364,8 +364,9 @@ def from_cells(sections, cfg, folder):
     excluded, methods, warnings = Counter(), [], []
     work = _prepare(sections, cfg, excluded)
     reserved = {s.meta.get(k) for s in work for k in ("x", "y")}
+    reserved.update(c for s in sections for c in getattr(s, "identity_columns", ()))
     markers = _columns(cfg.get("markers") or [], reserved)
-    labels = _classify(work, markers, excluded)
+    labels = _classify(work, markers, excluded, cfg.get("continuous", ()))
     if markers:
         methods.append("Binary calls use the fraction of positive cells. Continuous measurements use "
                        "the section mean. Joint gates count cells positive for both calls.")

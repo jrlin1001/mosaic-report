@@ -10,6 +10,8 @@ import numpy as np
 import pandas as pd
 
 from cohort_import import check_name, read_summaries, SCOPES, summary_archive
+import cell_prepare
+import cell_review
 import mosaic_audit
 import report_csv
 from workspace import blob, jsonbytes, Section, VERSION
@@ -157,11 +159,15 @@ class Reports:
             imported={g for section in sections for g in getattr(section,"mosaic",{}).get("gates",[])}
             binary=list(dict.fromkeys(native["gates"]+[c for c in binary if c not in imported
                         and not c.lower().startswith(("roi_","qc_")) and c.lower()!="group"]))
+        review=cell_review.review(sections) if kind=="cells" else None
+        simulation=any(getattr(s,"simulation",False) for s in sections)
+        if simulation and not all(getattr(s,"simulation",False) for s in sections):
+            raise ValueError("Remove the simulated study before adding real data.")
         token=secrets.token_hex(10)
         demo=any(s.meta["demo"] for s in sections)
         self.study=dict(kind=kind,source=source,sections=sections,hashes=hashes,maps=maps,token=token,demo=demo,
-                        features=features,columns=columns,mosaic=native,rois=roi_codes)
-        return dict(token=token,kind=kind,mosaic=native,fields=columns,gates=binary,features=features,
+                        features=features,columns=columns,mosaic=native,rois=roi_codes,review=review,simulation=simulation)
+        return dict(token=token,kind=kind,review=review,simulation=simulation,mosaic=native,fields=columns,gates=binary,features=features,
                     labels={key:[dict(value=v,label=k) for k,v in table.items()] for key,table in maps.items()},
                     patients=len(set(r["patient"] for r in meta)),slides=len(set((r["source"],r["slide"]) for r in meta)),
                     samples=len(set((r["patient"],r["sample"]) for r in meta)),sections=len(meta),
@@ -203,6 +209,10 @@ class Reports:
                 cfg[k]=bool(raw.get(k))
             for k,d in (("markers",CALLS if s["kind"]=="demo" else []),("lda_markers",CALLS if s["kind"]=="demo" else [])):
                 cfg[k]=[check_name(m) for m in raw.get(k,d)]
+            if raw.get("preparation"):
+                if s["kind"]!="cells":
+                    raise ValueError("Only single-cell tables support report-time gating.")
+                cfg["preparation"]=cell_prepare.validate(raw["preparation"],s)
             for k in ("roi","phenotype"):
                 cfg[k]=check_name(raw[k]) if raw.get(k) else ""
             cfg.update(topics=int(raw.get("topics",3)),window=float(raw.get("window",100)),
@@ -268,9 +278,16 @@ class Reports:
                     return False
                 return cfg["mode"]=="descriptive" or label("group" if cfg["mode"]=="groups" else "timepoint") in (cfg["a"],cfg["b"])
             included=[s for s in study["sections"] if selected(s)]
+            included=cell_prepare.prepare(included,cfg)
+            if study["review"]:
+                opts["continuous"]={m["name"] for m in study["review"]["markers"] if not m["binary"]}
             mosaic_audit.configure(study,included,opts)
             source=from_cells(included,opts,coded)
             mosaic_audit.audit(self,included,cfg,source,coded)
+            rules=cfg.get("preparation",{}).get("gates",[])
+            if rules:
+                terms=[f"{r['marker']} {r['op']} {r['threshold']:g}" for r in rules]
+                source["methods"].append("Raw marker cutoffs for this report only. "+", ".join(terms)+". Missing values remain uncalled.")
             if cfg["ifm"] and cfg["sensitivity"] and len(study["maps"]["source"])>1:
                 source["methods"].append("All included sources use one IFM reference. Cohort medians include eligible specimens from all selected sources.")
         step(2,"Matching patients and estimating uncertainty…")
@@ -293,7 +310,7 @@ class Reports:
         stats=compute([r for r in eligible if r["scope"] in cfg["scopes"]],cfg)
         results=stats["results"]
         warnings=list(source["warnings"])+stats["warnings"]
-        if study["kind"]=="demo":
+        if study["kind"]=="demo" or study["simulation"]:
             warnings.insert(0,"Simulated cohort. These data illustrate the reporting workflow only.")
         if study["demo"]:
             warnings.insert(0,"Exemplar copies duplicate one field. Counts include repeated cells. No patient tests were run.")
@@ -392,7 +409,7 @@ class Reports:
                    data=ws.archive(coded,f"coded-{run_id}.zip"),tests=len(results))
         if cfg["figures"]:
             entry["figures"]=ws.archive(folder/"figures",f"figures-{run_id}.zip")
-        self.history[run_id]=dict(results=results,recipe=recipe,basis=basis,labels=study["maps"],
+        self.history[run_id]=dict(coded=coded,results=results,recipe=recipe,basis=basis,labels=study["maps"],
                                   immune=immune,graph=source.get("graph_basis"))
         step(5,"Report ready")
         return entry

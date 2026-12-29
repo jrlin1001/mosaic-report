@@ -36,6 +36,13 @@ def self_test():
         outputs=export_figure([(s.df,s.meta,dict(kind="map",mode=12,marker="final_topics"))],
             dict(width_mm=90,height_mm=90,dpi=300,formats=["pdf","png","jpg"]),tmp)
         assert all((Path(tmp)/("figure."+s)).stat().st_size>1000 for s in ("png","pdf","jpg"))
+        if os.environ.get("MOSAIC_CHECK_EMBEDDINGS") == "1":
+            from advanced import analyze
+            result,_=analyze([(s.meta,s.df.iloc[:64])],dict(methods=["umap","phenograph","tsne"],
+                features=["CD45","ECAD","SMA"],k=5,perplexity=8))
+            matrix=result[s.meta["id"]]
+            assert matrix.shape==(64,5) and matrix.notna().all().all()
+            print("PASS standalone UMAP, t-SNE and Jaccard/Louvain graph clustering")
         print("PASS Mosaic Analyze",VERSION,"3 x 10,991 Exemplar-001 cells, spatial analysis and scientific export")
 
 

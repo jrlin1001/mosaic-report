@@ -235,8 +235,9 @@ def run(manifest, settings, output_dir, model_path=None):
     s = json.loads(Path(settings).read_text(encoding="utf-8-sig"))
     validate_settings(s)
     m = read_table(manifest)
-    if set(m.columns) != set(MANIFEST) or m.duplicated(KEY).any() or m.apply(lambda c: c.str.strip().eq("")).any().any():
+    if not set(MANIFEST).issubset(m.columns) or m.duplicated(KEY).any() or m[MANIFEST].apply(lambda c: c.str.strip().eq("")).any().any():
         raise ValueError("Check manifest headers, empty fields and repeated dataset/slideName/section keys.")
+    m = m[MANIFEST]
     if not m.role.isin(["train", "apply"]).all() or (model_path and not m.role.eq("apply").all()):
         raise ValueError("Use roles train or apply. With --model use only apply.")
     paths = [(manifest.parent / p).resolve() for p in m.path]

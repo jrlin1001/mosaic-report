@@ -141,7 +141,10 @@ class _Panel:
         self.axis_key = None
         self.data = self.summary = self.words = None
         self.columns = [c for c in ['dataset', 'slideName', 'section', 'CellID'] if c in df]
-        self.info = {'meta':meta, 'spec':spec, 'input_rows':len(df)}
+        recipe = dict(spec)
+        if recipe.get('topic_weights'):
+            recipe['topic_weights'] = Path(str(recipe['topic_weights']).replace('\\', '/')).name
+        self.info = {'meta':meta, 'spec':recipe, 'input_rows':len(df)}
         self.title = ''
         self.subtitle = ''
 
@@ -382,9 +385,19 @@ def _legend(ax, entries, width_mm, font, shared=False):
     if len(entries) > cap:
         entries = entries[:cap-1] + [(f'+{len(entries) - cap + 1} more', '#A5B1BF')]
     handles = [Line2D([], [], color=c, lw=0, marker='o', markersize=4,
-                      label=label if len(label)<=max_label else label[:max_label-1]+'…')
+                      label=label if len(label)<=max_label or label.startswith('+') else label[:max_label-1]+'…')
                for label, c in entries]
-    kwargs = {'loc':'outside lower center'} if shared else {'loc':'upper center', 'bbox_to_anchor':(.5, -.13)}
+    if shared:
+        kwargs = {'loc':'outside lower center'}
+    else:
+        # Reserve a physical gap under the ticks and axis label, independent of panel height.
+        gap = .75 * font
+        if ax.axison:
+            box = ax.xaxis.get_tightbbox(ax.figure.canvas.get_renderer())
+            if box is not None:
+                gap += max(0, ax.bbox.ymin - box.ymin) * 72 / ax.figure.dpi
+        anchor = mpl.transforms.offset_copy(ax.transAxes, fig=ax.figure, y=-gap, units='points')
+        kwargs = {'loc':'upper center', 'bbox_to_anchor':(.5, 0), 'bbox_transform':anchor}
     ax.legend(handles=handles, ncols=cols, handletextpad=.25, handlelength=.8,
               frameon=False, fontsize='small', columnspacing=.9, borderaxespad=0, **kwargs)
 

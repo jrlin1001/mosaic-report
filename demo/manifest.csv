@@ -1,0 +1,2 @@
+dataset,slideName,section,path,x,y,um_per_unit,units,role,patient,sample,cohort,timepoint
+MCMICRO,Exemplar-001,F01,Exemplar-001.csv,X_centroid,Y_centroid,0.65,px,train,Demo-001,Exemplar-001,,

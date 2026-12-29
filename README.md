@@ -1,9 +1,104 @@
 # Mosaic-analyze
 
-A local companion to [Mosaic Data](https://github.com/jrlin1001/mosaic-data) for analysis of multiplexed single-cell tables. Explore linked plots, apply gates to multiple datasets, compare populations, analyze cell neighborhoods, and export scientific figures. No microscopy files are needed.
+[Download Windows x64](https://github.com/jrlin1001/mosaic-analyze/releases/download/v0.1.0/Mosaic-Analyze-0.1.0-Win64.zip) · [Release and checksum](https://github.com/jrlin1001/mosaic-analyze/releases/tag/v0.1.0) · [Build and tests](https://github.com/jrlin1001/mosaic-analyze/actions/workflows/windows.yml)
 
-For Windows x64, extract the entire [release archive](https://github.com/jrlin1001/mosaic-analyze/releases) and open **MosaicAnalyze.exe**. The unsigned launcher serves the interface in your default browser on this computer. Keep the console open. To run from source, install Python 3.12, run `python -m pip install -r requirements.txt` and then `python app.py`.
+Explore multiplexed single-cell measurements, compare populations and run spatial analysis across datasets. Mosaic-analyze works locally with [Mosaic Data](https://github.com/jrlin1001/mosaic-data) tables. The maps use numeric cell centroids. The application contains no image viewer, image review, mask segmentation, channel controls or cell gallery.
 
-The demo consists of three copies of one [MCMICRO Exemplar-001](https://mcmicro.org/datasets/) field from Mosaic Data. They test repeated IDs and spatial isolation, and represent one biological sample. Run the defaults under Spatial. Pin a plot in Explore and export it from Figures. Use Export to save results before closing.
+![Exemplar-001 with CD45-positive cells and contours linked to a UMAP by CellID](docs/explore.png)
 
-Inspired by [cyt3](https://github.com/dpeerlab/cyt3), [SCIMAP](https://github.com/labsyspharm/scimap) and the CyCIF tumorview, tumor kNN, general segmentation and spatial LDA workflows. Python LDA uses a different solver from MATLAB. This tool is intended for research.
+## Start on Windows
+
+1. Extract the **entire ZIP** to a short writable path such as `C:\Mosaic`. Keep the runtime folder beside **MosaicAnalyze.exe**. The x64 launcher is unsigned and includes Python, numerical libraries and the demo. You need a modern browser. No separate Python installation is required.
+2. Open **MosaicAnalyze.exe** and keep the console open. The app launches a temporary session at a unique address on 127.0.0.1. If the browser stays closed, open the address printed in the console.
+3. In **Explore**, click **CD45pECADp**. Both the cell map and UMAP highlight 510 cells. Drag a rectangle or lasso to change the selection. Shift adds and Alt subtracts. The sidebar population and QC filters change the displayed scope. Highlighting cells leaves the denominator unchanged.
+4. In **Spatial**, click **Run analysis**. The demo uses one training section and two application sections. Inspect areas, clusters, distances and topics in the map selector. Select **Save model** to reuse the fitted LDA model.
+5. Select **+ Figure** on a plot. Add another plot, then open **Figures** to set dimensions, preview the layout and export it. Use **Export data → Entire batch** for the tables, models and analysis settings.
+6. Save your outputs before quitting. Use **? → Stop local session**, or press Ctrl+C in the console. Closing the tab alone leaves the local server running. The app keeps working data in memory and temporary storage for this session. Input files are never edited.
+
+## Workspace
+
+| Tab | Tasks |
+| --- | --- |
+| Data | Import files, folders or a batch manifest. Map IDs and coordinates, edit sample metadata, join additional columns by ID, import ROI geometry and run QC. |
+| Explore | Link two histograms, scatter, density, embedding or spatial plots to a cell table. Zoom, pan, brush, lasso, save a population or export the selected rows. **Analyze** opens embedding, clustering and interaction tools. |
+| Populations | Preview and apply 1D and 2D gates, use per-slide thresholds, combine sets with AND, OR or EXCEPT, assign phenotypes and annotate clusters. Rule-based sets follow gate changes. Saved ID selections remain fixed. |
+| Compare | Check overlaps or exclude shared cells, pin a reference, overlay distributions, compare marker medians and descriptive KS distances, inspect heatmaps and export summaries. **Patient tests** supports independent cohorts and paired timepoints. |
+| Spatial | Choose sections and settings, override parameters per section, define areas, segment clusters of positive cells, inspect neighborhoods and fit or apply spatial LDA. See skipped steps and retry after correction. |
+| Figures | Compose cell maps, scatter or density plots, embeddings, histograms, bars, boxes, heatmaps, topic weights and word clouds. Duplicate, reorder and edit panels, or export a layout once per selected section. |
+
+### Import your data
+
+Use **Data → Import tables**. Select CSV or TSV files, or choose a folder containing a [manifest.csv](demo/manifest.csv). In a manifest, each path identifies a selected table. Use relative paths when selecting a folder. The browser only reads files you choose. Replace the demo when starting your own analysis.
+
+- Use a single physical section, field or TMA core per table. CellID must be a unique integer from 1 through 4,294,967,295 within that table. ObjectNumber, Label, ObjectID and ID are also recognized. Use **ID column** or manifest field `id_column` for a different name. IDs can recur in different sections.
+- Across tables, the key is dataset, slideName, section and CellID. Assign unique section keys. Never merge unrelated spatial frames before analysis. Set patient, sample, cohort and timepoint explicitly for comparisons. Assign the same patient ID to repeated measurements from the same person.
+- Map X and Y to centroid columns, for example X_centroid and Y_centroid or Xt and Yt. Use `units=um` for micrometers. For pixels use `units=px` and supply the isotropic calibration in `um_per_unit`. Uncalibrated tables still support non-spatial analysis.
+- Give shared measurements consistent names. An optional manifest field `aliases` accepts a JSON mapping such as `{"CD8a":"CD8"}` to add a column while retaining the original. Quote the JSON field as a CSV field and double its internal quotes. Set `role` to train or apply for LDA.
+- **Join columns** adds embeddings, annotations and ROI membership tables by CellID. Supply one section at a time. Existing measurements are protected. The log reports matched, missing and extra cells. **Import regions** accepts Mosaic ROI CSV, GeoJSON and QuPath area geometry in the matching original frame. Overlapping ROIs have separate membership columns.
+- **Import gates** reads Mosaic Data v1 gate JSON and slideName threshold tables in CSV or XLSX. Choose threshold units explicitly. Raw and display-scale JSON rules store the raw cutoff. CyCIF log cutoffs use a strict raw intensity greater than exp(cutoff). Missing calls stay blank. Check replacement choices and locked rules before applying to all sections.
+- QC adds flags and reasons for area, DNA intensity, cycle consistency and selected regions. Use the QC status filter to review or restrict cells. Spatial has its own explicit batch filter. Choose QC_Pass there to analyze only passing cells. After changing gates or inputs, rerun dependent analyses.
+
+**Return to Mosaic Data.** Export the current section as CSV or extract the batch ZIP and choose its numbered section tables. Each table retains the original CellID and measurements plus derived columns. The manifest maps tables to their physical sections. A batch also contains gate JSON, population definitions, settings and available reports. Import the extracted folder to reopen the tables. Reimported derived columns are ordinary input columns. To recompute reserved outputs, start with the original measurements. A batch archive records results and does not restore the entire interactive session.
+
+## Analysis methods
+
+**Cell maps.** The 14 CycIF_tumorview modes include automatic and raw intensity, binary calls, positive density, categorical colors, percentages, four groups, labeled groups, contours and ROI highlighting. Spatial plots preserve aspect ratio with Y increasing downward. Smoothing uses Gaussian-filtered spatial bins. Contours and density shading can differ from MATLAB dscatter. The preview limit affects displayed points. Scientific exports use the full pinned scope.
+
+**Areas and clusters.** The CycIF_tumorknn workflow measures the positive fraction among k nearest cells including the anchor. Defaults use 25 cells and a strict fraction above 0.5. Region 1 is the positive area, Region 2 is outside it at a nearest-area distance strictly between 0 and 100 µm, and Region 0 is the remainder. TDist is −1 in the area or if no area exists. The CycIF general segmentation workflow links gated centroids at most 50 µm apart. Connected components larger than five cells receive local ClusterID values. A chain can span more than 50 µm. Zero means unassigned. The thresholds and marker choices are editable.
+
+**Neighborhoods.** Other-cell analyses exclude self by ID. Distances and graphs stay inside each section. The defaults include a 20 µm radius and ten nearest other cells. A missing target gives a missing nearest distance. A neighborhood with no cells has zero neighbors and an undefined fraction. Unlabeled neighbors contribute to the denominator. Do not interpret local cluster IDs as matched categories across slides.
+
+**Spatial LDA.** Use binary calls or nonnegative integer counts in a consistent order. Each section contributes occupied squares from four grids offset by zero or half a window along each axis. The demo uses 200 µm windows, 16 topics, a minibatch size of 2,000, three passes and seed 42. Only training windows fit the shared model. All sections receive predictions. Empty count vectors abstain. Final topics use the most frequent valid vote and the lowest ID on ties. Inspect vote_count, tied, per-grid frames, window counts and topic_weights.csv. Use the same ordered features, window size and topic count when applying a saved fitted.npz. The Python implementation uses scikit-learn online variational LDA. MATLAB fitlda objects are incompatible. Independent fits can permute topic IDs, and numerical identity with the MATLAB scripts has not been established.
+
+**Additional analysis.** Choose **Analyze** for pooled PCA, UMAP, t-SNE and PhenoGraph-style clustering with Jaccard-weighted neighbor edges and NetworkX Louvain communities. Choose complete numeric markers and raw, asinh or log1p input with optional standardization. Existing coordinates stay intact. First-time UMAP initialization can take a few minutes. Delaunay graphs require distinct centroids per section. Interaction tests shuffle labels within each section on the fixed distance-filtered graph, count unordered pairs and use two-sided deviations from the null expectation with a plus-one Monte Carlo correction. Benjamini–Hochberg adjustment covers the tested pairs within each section. The interaction heatmap displays observed minus expected edges.
+
+**Patient tests.** Each marker uses the mean of measured cells within a patient and group across repeated sections. A binary marker gives the positive fraction. Compare disjoint cohorts using a two-sided Mann–Whitney U test or matched timepoints using paired Wilcoxon signed-rank tests. Effects are differences between group means. The report includes patient counts, omissions and Benjamini–Hochberg adjustment across the selected measurements. At least two independent patients per arm or two complete pairs are required. Assess statistical power separately. The built-in demo is excluded.
+
+## Scientific figures
+
+Pin the same population across multiple views or edit individual panels. Set width and height in millimeters, columns, point size, type size, legends, colors and axes. Preview and export a PDF, PNG, JPG or all three at 300 or 600 dpi. PDF text and axes are vector elements. Dense marks are rasterized at the selected resolution. PNG and PDF support transparency. JPG uses a white background. Save source tables and JSON settings with the figure. A pinned panel records the cell scope and plot settings and uses current values at export. A per-section queue requires whole-section panels. Inspect the final labels at publication size.
+
+## Demo and validation
+
+The [MCMICRO Exemplar-001 demo in Mosaic Data v1.7.0](https://github.com/jrlin1001/mosaic-data/tree/v1.7.0/demo) supplies the quantification, UMAP, group labels, gate definitions and example ROIs. Measurements and embedding were joined by CellID. Group1 through Group8 encode the supplied categories for LDA. CD45 and ECAD use raw gates ≥ 1,500. The example uses 0.65 µm per pixel. The demo copies share the same patient, IDs and positions. They are a software test of batch isolation and model reuse. They represent **one biological sample**.
+
+| Expected result with default demo settings | Per section |
+| --- | ---: |
+| Cells | 10,991 |
+| CD45 positive / ECAD positive / both | 2,198 / 5,907 / 510 |
+| Unique cells in four ROIs | 1,492 |
+| ECAD area / border / other | 6,121 / 4,868 / 2 |
+| CD45 clusters / clustered cells | 17 / 2,114 |
+| Occupied windows across four grids | 262 |
+
+The Windows workflow runs source tests, builds a self-contained package, extracts the ZIP to a separate location, launches it and tests the UI in Chrome. Tests include multiple physical CSV copies, spatial isolation, saved models, gating, cohort statistics, interaction graphs, linked selection and exported files. This is research software. Large cohorts and dense spatial graphs can require substantial memory. Start with a representative subset.
+
+## Run from source
+
+Use a Python 3.12 virtual environment. From the repository root run the following commands.
+
+```sh
+python -m pip install -r requirements.txt
+python -m unittest discover -v
+python app.py --self-test
+python app.py
+```
+
+For scripted kNN, cluster and LDA processing, use a new output directory and the provided [settings](settings.json). Supply complete canonical column names to the command line. The desktop application additionally supports mapping and gate import.
+
+```sh
+python batch.py demo/manifest.csv settings.json example-results
+python maps.py demo/manifest.csv settings.json example-results
+```
+
+For optional AnnData exchange, use the source checkout and install anndata in your Python environment. The converter reads a trusted extracted batch folder. It maps requested markers to X, section keys to imageid, annotations to obs and coordinates to obsm. Preserve the Mosaic metadata in uns for the return trip. Returning from SCIMAP uses the current X matrix. Keep the original batch if values are transformed.
+
+```sh
+python -m pip install anndata
+python interchange.py to-h5ad extracted-batch cohort.h5ad --markers CD45 ECAD
+python interchange.py from-h5ad cohort.h5ad returned-batch
+```
+
+### Design references
+
+[Mosaic Data](https://github.com/jrlin1001/mosaic-data) provides the table, gate and ROI conventions. [cyt3](https://github.com/dpeerlab/cyt3) informed linked selections, set operations and distribution comparisons. [SCIMAP](https://github.com/labsyspharm/scimap) informed phenotype rules, neighborhood composition, distance and spatial topic features. The CyCIF tumorview, tumor kNN, general segmentation and four-grid LDA workflows guided the spatial implementation.

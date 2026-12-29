@@ -1,14 +1,14 @@
 'use strict';
 function renderData(h){
  const slides=new Set(M.sections.map(m=>JSON.stringify([m.dataset,m.slideName]))),datasets=new Set(M.sections.map(s=>s.dataset));
- h.innerHTML='<div class="bar">'+title('Data','One table per physical section or core. Analysis stays on this computer.')+'<div class="row">'+btn('demo','Exemplar batch')+btn('import','Import tables','primary')+'</div></div>'+
+ h.innerHTML='<div class="bar">'+title('Data','One table per physical section or core. Analysis stays on this computer.')+'<div class="row">'+(M.meta?btn('advanced','Analyze'):'')+btn('demo','Exemplar batch')+btn('import','Import tables','primary')+'</div></div>'+
  '<div class="stack"><div class="four">'+[['Datasets',datasets.size],['Slides',slides.size],['Sections',M.sections.length],['Cells',M.sections.reduce((a,s)=>a+s.n,0)]].map(([k,n])=>'<div class="panel"><div class="cap">'+k+'</div><div class="metric">'+fmt(n)+'</div></div>').join('')+'</div>'+
  '<div class="panel"><div class="split"><h3>Batch manifest</h3>'+btn('csvManifest','Save manifest','mini')+'</div><p class="small">Select a section to explore it. Set the physical scale and LDA training role under Edit.</p>'+
  '<div class="tablebox"><table><thead><tr>'+['Dataset','Slide / section','Cells','Patient','Cohort','X and Y','µm per unit','LDA role',''].map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+
  M.sections.map(s=>'<tr '+(s.id===M.meta.id?'class="selected"':'')+'><td>'+esc(s.dataset)+'</td><td><button class="flat" data-open="'+s.id+'">'+esc(s.slideName)+' / '+esc(s.section)+'</button></td><td>'+fmt(s.n)+'</td><td>'+esc(s.patient||'—')+'</td><td>'+esc(s.cohort||'—')+'</td><td>'+esc(s.x&&s.y?s.x+', '+s.y:'Unmapped')+'</td><td>'+esc(s.um_per_unit||'Unknown')+'</td><td>'+esc(s.role)+'</td><td><button data-edit="'+s.id+'">Edit</button></td></tr>').join('')+'</tbody></table></div></div>'+
  (M.meta?'<div class="panel"><div class="bar"><h2>'+esc(M.meta.slideName)+'</h2><div class="row">'+btn('join','Join columns')+btn('roi','Import regions')+btn('dataQC','QC')+btn('openSec','Explore','primary')+'</div></div><p class="small">'+esc(M.meta.columns.length)+' columns  ·  '+esc(M.meta.columns.join(', '))+'</p>'+M.meta.logs.slice().reverse().map(t=>'<div class="tiny">'+esc(t)+'</div>').join('')+'</div>':'')+
  (M.sections.some(s=>s.demo)?'<div class="tip"><strong>Demo batch</strong> · Copies of MCMICRO Exemplar-001 repeat the original cell IDs and positions. Use them to test analysis and model reuse. They represent one field and one sample.</div>':'')+'</div>';
- call('demo',demoDlg);call('import',importDlg);
+ if(M.meta)call('advanced',advancedDlg);call('demo',demoDlg);call('import',importDlg);
  call('csvManifest',()=>{
   const keys=['dataset','slideName','section','path','x','y','um_per_unit','role','units','patient','sample','cohort','timepoint'];
   const rows=[keys,...M.sections.map((m,i)=>keys.map(k=>k==='path'?'section-'+String(i+1).padStart(3,'0')+'.csv':m[k]))];
@@ -42,7 +42,7 @@ function importDlg(){
  input('manifest','Optional manifest CSV','','file','accept=".csv"')+
  '<div class="two">'+input('dataset','Default dataset','Imported')+input('idCol','ID column (blank for automatic detection)')+
  sel('units','Coordinate units',[['px','Pixels'],['um','Micrometers']],'px')+input('scale','µm per pixel (optional)','','number','min="0" step="any"')+'</div>'+
- '<details><summary>Manifest and column mapping</summary><p class="small">A manifest needs a path column. Optional fields include dataset, slideName, section, sample, patient, cohort, timepoint, role (train or apply), x, y, units (px or um), um_per_unit and id_column. Select all referenced files as well. The app reads only files you choose.</p></details>'+
+ '<details><summary>Manifest and column mapping</summary><p class="small">A manifest needs a path column. Optional fields include dataset, slideName, section, sample, patient, cohort, timepoint, role (train or apply), x, y, units (px or um), um_per_unit and id_column. Use aliases for additional marker names, e.g. {&quot;CD8a&quot;:&quot;CD8&quot;}. Select all referenced files as well. The app reads only files you choose.</p></details>'+
  check('replace','Replace current session',onlyDemo)+btn('readFiles','Import','primary'),true);
  fileQueue=[];
  function gather(key){fileQueue=Array.from($(key).files).filter(f=>/\.(csv|tsv)$/i.test(f.name));$('fileStatus').textContent=fileQueue.length+' delimited files selected · '+fileQueue.slice(0,4).map(f=>f.name).join(', ')}
@@ -74,7 +74,7 @@ function addDlg(kind){
 }
 function exportDlg(){
  modal('Export data','<p class="small">Save before closing. Source files stay unchanged.</p>'+btn('exportBatch','Entire batch · ZIP','primary')+btn('exportOne','Current section · CSV')+btn('exportSelected','Selected cells · CSV')+btn('exportGates','Current gate rules · JSON')+
- '<div class="small">The batch includes augmented tables, a manifest, population definitions and the most recent spatial run. Export figures from the Figures tab.</div>');
+ '<div class="small">The batch includes augmented tables, a manifest, population definitions, fitted models, spatial runs and advanced reports. Export figures from the Figures tab.</div>');
  $('exportSelected').disabled=!M.selected.size;
  for(const [key,mode] of Object.entries({exportBatch:'all',exportOne:'cells',exportSelected:'cells',exportGates:'gates'})){
   call(key,async()=>{closeModal();await action({action:'export',mode,ids_sections:mode==='all'?chosen('all'):activeOnly(),ids:key==='exportSelected'?[...M.selected].map(i=>M.cols.CellID[i]):null},'Exporting data…')})
@@ -91,3 +91,57 @@ guard(async()=>busy('Opening Mosaic Analyze…',async()=>{
  if(!state.sections.length)state=await api({action:'load',copies:3,replace:true});
  await sync(state)
 }))();
+
+// Additional methods live in one dialog to keep the Explore toolbar small.
+function advancedDlg(){
+ const methods={pca:'PCA',umap:'UMAP',tsne:'t-SNE',phenograph:'PhenoGraph-style clustering',delaunay:'Delaunay graph',interaction:'Interaction test'};
+ const available=markers();
+ const chosenFeatures=M.meta.demo?['CD45','ECAD','CD57','FOXP3','SMA','CD11B','CD16','ELANE','NCAM']:[];
+ const phenotype=['Phenotype','Cluster','PhenoGraph','CellType'].find(c=>M.cols[c])||'';
+ const previous=M.advanced;
+ modal('Analyze cells','<div class="row">'+(previous?btn('showStats','Last results','flat'):'')+'</div><div class="two">'+chooseTarget()+
+  sel('analysisFilter','Population',[['','All cells'],...binaries()],scope)+'</div>'+
+  '<h3>Embedding and clustering</h3><div class="row">'+Object.entries(methods).slice(0,4).map(([k,label])=>check('a_'+k,label,k==='pca')).join('')+'</div>'+
+  '<div class="small">Fits one shared space across selected sections. Choose two or more complete numeric features.</div>'+
+  '<div style="max-height:132px;overflow:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">'+available.map((m,i)=>check('ft'+i,m,chosenFeatures.includes(m))).join('')+'</div>'+
+  '<div class="row">'+sel('transform','Transform',['asinh','raw','log1p'],'asinh')+check('standardize','Standardize markers',true)+'</div>'+
+  '<details><summary>Embedding settings</summary><div class="two">'+input('ak','Neighbors for UMAP / clustering',15,'number')+input('adist','UMAP minimum distance',.1,'number')+input('aperp','t-SNE perplexity',30,'number')+input('ares','Louvain resolution',1,'number')+'</div></details>'+
+  '<h3>Spatial interactions</h3><div class="row">'+check('a_delaunay',methods.delaunay)+check('a_interaction',methods.interaction)+'</div>'+
+  '<div class="small">Each section uses its own distance-limited Delaunay graph. Shuffle phenotype labels within each section. Adjust pairwise tests by Benjamini–Hochberg.</div>'+
+  '<div class="two">'+sel('aphenotype','Phenotype labels',[['','Choose for interaction test'],...M.meta.columns],phenotype)+input('acutoff','Maximum edge length (µm)',20,'number')+input('aperm','Permutations',199,'number')+input('aseed','Random seed for all methods',42,'number')+'</div>'+
+  '<div class="row">'+btn('runAdvanced','Run selected methods','primary')+'<span class="tiny">First UMAP run may take a few minutes.</span></div>',true);
+ if(previous)call('showStats',advancedResults);
+ call('runAdvanced',async()=>{
+   const settings={methods:Object.keys(methods).filter(k=>checked('a_'+k)),features:available.filter((k,i)=>checked('ft'+i)),transform:val('transform'),standardize:checked('standardize'),k:num('ak'),min_dist:num('adist'),perplexity:num('aperp'),resolution:num('ares'),phenotype:val('aphenotype'),cutoff_um:num('acutoff'),permutations:num('aperm'),seed:num('aseed')};
+   await action({action:'advanced',ids_sections:chosen(val('targetScope')),filter:val('analysisFilter'),settings},'Computing selected methods…');
+   advancedResults()
+ })
+}
+function advancedResults(){
+ const st=M.advanced, c=st.columns;
+ let intro='<div class="tip">Created '+esc(Object.values(c).join(', '))+' in '+st.sections.length+' section(s). Export the batch to save reports and settings.</div>';
+ const views=['PCA','UMAP','tSNE'].filter(k=>c[k+'1']&&M.cols[c[k+'1']]);
+ intro+='<div class="row">'+views.map(k=>btn('plot'+k,'Show '+k,'primary')).join('')+btn('advancedAgain','New analysis')+'</div>';
+ const table=(name,data,keys)=>!data.length?'':'<h3>'+name+'</h3><div class="tablebox" style="max-height:250px"><table><thead><tr>'+keys.map(k=>'<th>'+esc(k)+'</th>').join('')+'</tr></thead><tbody>'+data.slice(0,500).map(r=>'<tr>'+keys.map(k=>'<td>'+esc(display(r[k]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+(data.length>500?'<p>First 500 rows shown. Full results are in the export.</p>':'');
+ let html=table('PCA loadings',st.pca,['feature','PCA1','PCA2','variance1','variance2'])+
+  table('Delaunay graph',st.delaunay,['dataset','slideName','section','cells','edges','mean_degree','mean_edge_um','isolated']);
+ if(st.interaction.length){
+  const a=st.interaction.filter(r=>r.id===M.meta.id), labels=Array.from(new Set(a.flatMap(r=>[r.phenotype_a,r.phenotype_b])));
+  if(a.length&&labels.length<=40){
+   const scale=Math.max(1,...a.map(r=>Math.abs(r.difference)));
+   const matrix=new Map();
+   for(let r of a)for(let k of [[r.phenotype_a,r.phenotype_b],[r.phenotype_b,r.phenotype_a]])matrix.set(JSON.stringify(k),r);
+   html+='<h3>Observed minus expected edges · '+esc(M.meta.slideName)+'</h3><div class="small">Teal indicates enrichment and orange indicates depletion. * q ≤ 0.05</div><div class="tablebox"><table><thead><tr><th></th>'+labels.map(l=>'<th>'+esc(l)+'</th>').join('')+'</tr></thead><tbody>'+labels.map(x=>'<tr><th>'+esc(x)+'</th>'+labels.map(y=>{
+    const r=matrix.get(JSON.stringify([x,y]));if(!r)return '<td>—</td>';
+    return '<td title="q = '+esc(r.q_value)+'" style="background:rgba('+(r.difference>0?'14,151,143':'233,125,34')+','+(.65*Math.sqrt(Math.abs(r.difference)/scale))+')">'+r.difference.toFixed(1)+(r.q_value<=.05?' *':'')+'</td>'
+   }).join('')+'</tr>').join('')+'</tbody></table></div>';
+  }
+  html+=table('Within-section permutation tests',st.interaction,['dataset','slideName','section','phenotype_a','phenotype_b','observed','expected','difference','p_value','q_value'])
+ }
+ modal('Analysis results',intro+html,true);
+ call('advancedAgain',advancedDlg);
+ views.forEach(k=>call('plot'+k,()=>{
+  right={...right,kind:'embedding',x:c[k+'1'],y:c[k+'2'],color:c.PhenoGraph||right.color,log:'raw'};
+  delete right.gate_x;delete right.gate_y;closeModal();go('Explore')
+ }))
+}

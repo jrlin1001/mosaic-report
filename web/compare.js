@@ -124,6 +124,57 @@
     return Array.from(groups,([label,g])=>[label,g.sections,g.total,g.n,
       g.n?g.sum/g.n:NaN,g.patients.size,g.incomplete?NaN:mean(Array.from(g.patients.values(),p=>p.sum/p.n))]);
   }
+  function patientTests(markers,shown){
+    // Numeric category IDs are labels. Their means are not interpretable as intensities.
+    markers=markers.filter(m=>!(/^(?:cluster(?:id)?|quadrant|region|(?:final_)?topics|frame_.+|topics_.+|[tu]map_?\d+|tsne_?\d+)$/i.test(m)));
+    const labels=k=>[...new Set(window.M.sections.map(s=>String(s[k]||'').trim()).filter(Boolean))].sort();
+    const mode=labels('cohort').length<2&&labels('timepoint').length>=2?'timepoint':'cohort';
+    modal('Patient tests',
+      '<div class="three">'+sel('ptBy','Design',[['cohort','Independent cohorts'],['timepoint','Paired timepoints']],mode)+
+        sel('ptA','Group A',[])+sel('ptB','Group B',[])+'</div>'+
+      '<div class="tip" id="ptHint"></div>'+
+      '<div class="small">Choose measurements or binary calls only. All sections in the two groups contribute, regardless of plot filters. Pool measured cells within each patient and group, then compare the patient means or binary fractions. Patient IDs must be consistent across datasets. Demo copies are ineligible.</div>'+
+      '<div class="split"><h3>Measurements</h3><button class="mini" id="ptClear">Clear selection</button></div>'+
+      '<div class="checklist" id="ptMarkers">'+markers.map((m,i)=>check('patientMarker'+i,m,shown.includes(m))).join('')+'</div>'+
+      '<div class="row right"><button id="ptRun" class="primary">Run patient tests</button></div>'+
+      '<div id="ptResults" class="ma-cmp" hidden></div>',true);
+    const result=$('ptResults');
+    const reset=()=>{result.hidden=true;$('problem').hidden=true;};
+    const refresh=()=>{
+      reset();
+      const by=val('ptBy'),values=labels(by);
+      $('ptA').innerHTML=opt(values,values[0]);
+      $('ptB').innerHTML=opt(values,values[1]);
+      $('ptRun').disabled=values.length<2;
+      $('ptHint').textContent=values.length<2?
+        'Set at least two '+(by==='cohort'?'cohort':'timepoint')+' labels and patient IDs in Data.':
+        by==='cohort'?'Two-sided Mann–Whitney U. Use at least two independent patients per cohort with no shared IDs.':
+        'Two-sided Wilcoxon signed-rank. At least two patients must have measurements at both timepoints.';
+    };
+    change('ptBy',refresh);change('ptA',reset);change('ptB',reset);change('ptMarkers',reset);
+    call('ptClear',()=>{$('ptMarkers').querySelectorAll('input').forEach(t=>t.checked=false);reset();});
+    refresh();
+    call('ptRun',async()=>{
+      reset();
+      const request={action:'patients',by:val('ptBy'),a:val('ptA'),b:val('ptB'),
+                     markers:markers.filter((m,i)=>checked('patientMarker'+i))};
+      if(!request.markers.length)throw Error('Select at least one measurement.');
+      if(request.a===request.b)throw Error('Select two different labels.');
+      const output=await busy('Comparing patients…',()=>api(request));
+      if(!output||!result.isConnected)return;
+      const headers=['Marker','Measure','N A','N B','Omitted A','Omitted B','Mean A','Mean B','A − B','p','BH q'];
+      const values=output.results.map(r=>[r.marker,r.measure,r.n_a,r.n_b,r.omitted_a,r.omitted_b,r.mean_a,r.mean_b,r.effect,r.p,r.q]);
+      result.innerHTML='<div class="mc-title">'+esc(output.test)+' · A '+esc(output.a)+' vs B '+esc(output.b)+'</div>'+
+        grid(headers,values.map(row=>'<tr>'+row.map((v,j)=>'<td>'+esc(j<2?v:fmt(v))+'</td>').join('')+'</tr>').join(''))+
+        '<div class="mc-note">A − B is the difference between group means. Binary effects are differences in fractions. N counts patients used per marker. Omissions reflect missing measurements or unmatched pairs. Benjamini–Hochberg correction covers this run only.</div>'+
+        '<button id="ptCSV">Full results CSV</button>';
+      result.hidden=false;
+      call('ptCSV',()=>exportCsv('patient-tests.csv',[
+        ['Design','Group A','Group B','Two-sided test',...headers],
+        ...values.map(row=>[output.by,output.a,output.b,output.test,...row])]));
+      result.scrollIntoView({block:'nearest'});
+    });
+  }
   window.renderCompare=function renderCompare(host){
     const M=window.M;
     if(!M.meta||!M.cols){host.textContent='Import a cell table to compare populations.';return;}
@@ -237,7 +288,7 @@
         ${btn('apply','Apply markers')}</details></div>
       <div class="mc-panel"><div class="mc-tools"><div class="mc-title">Across datasets</div>
         ${select('group','Summarize all sections by',[['slideName','Slide'],['patient','Patient'],['cohort','Cohort'],['dataset','Dataset'],['sample','Sample'],['timepoint','Timepoint']],st.group)}
-        ${btn('summary','Summarize '+st.marker,'primary')}</div>
+        ${btn('summary','Summarize '+st.marker,'primary')}${btn('patients','Patient tests')}</div>
         <div class="mc-note">Uses all cells in every loaded section, independently of the current section’s filter. Patient means give each patient equal weight within a group.</div>
         <div data-report></div></div>`;
       root.onchange=e=>{
@@ -275,6 +326,7 @@
             ['dataset','slideName','section','group','cells','marker','measured',st.metric],
             ...groups.flatMap((g,i)=>shown.map((m,j)=>[meta.dataset,meta.slideName,meta.section,g.name,g.rows.length,m,stats[i][j].n,stats[i][j].value]))]);break;
           case 'summary':across();break;
+          case 'patients':patientTests(markers,shown);break;
         }
       };
     }

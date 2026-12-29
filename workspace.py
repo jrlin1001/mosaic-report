@@ -10,7 +10,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.stats import ks_2samp
 import tables as cells
 from spatial import run_spatial
 
@@ -55,6 +54,8 @@ def get_meta(raw, df):
     if any(meta[k] and meta[k] not in df for k in ("x", "y")):
         raise ValueError("Check coordinate column names.")
     meta["units"] = meta["units"] or "px"
+    if meta["units"] not in ("px","um"):
+        raise ValueError("Choose px or um for coordinate units.")
     scale = float(meta["um_per_unit"] or 0)
     if not np.isfinite(scale) or scale < 0:
         raise ValueError("Use a positive calibration or leave the field empty.")
@@ -153,6 +154,9 @@ class Workspace:
         self.sections={}
         self.analysis=None
         self.reports={}
+        self.jobs=[]
+        self.advanced=[]
+        self.lda=None
         self.progress={}
         self.files={}
 
@@ -175,7 +179,7 @@ class Workspace:
         return self.download(zpath)
 
     def state(self,**extra):
-        return dict(sections=[sec.describe() for sec in self.sections.values()],reports=self.reports,**extra)
+        return dict(sections=[sec.describe() for sec in self.sections.values()],reports=self.reports,advanced=self.advanced[-1] if self.advanced else None,**extra)
 
     def load(self,p):
         fresh=[]
@@ -198,6 +202,14 @@ class Workspace:
             for file in p["files"]:
                 meta=file.get("meta",{})
                 df=cells.read_table(blob(file),file["name"],meta.get("id_column") or "CellID")
+                aliases=meta.get("aliases") or {}
+                if isinstance(aliases,str):
+                    aliases=json.loads(aliases)
+                if not isinstance(aliases,dict):raise ValueError("Use a JSON object for aliases.")
+                for source,alias in aliases.items():
+                    if (source not in df or not isinstance(alias,str) or not alias.strip() or alias in df):
+                        raise ValueError(f"Check column mapping {source} to {alias}. Use a new name.")
+                    df[alias]=df[source]
                 for k in KEY:
                     if k in df and df[k].nunique()>1:
                         raise ValueError("Split the table by dataset, slide and section before importing.")
@@ -211,8 +223,10 @@ class Workspace:
             collection[sec.meta["id"]]=sec
         self.check(collection)
         if p.get("replace"):
-            self.analysis=None
+            self.analysis=self.lda=None
             self.reports={}
+            self.jobs=[]
+            self.advanced=[]
         self.sections=collection
         return self.state(active=fresh[0].meta["id"])
 
@@ -260,17 +274,48 @@ class Workspace:
                 raise ValueError("Choose unused result names. Already present: "+", ".join(sorted(overlap)))
         for sid,cols in calculated.items():
             s=self.sections[sid]
-            s.df=s.df.drop(columns=list(s.spatial_cols),errors="ignore")
-            s.spatial_cols=set(cols)
+            stale=s.dirty and bool(s.spatial_cols-set(cols))
+            s.spatial_cols.update(cols)
             s.add(cols.reindex(s.df.index))
-            s.dirty=False
+            s.dirty=stale
+            for definition in s.populations.values():
+                s.populate(definition,save=False)
+            s.dirty=stale
             s.logs.append("Spatial · "+", ".join(conf["methods"]))
         self.reports={k:records(out/(k+".csv")) for k in ["summary","skipped","neighbors","topic_weights"]}
         self.reports["ids"]=list(calculated)
         self.analysis=out
+        self.jobs.append(out)
+        if (out/"fitted.npz").exists():self.lda=out
+        conf["filter"]=p.get("filter") or None
         (out/"settings.json").write_bytes(jsonbytes(conf))
         (out/"sections.json").write_bytes(jsonbytes([s.meta for s in sections]))
         return self.state()
+
+    def analyze(self,p,sections):
+        from advanced import analyze
+        def progress(now,total,text):
+            self.progress=dict(done=int(now),total=int(total),text=str(text))
+        parts=[(s.meta,s.df if not p.get("filter") else s.df.loc[s.df[p["filter"]].eq(1)])
+               for s in sections]
+        tables,stats=analyze(parts,p["settings"],progress)
+        # Use the same fresh names in each table, even for precomputed UMAPs.
+        taken=set().union(*(s.df.columns for s in sections))
+        columns=list(next(iter(tables.values())))
+        suffix=""
+        n=1
+        while any(c+suffix in taken for c in columns):
+            n+=1
+            suffix="_"+str(n)
+        names={c:c+suffix for c in columns}
+        stats.update(columns=names,sections=[s.meta for s in sections],filter=p.get("filter"))
+        jsonbytes(stats)
+        for s in sections:
+            frame=tables[s.meta["id"]].rename(columns=names).reindex(s.df.index)
+            s.df=pd.concat([s.df,frame],axis=1,verify_integrity=True)
+            s.logs.append("Analysis · "+", ".join(names.values()))
+        self.advanced.append(stats)
+        return self.state(note="Added "+", ".join(names.values()))
 
     def mutate(self,p,sections):
         from copy import copy
@@ -359,9 +404,9 @@ class Workspace:
                 spec=plan["spec"].copy()
                 spec.pop("topic_weights",None)
                 if spec["kind"] in ("topics","words"):
-                    if not self.analysis or not (self.analysis/"topic_weights.csv").exists():
+                    if not self.lda or not (self.lda/"topic_weights.csv").exists():
                         raise ValueError("Run spatial LDA before adding topic panels.")
-                    spec["topic_weights"]=str(self.analysis/"topic_weights.csv")
+                    spec["topic_weights"]=str(self.lda/"topic_weights.csv")
                 if override and plan.get("ids") is not None:
                     raise ValueError("Batch figures require whole sections. Remove selection-specific panels.")
                 data=s.df.loc[s.mask(plan.get("ids"))]
@@ -387,8 +432,8 @@ class Workspace:
             path.write_bytes(jsonbytes(sections[0].rules))
             return self.download(path)
         if mode=="model":
-            if not self.analysis or not (self.analysis/"fitted.npz").exists():raise ValueError("Fit LDA first.")
-            return self.download(self.analysis/"fitted.npz")
+            if not self.lda or not (self.lda/"fitted.npz").exists():raise ValueError("Fit LDA first.")
+            return self.download(self.lda/"fitted.npz")
         if mode=="cells":
             s=sections[0]
             path=out/"Mosaic-cells.csv"
@@ -406,6 +451,14 @@ class Workspace:
         pd.DataFrame(manifest).to_csv(out/"manifest.csv",index=False)
         if self.analysis:
             shutil.copytree(self.analysis,out/"spatial")
+            for i,folder in enumerate(self.jobs[:-1],1):
+                shutil.copytree(folder,out/"previous-runs"/str(i))
+        for i,stats in enumerate(self.advanced,1):
+            folder=out/"advanced"/str(i)
+            folder.mkdir(parents=True)
+            (folder/"analysis.json").write_bytes(jsonbytes(stats))
+            for key in ("pca","delaunay","interaction"):
+                if stats[key]:pd.DataFrame(stats[key]).to_csv(folder/(key+".csv"),index=False)
         return self.archive(out,"Mosaic-batch.zip")
 
     def dispatch(self,p):
@@ -421,8 +474,12 @@ class Workspace:
         if not sections: raise ValueError("Select at least one section.")
         if a=="remove":
             for sec in sections:self.sections.pop(sec.meta["id"])
-            self.reports={};self.analysis=None
+            self.reports={};self.analysis=self.lda=None;self.jobs=[];self.advanced=[]
             return self.state()
+        if a=="patients":
+            from patient import compare
+            return compare(sections,p)
+        if a=="advanced":return self.analyze(p,sections)
         if a=="run":return self.run(p,sections)
         if a=="figure":return self.figure(p,sections)
         if a=="export":return self.export(p,sections)

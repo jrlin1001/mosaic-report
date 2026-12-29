@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 import tempfile
 import urllib.request
 import zipfile
@@ -28,7 +29,7 @@ def run(exe):
                 print(line.strip())
             assert url, "Launcher exited before serving the UI."
             with sync_playwright() as pw:
-                browser=pw.chromium.launch(channel="chrome" if sys.platform=="win32" else None, headless=True)
+                browser=pw.chromium.launch(executable_path=os.environ.get("MOSAIC_CHROME"),channel="chrome" if sys.platform=="win32" else None, headless=True)
                 page=browser.new_page(viewport={"width":1450, "height":950})
                 page.set_default_timeout(55000)
                 errors=[]
@@ -38,13 +39,19 @@ def run(exe):
                     page.locator('#tabs button').filter(has_text=name).click()
                 def wait():
                     page.locator("#progress").wait_for(state='hidden',timeout=150000)
+                def until(condition):
+                    deadline=time.monotonic()+120
+                    while not page.evaluate(condition):
+                        if time.monotonic()>deadline or page.locator('#problem:visible').count():
+                            raise AssertionError(condition)
+                        page.wait_for_timeout(150)
                 def click(key):
                     page.locator("#"+key).click()
                 try:
                     page.goto(url)
                     wait()
                     page.locator("#lcanvas").wait_for()
-                    page.wait_for_function("document.querySelector('#lcanvas').width>300")
+                    until("document.querySelector('#lcanvas').width>300")
                     assert page.evaluate("M.sections.length===3 && M.sections.every(s=>s.n===10991)")
                     assert page.evaluate("M.cols.CD45pECADp.reduce((a,b)=>a+b,0)===510")
                     assert page.evaluate("document.querySelector('#rcanvas').onpointerdown!==null")
@@ -57,12 +64,26 @@ def run(exe):
                     page.mouse.down()
                     page.mouse.move(box["x"]+box["width"]*.62,box["y"]+box["height"]*.63,steps=12)
                     page.mouse.up()
-                    page.wait_for_function("M.selected.size>5 && M.selected.size<10991")
+                    until("M.selected.size>5 && M.selected.size<10991")
                     print("Linked brush selected",page.evaluate("M.selected.size"))
                     click("clearSel")
+                    click("advanced")
+                    click("a_interaction")
+                    page.locator("#targetScope").select_option("all")
+                    click("runAdvanced")
+                    wait()
+                    page.locator("#plotPCA").wait_for()
+                    assert page.evaluate("M.advanced.delaunay.length===3 && M.advanced.interaction.length===108")
+                    assert page.evaluate("M.advanced.delaunay.every(x=>x.edges===27300)")
+                    click("plotPCA")
+                    until("document.querySelector('#rx').value==='PCA1'")
+                    print("Three independent Delaunay graphs, permutations and pooled PCA verified.")
                     click("lpin")
                     tab("Compare")
                     page.locator(".ma-cmp table").first.wait_for()
+                    page.locator('[data-act="patients"]').click()
+                    assert page.locator('#ptRun').is_disabled()
+                    click("closeDialog")
                     tab("Populations")
                     page.locator("#gateOpen").wait_for()
                     tab("Data")
@@ -70,7 +91,7 @@ def run(exe):
                     tab("Spatial")
                     click("runSpatial")
                     wait()
-                    page.wait_for_function("typeof report !== 'undefined' && report.summary?.length===3")
+                    until("typeof report !== 'undefined' && report.summary?.length===3")
                     assert page.evaluate("M.cols.Region.filter(v=>v===1).length===6121 && Math.max(...M.cols.ClusterID)===17 && M.cols.topics.length===10991")
                     print("Packaged batch spatial test passed.")
                     tab("Figures")
@@ -78,12 +99,40 @@ def run(exe):
                         click("renderFigure")
                     wait()
                     with zipfile.ZipFile(event.value.path()) as z:
-                        assert z.testzip() is None and any(f.endswith(('.pdf','.png','.jpg')) for f in z.namelist())
+                        assert z.testzip() is None and all(any(f.endswith(ext) for f in z.namelist()) for ext in ('.pdf','.png','.jpg','.csv','.json'))
                     print("Figure download verified.")
                     page.set_viewport_size({"width":1150,"height":800})
                     tab("Explore")
                     page.locator("#rcanvas").wait_for()
                     assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
+                    # Exercise true multi-file import, in addition to in-memory replication.
+                    tab("Data")
+                    click("import")
+                    buf=(ROOT/"demo"/"Exemplar-001.csv").read_bytes()
+                    page.locator("#files").set_input_files([
+                        dict(name=f"Copy{i}.csv",mimeType="text/csv",buffer=buf) for i in range(3)])
+                    page.locator("#scale").fill("0.65")
+                    page.locator("#replace").check()
+                    page.on("dialog",lambda dialog:dialog.accept())
+                    click("readFiles")
+                    wait()
+                    until("M.sections.length===3 && M.sections.every(s=>!s.demo && s.n===10991)")
+                    assert page.evaluate("new Set(M.sections.map(s=>s.slideName)).size===3")
+                    tab("Spatial")
+                    click("runSpatial")
+                    wait()
+                    until("report.summary?.length===3 && report.summary.every(s=>s.status==='done')")
+                    click("export")
+                    with page.expect_download(timeout=140000) as event:
+                        click("exportBatch")
+                    wait()
+                    with zipfile.ZipFile(event.value.path()) as z:
+                        assert z.testzip() is None and "manifest.csv" in z.namelist()
+                        assert "spatial/fitted.npz" in z.namelist()
+                        for i in range(1,4):
+                            table=z.read(f"section-{i:03}.csv").splitlines()
+                            assert len(table)==10992 and b"final_topics" in table[0]
+                    print("Three independent files reimported, analyzed and exported.")
                     assert not errors,errors
                     print("PASS desktop UI")
                 except Exception:

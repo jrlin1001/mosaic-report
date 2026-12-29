@@ -184,6 +184,8 @@ def main():
     args=arg.parse_args()
     config=json.loads(args.settings.read_text(encoding='utf8'))
     manifest=pd.read_csv(args.manifest,dtype=str,keep_default_na=False)
+    from batch import MANIFEST
+    manifest=manifest[MANIFEST]
     summary=pd.read_csv(args.results/'summary.csv',dtype=str,keep_default_na=False)
     if not manifest.equals(summary[manifest.columns]):
         arg.error('The selected manifest and result sections differ.')

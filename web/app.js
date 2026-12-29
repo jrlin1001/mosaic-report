@@ -56,6 +56,7 @@ function setRows(){
  M.revision++;M.selected=new Set();selectionLabel='';tableLimit=80
 }
 async function sync(state,id,reset=false){
+ if(Object.hasOwn(state,'advanced'))M.advanced=state.advanced;
  M.sections=state.sections;report=state.reports||{};
  const next=M.sections.find(s=>s.id===(id||state.active||M.meta?.id))||M.sections[0],old=M.meta;
  M.meta=next;
@@ -160,10 +161,10 @@ function cellTable(){
  $('tableArea').querySelector('tbody').onclick=e=>{let i=e.target.closest('tr')?.dataset.i;if(i!=null)select([+i])}
 }
 function explore(h){
- h.innerHTML='<div class="bar">'+title(M.meta.slideName,fmt(M.rows.length)+' cells in scope  ·  '+M.meta.dataset+' / '+M.meta.section)+'<div class="row"><div class="tools">'+['box','lasso','pan'].map(t=>btn(t,t[0].toUpperCase()+t.slice(1),tool===t?'onbtn':'')).join('')+'</div>'+btn('gates','Set gates')+btn('saveSel','Save selection','primary')+'</div></div>'+
+ h.innerHTML='<div class="bar">'+title(M.meta.slideName,fmt(M.rows.length)+' cells in scope  ·  '+M.meta.dataset+' / '+M.meta.section)+'<div class="row"><div class="tools">'+['box','lasso','pan'].map(t=>btn(t,t[0].toUpperCase()+t.slice(1),tool===t?'onbtn':'')).join('')+'</div>'+btn('advanced','Analyze')+btn('gates','Set gates')+btn('saveSel','Save selection','primary')+'</div></div>'+
  '<div class="stack"><div class="two">'+plotHtml('l',left)+plotHtml('r',right)+'</div><div class="split"><div class="row"><b id="selected">'+fmt(M.selected.size)+' selected</b>'+btn('clearSel','Clear','flat mini')+'</div><span class="small" id="cursor"></span></div><div id="tableArea" class="panel"></div></div>';
  plotEvents('l',left);plotEvents('r',right);
  for(let t of ['box','lasso','pan'])call(t,()=>{tool=t;render()});
- call('clearSel',()=>select([]));call('gates',gateDlg);call('saveSel',saveSelection);$('saveSel').disabled=!M.selected.size;cellTable();requestAnimationFrame(draw)
+ call('clearSel',()=>select([]));call('advanced',advancedDlg);call('gates',gateDlg);call('saveSel',saveSelection);$('saveSel').disabled=!M.selected.size;cellTable();requestAnimationFrame(draw)
 }
 window.addEventListener('resize',()=>{clearTimeout(hiddenTimer);hiddenTimer=setTimeout(draw,80)});

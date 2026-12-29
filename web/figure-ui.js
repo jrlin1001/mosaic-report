@@ -197,7 +197,7 @@
       });
       modal('Figure preview','<div class="small">'+prefs.width_mm+' × '+prefs.height_mm+
         ' mm · 120 dpi · White background'+(queue?' · Showing the pinned sections before batch replacement':'')+
-        '</div><img alt="Rendered figure preview" src="'+url+'" style="width:100%;height:auto">',true);
+        '</div><img alt="Rendered figure preview" src="'+url+'" style="width:100%;height:auto;max-height:calc(90vh - 152px);object-fit:contain">',true);
     });
   }
 
@@ -206,10 +206,10 @@
     const origin=!m?'Section removed':topic(s.kind)?'Shared LDA model':s.cohort_view?'Across all sections':
       m.slideName+' / '+m.section+' · '+(p.ids!=null?fmt(p.ids.length)+' pinned cells':fmt(m.n)+' cells');
     return '<div class="split" style="border-top:1px solid var(--line);padding:12px 0">'+
-      '<div class="row" style="flex:1;min-width:160px"><span class="chip">'+badge(i)+'</span>'+
+      '<div class="row" style="flex:1;min-width:min(100%,245px)"><span class="chip">'+badge(i)+'</span>'+
       '<div style="min-width:0;overflow-wrap:anywhere;flex:1"><strong>'+esc(heading(s))+'</strong>'+
       '<div class="small">'+esc(kinds[s.kind]+' · '+origin)+'</div></div></div>'+
-      '<div class="row">'+btn('fpEdit'+i,'Edit','mini')+btn('fpUp'+i,'↑','mini')+btn('fpDown'+i,'↓','mini')+
+      '<div class="row">'+btn('fpEdit'+i,'Edit','mini')+btn('fpUp'+i,'Up','mini')+btn('fpDown'+i,'Down','mini')+
       btn('fpCopy'+i,'Duplicate','mini')+btn('fpRemove'+i,'Remove','mini flat')+'</div></div>';
   }
 

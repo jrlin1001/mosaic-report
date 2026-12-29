@@ -25,6 +25,12 @@ The [Windows standalone workflow](https://github.com/jrlin1001/mosaic-report/act
 4. Select **Generate report**. Review scope and counts, caveats, aligned forest plots, patient dots, co-expression, topics, interactions, optional immune scores and methods. Available modules and table length determine the page count. Enable volcano plots or separate figures before generating the report. Figures export as vector PDF and 300 dpi PNG and JPG plates.
 5. Save **PDF**, **Recipe**, and where appropriate **Coded tables**. Each run stays separate until the server closes. The ZIP contains aggregate results, coded patient and section measurements, model outputs where available, checksums and run settings. The recipe stores decisions, not the data. Reopen the inputs and use **Load recipe** to rerun. Recheck coded group and source assignments, especially if the set of labels changes. Use the previous-run selector for numerical changes within a session.
 
+### Add a batch to a study
+
+In the same local session, choose **Choose another cohort** and load the original and added sections together. Use consistent patient IDs and label each source and batch. Load the earlier recipe, review the comparison labels and select the prior run under **Output**. To keep scores comparable, attach the previous **fitted.npz** for spatial LDA and use **Saved reference** with the earlier IFM **reference.json**. Enable the source comparison to see both the original and expanded cohorts.
+
+Existing labels keep their codes within the session. The earlier run stays available in the history. The new coded ZIP includes **changes.csv** when results change. The app blocks comparisons when a previous source or batch disappears, or when topic, IFM or graph definitions no longer match. For summaries with only topic fractions, omit topics from the run comparison if the underlying model cannot be verified.
+
 ### Accepted inputs
 
 - Use the same patient key across files and sources. **Whole.csv** needs one row per slide, with **slideName**, **patient_id** (or **patient** or **patient_provider_label**), **GroupCount** and measurements. Use **Response** or **cohort** to define groups. Optional columns include sample, source, batch, timepoint and section. A missing sample ID defaults to the slide name. Patient and slide IDs are required.

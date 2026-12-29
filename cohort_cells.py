@@ -7,6 +7,7 @@ module as files. The original Section objects remain untouched.
 """
 import base64
 from collections import Counter, defaultdict
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -362,12 +363,15 @@ def from_cells(sections, cfg, folder):
     if demo:
         warnings.append("Example copies are technical replicates. Use descriptive statistics only.")
     weights = _topics(work, cfg, model_dir, reserved, excluded, methods) if cfg.get("lda") else {}
+    graph_basis = None
     if cfg.get("graph"):
         col = _measurement(cfg.get("phenotype") or "Phenotype", reserved)
         classes = _classes(work, col, methods)
         graph = dict(methods=["interaction"], phenotype=col, cutoff_um=cfg.get("distance", 20),
                      permutations=cfg.get("permutations", 99), seed=42)
         distance = spatial._positive(graph, "cutoff_um")
+        # A new free-text class may reorder all Class N codes. Keep only a session fingerprint.
+        graph_basis = hashlib.sha256(json.dumps([col, distance, classes], sort_keys=True).encode()).hexdigest()
         repeats = spatial._positive(graph, "permutations", integer=True)
         methods.append(f"Delaunay edges at most {distance:g} µm long were counted separately in each "
                        f"section and scope. Observed/expected ratios have null 1. Within-section "
@@ -386,5 +390,5 @@ def from_cells(sections, cfg, folder):
     warnings.extend(f"{reason} ({n})." for reason, n in excluded.items())
     if not any(r["values"] for r in rows):
         raise ValueError("No usable measurements. Select markers and check the module inputs. " + " ".join(warnings))
-    return dict(rows=rows, methods=methods, warnings=warnings, weights=weights, demo=demo,
+    return dict(rows=rows, methods=methods, warnings=warnings, weights=weights, demo=demo, graph_basis=graph_basis,
                 exclusions=[dict(reason=reason, count=n) for reason, n in excluded.items()])

@@ -52,12 +52,16 @@ def _meta(s):
                 n=len(s.df),scope="Whole")
 
 
-def _maps(rows):
+def _maps(rows, registry):
+    """Keep session codes stable when a newly added label sorts before an old one."""
     mapping = {}
     for k,title in (("group","Group"),("source","Source"),("batch","Batch"),("timepoint","Visit")):
         found = sorted(set(r[k] for r in rows if r[k]))
-        mapping[k] = {v: v if k=="group" and v in ("R","NR","A","B","C","D") else f"{title} {i}"
-                      for i,v in enumerate(found,1)}
+        codes = registry.setdefault(k, {})
+        for v in found:
+            if v not in codes:
+                codes[v] = v if k=="group" and v in ("R","NR","A","B","C","D") else f"{title} {len(codes)+1}"
+        mapping[k] = {v:codes[v] for v in found}
     return mapping
 
 
@@ -108,6 +112,7 @@ class Reports:
         self.ws=workspace
         self.history={}
         self.codes={}
+        self.labels={}
         self.study=None
 
     def _code(self,k,v):
@@ -144,7 +149,7 @@ class Reports:
             features=[];hashes=[_fingerprint(s) for s in sections]
         else:
             raise ValueError("Unknown study input.")
-        maps=_maps(meta)
+        maps=_maps(meta,self.labels.setdefault(kind,{}))
         token=secrets.token_hex(10)
         demo=any(s.meta["demo"] for s in sections)
         self.study=dict(kind=kind,source=source,sections=sections,hashes=hashes,maps=maps,token=token,demo=demo,
@@ -324,8 +329,16 @@ class Reports:
         basis=hashlib.sha256(jsonbytes([source.get("weights") or study["hashes"],cfg.get("window")])).hexdigest()
         if previous and any(r["family"]=="topic" for r in results) and previous["basis"]!=basis:
             raise ValueError("Topic model or unverified summary inputs changed. Reuse the same fitted LDA or start a separate run.")
-        if previous and previous["labels"]!=study["maps"]:
-            raise ValueError("Group, visit, source or batch coding changed. Review labels and start a separate run.")
+        if previous and any(not codes.items() <= study["maps"][k].items()
+                            for k,codes in previous["labels"].items()):
+            raise ValueError("A previous group, visit, source or batch is missing or recoded. Review labels and start a separate run.")
+        # Re-estimated cohort medians can change even when the IFM names do not.
+        immune = {name:tuple((c["marker"],c["column"],c["region"],c["cutoff"]) for c in parts)
+                  for row in eligible for name,parts in row.get("ifm_components",{}).items()}
+        if previous and any(immune[k]!=previous["immune"][k] for k in immune.keys() & previous["immune"].keys()):
+            raise ValueError("IFM markers or cutoffs changed. Reuse the earlier reference.json and gates, or start a separate run.")
+        if previous and previous["graph"] and source.get("graph_basis") and previous["graph"]!=source["graph_basis"]:
+            raise ValueError("Graph phenotype codes or edge settings changed. Review the definitions and start a separate run.")
         changes,deltas=_change(previous and previous["results"],results)
         methods=list(source["methods"])
         repeat_text={"equal":"Equal section means","weighted":"Cell-weighted means","reject":"Single specimen, equal section means"}
@@ -369,6 +382,7 @@ class Reports:
                    data=ws.archive(coded,f"coded-{run_id}.zip"),tests=len(results))
         if cfg["figures"]:
             entry["figures"]=ws.archive(folder/"figures",f"figures-{run_id}.zip")
-        self.history[run_id]=dict(results=results,recipe=recipe,basis=basis,labels=study["maps"])
+        self.history[run_id]=dict(results=results,recipe=recipe,basis=basis,labels=study["maps"],
+                                  immune=immune,graph=source.get("graph_basis"))
         step(5,"Report ready")
         return entry

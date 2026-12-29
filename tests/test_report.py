@@ -86,6 +86,45 @@ class Reports(unittest.TestCase):
         self.assertNotEqual(again['id'],out['id'])
 
     @patch('cohort_pdf.render',side_effect=dummy)
+    def test_append_batch_preserves_prior_codes_and_results(self, render):
+        table = study().replace(b"source\n",b"source,batch\n").replace(b"LocationName",b"LocationName,Old")
+        extra = (b"\nExtra1,Test5,R,100,.1,.01,,Added,New"
+                 b"\nExtra2,Test6,NR,100,.3,.02,,Added,New")
+        def compare(content, previous=None):
+            s=self.w.dispatch(dict(action="cohort_inspect",kind="summary",files=[file("Whole.csv",content)]))
+            return self.w.dispatch(dict(action="cohort_run",token=s["token"],previous=previous,
+                                        settings=dict(a="R",b="NR",sensitivity=True)))
+        before=compare(table)
+        original=self.w.files[before["data"]["download"]]
+        snapshot=original.read_bytes()
+        after=compare(table+extra,before["id"])
+        self.assertEqual([c["patients"] for c in after["counts"]],[3,3])
+        self.assertEqual(self.w.cohort.history[after["id"]]["labels"]["source"],
+                         {"LocationName":"Source 1","Added":"Source 2"})
+        self.assertEqual(self.w.cohort.history[after["id"]]["labels"]["batch"]["Old"],"Batch 1")
+        self.assertEqual(snapshot,original.read_bytes())
+        self.assertEqual(self.w.cohort.history[before["id"]]["labels"]["source"],{"LocationName":"Source 1"})
+        with zipfile.ZipFile(self.w.files[after["data"]["download"]]) as z:
+            self.assertIn(b"old_effect",z.read("changes.csv"))
+            self.assertNotIn(b"LocationName",z.read("changes.csv"))
+        with self.assertRaisesRegex(ValueError,"missing or recoded"):
+            compare(table,after["id"])
+
+    @patch('cohort_pdf.render',side_effect=dummy)
+    def test_compare_checks_ifm_cutoffs_and_graph_settings(self, render):
+        s=self.w.dispatch(dict(action="cohort_inspect",kind="demo"))
+        def run(method, distance, previous=None):
+            settings=dict(a="A",b="B",ifm=True,ifm_config=dict(model="both",method=method,
+                          column="Region",regions="column",ct="1",im="2"),graph=True,
+                          phenotype="Phenotype",distance=distance,permutations=2)
+            return self.w.dispatch(dict(action="cohort_run",token=s["token"],settings=settings,previous=previous))
+        first=run("median",30)
+        with self.assertRaisesRegex(ValueError,"IFM markers or cutoffs"):
+            run("orion",30,first["id"])
+        with self.assertRaisesRegex(ValueError,"Graph phenotype"):
+            run("median",25,first["id"])
+
+    @patch('cohort_pdf.render',side_effect=dummy)
     def test_demo_and_model_identity(self, render):
         s=self.w.dispatch(dict(action="cohort_inspect",kind="demo"))
         cfg=dict(a="A",b="B",ifm=True,lda=True,topics=3,roi="ROI")

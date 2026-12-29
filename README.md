@@ -1,14 +1,21 @@
-# Mosaic-analyze
+# Mosaic Report
 
-[Stable Windows v0.1.0](https://github.com/jrlin1001/mosaic-analyze/releases/download/v0.1.0/Mosaic-Analyze-0.1.0-Win64.zip) · [Release and checksum](https://github.com/jrlin1001/mosaic-analyze/releases/tag/v0.1.0) · [Build and tests](https://github.com/jrlin1001/mosaic-analyze/actions/workflows/windows.yml)
+[Stable Windows v0.1.0](https://github.com/jrlin1001/mosaic-report/releases/download/v0.1.0/Mosaic-Analyze-0.1.0-Win64.zip) · [Release and checksum](https://github.com/jrlin1001/mosaic-report/releases/tag/v0.1.0) · [Build and tests](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml)
 
-Explore multiplexed single-cell measurements, compare populations and run spatial analysis across datasets. Mosaic-analyze works locally with [Mosaic Data](https://github.com/jrlin1001/mosaic-data) tables. The maps use numeric cell centroids. The application contains no image viewer, image review, mask segmentation, channel controls or cell gallery.
+Mosaic Report (`mosaic-report`) compares patient cohorts, analyzes spatial patterns and exports scientific figures from multiplex imaging studies. It runs locally with [Mosaic Data](https://github.com/jrlin1001/mosaic-data) tables. The maps use numeric cell centroids. The application contains no image viewer, image review, mask segmentation, channel controls or cell gallery.
+
+The project was previously called Mosaic-analyze. Existing tables, manifests and H5AD metadata remain compatible. The published v0.1.0 ZIP still uses the original **MosaicAnalyze.exe** launcher. The instructions below describe the development build.
+
+<details>
+<summary>Explore view in the original v0.1.0 release</summary>
 
 ![Exemplar-001 with CD45-positive cells and contours linked to a UMAP by CellID](docs/explore.png)
 
+</details>
+
 ## Windows development build · 0.2.0
 
-The [Windows standalone workflow](https://github.com/jrlin1001/mosaic-analyze/actions/workflows/windows.yml) attaches a tested build to each successful run. Sign in to GitHub, open the latest successful run and download **Mosaic-Analyze-0.2.0-Win64** under Artifacts. Extract the artifact and then the Win64 ZIP inside. The workflow checks the extracted executable in Chrome and uploads the build and checksum. The stable release above remains v0.1.0.
+The [Windows standalone workflow](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) attaches a tested build to each successful run. Sign in to GitHub, open the latest successful run and download **Mosaic-Report-0.2.0-Win64** under Artifacts. Extract the artifact and then the Win64 ZIP inside. The workflow checks the extracted executable in Chrome and uploads the build and checksum. The stable release above remains v0.1.0.
 
 ### Three new scientific plots
 
@@ -40,8 +47,8 @@ These are research image feature models from [Lin et al., Nature Cancer 2023, Fi
 
 ## Start on Windows
 
-1. Extract the **entire ZIP** to a short writable path such as `C:\Mosaic`. Keep the runtime folder beside **MosaicAnalyze.exe**. The x64 launcher is unsigned and includes Python, numerical libraries and the demo. You need a modern browser. No separate Python installation is required.
-2. Open **MosaicAnalyze.exe** and keep the console open. The app launches a temporary session at a unique address on 127.0.0.1. If the browser stays closed, open the address printed in the console.
+1. Extract the **entire ZIP** to a short writable path such as `C:\Mosaic`. Keep the runtime folder beside **MosaicReport.exe**. The x64 launcher is unsigned and includes Python, numerical libraries and the demo. You need a modern browser. No separate Python installation is required.
+2. Open **MosaicReport.exe** and keep the console open. The app launches a temporary session at a unique address on 127.0.0.1. If the browser stays closed, open the address printed in the console.
 3. In **Explore**, click **CD45pECADp**. Both the cell map and UMAP highlight 510 cells. Drag a rectangle or lasso to change the selection. Shift adds and Alt subtracts. The sidebar population and QC filters change the displayed scope. Highlighting cells leaves the denominator unchanged.
 4. In **Spatial**, click **Run analysis**. The demo uses one training section and two application sections. Inspect areas, clusters, distances and topics in the map selector. Select **Save model** to reuse the fitted LDA model.
 5. Select **+ Figure** on a plot. Add another plot, then open **Figures** to set dimensions, preview the layout and export it. Use **Export data → Entire batch** for the tables, models and analysis settings.

@@ -11,7 +11,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 40
     env:
-      PACKAGE: Mosaic-Analyze-0.2.0-Win64
+      PACKAGE: Mosaic-Report-0.2.0-Win64
       PYTHONUTF8: "1"
       MPLBACKEND: Agg
       MOSAIC_CHECK_EMBEDDINGS: "1"
@@ -39,19 +39,19 @@ jobs:
       - name: Test extracted application and browser workflow
         shell: pwsh
         run: |
-          $dest = Join-Path $env:RUNNER_TEMP 'Mosaic extracted package'
+          $dest = Join-Path $env:RUNNER_TEMP 'Mosaic Report extracted package'
           [IO.Compression.ZipFile]::ExtractToDirectory("$PWD\dist\$env:PACKAGE.zip", $dest)
-          $exe = Join-Path $dest "$env:PACKAGE\MosaicAnalyze.exe"
+          $exe = Join-Path $dest "$env:PACKAGE\MosaicReport.exe"
           & $exe --self-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tools/ui_test.py --exe $exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
-          name: Mosaic-Analyze-0.2.0-Win64
+          name: Mosaic-Report-0.2.0-Win64
           path: |
-            dist/Mosaic-Analyze-0.2.0-Win64.zip
-            dist/Mosaic-Analyze-0.2.0-Win64.zip.sha256
+            dist/Mosaic-Report-0.2.0-Win64.zip
+            dist/Mosaic-Report-0.2.0-Win64.zip.sha256
           if-no-files-found: error
           compression-level: 0
           retention-days: 14

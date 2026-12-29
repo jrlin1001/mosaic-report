@@ -1,1 +1,1 @@
-"""Mosaic Analyze regression tests."""
+"""Mosaic Report regression tests."""

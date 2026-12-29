@@ -1,4 +1,4 @@
-"""Mosaic Analyze desktop launcher, loopback HTTP transport and smoke test."""
+"""Mosaic Report desktop launcher, loopback HTTP transport and smoke test."""
 import os
 import sys
 import argparse
@@ -43,7 +43,7 @@ def self_test():
             matrix=result[s.meta["id"]]
             assert matrix.shape==(64,5) and matrix.notna().all().all()
             print("PASS standalone UMAP, t-SNE and Jaccard/Louvain graph clustering")
-        print("PASS Mosaic Analyze",VERSION,"3 x 10,991 Exemplar-001 cells, spatial analysis and scientific export")
+        print("PASS Mosaic Report",VERSION,"3 x 10,991 Exemplar-001 cells, spatial analysis and scientific export")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -111,13 +111,13 @@ def main():
     parser.add_argument("--port",type=int,default=0)
     args=parser.parse_args()
     if args.self_test:return self_test()
-    with tempfile.TemporaryDirectory(prefix="mosaic-analyze-") as tmp, ThreadingHTTPServer(("127.0.0.1",args.port),Handler) as server:
+    with tempfile.TemporaryDirectory(prefix="mosaic-report-") as tmp, ThreadingHTTPServer(("127.0.0.1",args.port),Handler) as server:
         server.host="127.0.0.1:"+str(server.server_port)
         server.state=Workspace(tmp)
         server.lock=threading.Lock()
         server.prefix="/"+secrets.token_urlsafe(24)+"/"
         url="http://"+server.host+server.prefix
-        print(f"Mosaic Analyze {VERSION} | Keep this window open. Press Ctrl+C to stop.",flush=True)
+        print(f"Mosaic Report {VERSION} | Keep this window open. Press Ctrl+C to stop.",flush=True)
         print(url,flush=True)
         if not args.no_browser:webbrowser.open(url)
         try:server.serve_forever()

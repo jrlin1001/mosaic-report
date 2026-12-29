@@ -49,6 +49,9 @@ def run(exe):
                     page.locator("#"+key).click()
                 try:
                     page.goto(url)
+                    assert page.title() == "Mosaic Report"
+                    brand = page.locator("header .brand")
+                    assert brand.is_visible() and brand.text_content().strip() == "Mosaic Report"
                     wait()
                     page.locator("#lcanvas").wait_for()
                     until("document.querySelector('#lcanvas').width>300")

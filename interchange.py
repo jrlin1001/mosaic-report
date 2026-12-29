@@ -1,4 +1,4 @@
-"""Optional SCIMAP / AnnData interchange for a Mosaic-analyze batch.
+"""Optional SCIMAP / AnnData interchange for a Mosaic Report batch.
 
 In a separate Python environment install anndata, then run
   python interchange.py to-h5ad batch cohort.h5ad --markers CD45 ECAD
@@ -26,6 +26,7 @@ import pandas as pd
 META = ("dataset", "slideName", "section", "patient", "sample", "timepoint",
         "cohort", "x", "y", "units", "role", "um_per_unit")
 SYSTEM = {*META, "imageid", "X_centroid", "Y_centroid", "_index"}
+# Stable AnnData key shared with files exported before the project rename.
 SCHEMA = "mosaic_analyze"
 
 
@@ -60,7 +61,7 @@ def build_parts(source, markers):
         path /= "manifest.csv"
     manifest = _read(path)
     if manifest.empty or not {"dataset", "slideName", "section", "path"}.issubset(manifest):
-        raise ValueError("Use a Mosaic-analyze manifest with dataset, slideName, section and path.")
+        raise ValueError("Use a Mosaic Report manifest with dataset, slideName, section and path.")
     if manifest.duplicated(list(META[:3])).any():
         raise ValueError("Duplicate dataset, slide and section in manifest.")
     if not markers or len(set(markers)) != len(markers) or "CellID" in markers:

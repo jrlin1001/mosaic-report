@@ -1,4 +1,4 @@
-"""Command-line spatial calculations shared with the Mosaic-analyze application.
+"""Command-line spatial calculations shared with the Mosaic Report application.
 
 python batch.py manifest.csv settings.json output_dir
 Requires NumPy, pandas, SciPy and scikit-learn. Use --model fitted.npz for

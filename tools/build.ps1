@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a numeric version, e.g. 0.2.0.' }
 $root = Split-Path -Parent $PSScriptRoot
-$base = "Mosaic-Analyze-$Version-Win64"
+$base = "Mosaic-Report-$Version-Win64"
 $dist = Join-Path $root 'dist'
 $package = Join-Path $dist $base
 $runtime = Join-Path $package 'runtime'
@@ -101,14 +101,14 @@ class Launcher {
                 return child.ExitCode;
             }
         } catch (Exception error) {
-            Console.Error.WriteLine("Mosaic-analyze: " + error.Message);
+            Console.Error.WriteLine("Mosaic Report: " + error.Message);
             return 1;
         }
     }
 }
 '@ | Set-Content -LiteralPath $source -Encoding ascii
-    & $compiler /nologo /target:exe /platform:x64 /optimize+ "/out:$package\MosaicAnalyze.exe" $source
-    if ($LASTEXITCODE -ne 0) { throw 'Could not compile MosaicAnalyze.exe.' }
+    & $compiler /nologo /target:exe /platform:x64 /optimize+ "/out:$package\MosaicReport.exe" $source
+    if ($LASTEXITCODE -ne 0) { throw 'Could not compile MosaicReport.exe.' }
 
     # Check actual module origins before packaging. Test the extracted ZIP in CI.
     @'

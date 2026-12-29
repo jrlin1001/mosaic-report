@@ -210,7 +210,7 @@ function spatialTab(host) {
   }
   const missing=included.filter(a=>!a.x||!a.y||!a.um_per_unit);
   host.innerHTML='<div class="bar">'+title('Spatial analysis','Run the same analysis across sections. Neighborhoods stay inside each section.')+
-    '<div class="row">'+btn('spReset','Reset settings','flat')+btn('runSpatial','Run analysis','primary')+'</div></div>'+
+    '<div class="row">'+btn('ifmOpen','Immune scores')+btn('spReset','Reset settings','flat')+btn('runSpatial','Run analysis','primary')+'</div></div>'+
     '<div class="stack"><div class="panel stack"><div class="controlrow">'+sel('spTarget','Sections',
       [['all','All sections ('+M.sections.length+')'],['one','Current section'],['picked','Custom selection']],f.target)+
       sel('spFilter','Analyze cells',[['','All cells'],...new Set([...binary,...(f.filter?[f.filter]:[])])],f.filter)+
@@ -239,6 +239,7 @@ function spatialTab(host) {
   });
   change('spFilter',()=>{f.filter=val('spFilter')});
   call('spSections',setup);
+  call('ifmOpen',()=>immuneDialog(targetIds(),f.filter));
   if ($('spData')) call('spData',()=>go('Data'));
   call('spReset',()=>{spatialForm=defaults();refresh()});
   call('spToggle',()=>{s.methods=s.methods.length===4?[]:Object.keys(methods);refresh()});

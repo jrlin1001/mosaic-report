@@ -4,6 +4,7 @@
   const kinds = {
     map:'Cell map', scatter:'Scatter', density:'Density', embedding:'UMAP / t-SNE',
     hist:'Histogram', bar:'Bar plot', box:'Box plot', heatmap:'Marker heatmap',
+    volcano:'Volcano plot', forest:'Forest plot', bubble:'Bubble plot',
     topics:'Topic probabilities', words:'Topic word cloud'
   };
   const prefs = {cols:2, width_mm:180, height_mm:128, dpi:300, font_size:8, letters:true,
@@ -14,6 +15,7 @@
     source_data:'Include source tables'};
   const sizes = {figCols:'cols',figWidth:'width_mm',figHeight:'height_mm',figDpi:'dpi',figFont:'font_size'};
   const topic = kind => ['topics','words'].includes(kind);
+  const snapshot = s => ['summary','patient'].includes(s.source_kind);
   const xy = kind => ['scatter','density','embedding'].includes(kind);
   const source = panel => M.sections.find(s=>s.id===panel.id);
   const badge = i => String.fromCharCode(65+i);
@@ -30,6 +32,9 @@
 
   function heading(s) {
     if (s.title) return s.title;
+    if (s.kind==='bubble') return s.source_kind==='matrix'?'Markers by '+s.group:s.x+' × '+s.y;
+    if (s.kind==='volcano') return s.effect+' × −log₁₀('+s.p+')';
+    if (s.kind==='forest') return s.effect+' by '+s.label;
     if (xy(s.kind)) return s.x+' × '+s.y;
     if (s.kind==='words') return 'Topic '+(s.topic||1);
     return (s.marker||kinds[s.kind])+(s.group?' by '+s.group:'');
@@ -52,6 +57,166 @@
     return {kind,marker:x,group:kind==='hist'?'':group};
   }
 
+  // Keep saved summaries immutable when a new comparison is run or a CSV is replaced.
+  async function editResults(index,m,kind,scopes,initial) {
+    const old=panels[index], s=old?.spec||{}, bubble=kind==='bubble', volcano=kind==='volcano';
+    const saved=s.source_kind==='patient'&&s.summary_rows?.length;
+    const choices=[
+      ...(bubble?[['matrix','Marker × group matrix']]:[]),
+      ...(saved?[['saved','Pinned patient results']]:[]),
+      ...(!bubble?[['patient','Latest patient tests']]:[]),
+      ['summary','Summary table · CSV'],['cells','Section columns · '+m.slideName]
+    ];
+    const start=saved?'saved':s.source_kind||(bubble?'matrix':M.patientResults?.length?'patient':'summary');
+    let csv=s.source_kind==='summary'?{rows:s.summary_rows,columns:Object.keys(s.summary_rows?.[0]||{}),name:s.summary_name}:null;
+    const style=bubble?
+      sel('fpPalette','Color palette',['viridis','teal','blue','jet','coolwarm','RdBu_r'],s.palette||'viridis')+
+      input('fpSize','Maximum diameter (pt)',s.dot_size??10,'number','required min="0.1" max="100" step="any"'):
+      volcano?
+        input('fpAlpha','Significance cutoff',s.alpha??0.05,'number','required min="0" max="1" step="any"')+
+        input('fpThreshold','Absolute effect cutoff',s.threshold??0,'number','required min="0" step="any"')+
+        input('fpTop','Label up to',s.top_n??8,'number','required min="0" max="50" step="1"'):
+        input('fpNull','Reference line',s.null??0,'number','required step="any"')+
+        check('fpRatio','Log axis for positive ratios',s.log_ratio);
+    modal((old?'Edit panel '+badge(index):'Add panel')+' · '+kinds[kind],
+      '<div class="two">'+sel('fpSource','Data source',choices,start)+
+        input('fpTitle','Panel title',s.title||'','text','placeholder="Automatic" maxlength="95"')+'</div>'+
+      '<div id="fpUpload">'+input('fpFile','Select a CSV file','','file','accept=".csv,text/csv"')+'</div>'+
+      '<div id="fpInfo" class="small"></div><div id="fpFields" class="stack"></div>'+
+      '<div class="two">'+style+'</div>'+
+      '<details><summary>Axis titles</summary><div class="two">'+
+      input('fpXlabel','X axis title',s.xlabel||'','text','placeholder="Automatic"')+
+      input('fpYlabel','Y axis title',s.ylabel||'','text','placeholder="Automatic"')+'</div></details>'+
+      '<div class="row right">'+btn('savePanel',old?'Apply changes':'Add to layout','primary')+'</div>');
+    const fields=$('fpFields');
+    let numeric=m.id===M.meta.id?M.numeric:null;
+    const rowsFor=src=>src==='saved'?s.summary_rows:src==='patient'?M.patientResults:src==='summary'?csv?.rows:null;
+    function update(){
+      const src=val('fpSource'),matrix=src==='matrix',local=matrix||src==='cells',rows=rowsFor(src);
+      $('problem').hidden=true;
+      $('fpUpload').hidden=src!=='summary';
+      $('savePanel').disabled=!local&&!rows?.length;
+      fields.innerHTML='';
+      const info=$('fpInfo');
+      if (!local&&!rows?.length) {
+        info.textContent=src==='patient'?'Run Patient tests in Compare to use those results.':
+          bubble?'Choose a table with X, Y and nonnegative size columns.':
+          volcano?'Choose a table with one row per test, an effect and a p or q value.':
+          'Choose a table with a label, estimate and lower and upper interval bounds.';
+        return;
+      }
+      const names=local?m.columns:src==='summary'?csv.columns:Object.keys(rows[0]);
+      const pick=(key,...aliases)=>{
+        if(src===start&&names.includes(s[key]))return s[key];
+        const norm=v=>v.toLowerCase().replace(/[^a-z0-9]+/g,'');
+        for(const a of aliases){
+          const found=names.find(c=>norm(c)===norm(a));
+          if(found)return found;
+        }
+        return '';
+      };
+      info.textContent=local?m.dataset+' / '+m.slideName+' / '+m.section:
+        (src==='summary'?csv.name||'Summary table':'Patient tests')+' · '+fmt(rows.length)+' rows · Stored with this panel';
+      const scope=local?sel('fpScope','Cells',scopes,initial):'';
+      if(matrix){
+        const group=pick('group','Phenotype','Cluster','Region','final_topics','CD45p','Group1');
+        const defaults=numeric.filter(c=>![m.x,m.y,'CellID',group].includes(c)&&
+          !/^(DNA|Area$|ROI_|Group\d|UMAP|tSNE|frame_|topics_|Cluster|Region$|final_topics$)/i.test(c));
+        const binary=defaults.filter(c=>/p$/.test(c));
+        const chosen=s.markers||(binary.length>=2?binary:defaults).slice(0,8);
+        fields.innerHTML='<div class="three">'+scope+sel('fpGroup','Group by',[['','Choose a category'],...names],group)+
+          input('fpCutoff','Positive if greater than',s.positive_cutoff??0,'number','step="any" required')+'</div>'+
+          '<div class="tip">Size shows the fraction above the cutoff. Color shows the mean of all measured values in the group. For binary calls, use a cutoff of 0.</div>'+
+          '<div class="split"><h3>Measurements</h3>'+btn('fpClear','Clear','mini flat')+'</div>'+
+          '<div class="checklist" id="fpMeasurements">'+numeric.map((c,i)=>check('fpM'+i,c,chosen.includes(c))).join('')+'</div>';
+        call('fpClear',()=>fields.querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=false));
+        return;
+      }
+      const req=[['','Choose a column'],...names],optional=[['','None'],...names];
+      let controls='';
+      if(bubble){
+        const types=[['auto','Automatic'],['categorical','Categories'],['numeric','Numeric']];
+        controls=sel('fpX','X axis',req,pick('x','x','marker',m.x||'x'))+
+          sel('fpY','Y axis',req,pick('y','y','group',m.y||'y'))+
+          sel('fpXType','X values',types,s.x_type||'auto')+sel('fpYType','Y values',types,s.y_type||'auto')+
+          sel('fpBubbleSize','Size · nonnegative',req,pick('size','size','fraction','count','n','area'))+
+          sel('fpColor','Color · numeric',optional,pick('color','color','mean','intensity','CD45'));
+      }else{
+        const labels=sel('fpLabel',volcano?'Point labels':'Row labels',volcano?optional:req,
+          src===start&&s.label===''?'':pick('label','marker','label','feature','gene','term','name'));
+        controls=sel('fpEffect','Effect estimate',req,pick('effect','effect','estimate','log2fc','log2foldchange','A − B','ratio','or','hr'))+
+          (volcano?sel('fpP','Significance · p or q',req,pick('p','q','bhq','qvalue','padj','fdr','p','pvalue'))+labels:
+            labels+sel('fpLow','Lower bound',req,pick('low','low','lower','cilow','lowerci','conf.low','lcl'))+
+            sel('fpHigh','Upper bound',req,pick('high','high','upper','cihigh','upperci','conf.high','ucl')));
+      }
+      fields.innerHTML=scope+'<div class="two">'+controls+'</div>'+
+        (bubble?'':'<div class="tip">'+(volcano?'Use signed effects and untransformed p or adjusted p values between 0 and 1.':
+          'Use interval endpoints on the same scale as the effect. Ratios generally use a reference of 1.')+'</div>');
+    }
+    change('fpSource',update);
+    change('fpFile',async()=>{
+      const f=$('fpFile').files[0];
+      if(!f)return;
+      csv=null;update();
+      const table=await busy('Reading summary table…',async()=>api({action:'summary',file:await rawFile(f)}));
+      if(!table||!fields.isConnected)return;
+      if(!table.rows?.length||!table.columns?.length)throw Error('Choose a table with a header and data rows.');
+      csv={...table,name:f.name};update();
+    });
+    if(!bubble&&!volcano)change('fpRatio',()=>{
+      if(checked('fpRatio')&&num('fpNull')===0)$('fpNull').value='1';
+      else if(!checked('fpRatio')&&num('fpNull')===1)$('fpNull').value='0';
+    });
+    call('savePanel',()=>{
+      const invalid=$('form').querySelector('input:invalid');
+      if(invalid){invalid.reportValidity();return;}
+      const src=val('fpSource'),scope=val('fpScope');
+      const spec={kind,source_kind:src==='saved'?'patient':src,title:val('fpTitle').trim(),
+        xlabel:val('fpXlabel').trim(),ylabel:val('fpYlabel').trim()};
+      if(snapshot(spec)){
+        spec.summary_rows=rowsFor(src);
+        if(src==='summary')spec.summary_name=csv.name;
+      }
+      if(bubble){
+        Object.assign(spec,{palette:val('fpPalette'),dot_size:num('fpSize')});
+        if(src==='matrix'){
+          Object.assign(spec,{x:'marker',y:'group',size:'fraction',color:'mean',x_type:'categorical',y_type:'categorical',
+            group:val('fpGroup'),markers:numeric.filter((c,i)=>checked('fpM'+i)),positive_cutoff:num('fpCutoff')});
+          if(!spec.group||!spec.markers.length)throw Error('Choose a grouping column and at least one measurement.');
+          if(spec.markers.includes(spec.group))throw Error('Remove the grouping column from the measurements.');
+        }else{
+          Object.assign(spec,{x:val('fpX'),y:val('fpY'),size:val('fpBubbleSize'),color:val('fpColor'),
+            x_type:val('fpXType'),y_type:val('fpYType')});
+          if(!spec.x||!spec.y||!spec.size)throw Error('Select X, Y and size columns.');
+        }
+      }else{
+        Object.assign(spec,{effect:val('fpEffect'),label:val('fpLabel')});
+        if(volcano){
+          Object.assign(spec,{p:val('fpP'),alpha:num('fpAlpha'),threshold:num('fpThreshold'),top_n:num('fpTop')});
+          if(!spec.effect||!spec.p||spec.p===spec.effect)throw Error('Choose separate effect and significance columns.');
+          if(!(spec.alpha>0&&spec.alpha<1))throw Error('The significance cutoff must be between 0 and 1.');
+        }else{
+          Object.assign(spec,{low:val('fpLow'),high:val('fpHigh'),null:num('fpNull'),log_ratio:checked('fpRatio')});
+          if(!spec.label||![spec.low,spec.high,spec.effect].every(Boolean)||new Set([spec.low,spec.high,spec.effect]).size<3)
+            throw Error('Choose labels and separate estimate, lower and upper columns.');
+          if(spec.log_ratio&&spec.null<=0)throw Error('Choose a positive reference for the log axis.');
+        }
+      }
+      const ids=scope==='pinned'?old.ids:scope==='selection'?[...M.selected].map(i=>M.cols.CellID[i]):
+        scope==='scope'?M.rows.map(i=>M.cols.CellID[i]):null;
+      if(ids&&!ids.length)throw Error('This selection has no cells.');
+      if(old)panels[index]={id:m.id,spec,ids};
+      else window.add(spec,ids);
+      closeModal();render();
+    });
+    if(bubble&&!numeric){
+      const cols=await busy('Checking measurements…',()=>M.data(m.id));
+      if(!fields.isConnected||!cols)return;
+      numeric=m.columns.filter(k=>typeof cols[k]?.find(v=>v!=null)==='number');
+    }
+    update();
+  }
+
   function edit(index) {
     const old=panels[index], m=old?source(old):M.meta;
     if (!m) throw Error('That section is no longer loaded. Remove this panel and add a new one.');
@@ -65,6 +230,7 @@
     if (same && M.selected.size) scopes.push(['selection','Selected cells ('+fmt(M.selected.size)+')']);
     if (stats||kind==='heatmap') scopes.push(['cohort','All sections · all cells']);
     const initial=s.cohort_view?'cohort':old?.ids!=null?'pinned':!old&&M.rows.length<m.n?'scope':'whole';
+    if(['volcano','forest','bubble'].includes(kind))return editResults(index,m,kind,scopes,initial);
     const colorOptions=[['','Uniform'],...names];
     const controls=[input('fpTitle','Panel title',s.title||'','text','placeholder="Automatic" maxlength="95"')];
     if (!topic(kind)) controls.push(sel('fpScope','Source',scopes,initial));
@@ -159,10 +325,18 @@
     for (let i=0;i<panels.length;i++) {
       const p=panels[i],s=p.spec;
       if (!source(p)) throw Error('Remove panel '+badge(i)+' because its section is no longer loaded.');
+      if(snapshot(s)){
+        if(batch)throw Error('Panel '+badge(i)+' uses a fixed summary. Remove it or turn off per-section export.');
+        if(!s.summary_rows?.length)throw Error('Edit panel '+badge(i)+' and choose a summary table.');
+        continue;
+      }
       if (batch && (p.ids!=null||s.cohort_view))
         throw Error('Edit panel '+badge(i)+' and set its source to Entire section before batch export.');
       if (topic(s.kind)&&!report.topic_weights?.length) throw Error('Run spatial LDA before exporting topic plots.');
       const required=xy(s.kind)?[s.x,s.y,s.kind==='density'?'':s.color]:
+        s.kind==='forest'?[s.label,s.effect,s.low,s.high]:
+        s.kind==='volcano'?[s.label,s.effect,s.p]:
+        s.kind==='bubble'?(s.source_kind==='matrix'?[s.group,...s.markers]:[s.x,s.y,s.size,s.color]):
         s.kind==='map'?[s.marker,[13,14].includes(+s.mode)?s.roi:'']:
         s.kind==='heatmap'?[...s.markers,s.group]:topic(s.kind)?[]:[s.marker,s.group,s.patient];
       const targets=batch||s.cohort_view?M.sections.filter(m=>ids.includes(m.id)):[source(p)];
@@ -203,7 +377,8 @@
 
   function card(p,i) {
     const m=source(p), s=p.spec;
-    const origin=!m?'Section removed':topic(s.kind)?'Shared LDA model':s.cohort_view?'Across all sections':
+    const origin=!m?'Section removed':snapshot(s)?(s.source_kind==='patient'?'Patient tests':s.summary_name||'Summary')+
+      ' · '+fmt(s.summary_rows?.length||0)+' pinned rows':topic(s.kind)?'Shared LDA model':s.cohort_view?'Across all sections':
       m.slideName+' / '+m.section+' · '+(p.ids!=null?fmt(p.ids.length)+' pinned cells':fmt(m.n)+' cells');
     return '<div class="split" style="border-top:1px solid var(--line);padding:12px 0">'+
       '<div class="row" style="flex:1;min-width:min(100%,245px)"><span class="chip">'+badge(i)+'</span>'+
@@ -219,10 +394,10 @@
       '<div class="row">'+btn('previewFigure','Preview')+btn('renderFigure',queue?'Export batch ZIP':'Export figure ZIP','primary')+'</div></div>'+
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px;align-items:start">'+
       '<div class="panel stack"><div class="split"><h2>Panels</h2><span class="chip">'+panels.length+' / 26</span></div>'+
-      '<div class="controlrow">'+sel('figureKind','Add from '+M.meta.slideName,Object.entries(kinds),adding)+btn('addPanel','+ Add panel')+'</div>'+
+      '<div class="controlrow">'+sel('figureKind','Plot type',Object.entries(kinds),adding)+btn('addPanel','+ Add panel')+'</div>'+
       (panels.length?'<div>'+panels.map(card).join('')+'</div>':
         '<div class="tip">Add a plot here or use + Figure in Explore. To keep a particular subset, choose Selected cells when adding a panel.</div>')+
-      '<div class="small">Plots use current measurements for the pinned cells. Preview checks axes, colors, legends and text at the chosen size.</div></div>'+
+      '<div class="small">Cell plots use current measurements. Patient tests and CSV panels keep the results pinned when you add them.</div></div>'+
       '<div class="panel stack" id="figConfig"><h2>Layout and export</h2><div class="three">'+
       input('figCols','Columns',prefs.cols,'number','min="1" max="26" step="1"')+
       input('figWidth','Width (mm)',prefs.width_mm,'number','min="25" max="600" step="0.1"')+
@@ -233,10 +408,10 @@
       Object.entries(toggles).map(([k,v])=>check('fig_'+k,v,prefs[k])).join('')+'</div>'+
       '<div class="small">PDF keeps text and axes editable. Dense points are rasterized at the chosen DPI. JPG uses white. All exports include JSON settings.</div>'+
       '<div style="border-top:1px solid var(--line);padding-top:12px">'+check('figBatch','Export one figure per section',queue)+'</div>'+
-      '<div class="stack" id="figTargets" '+(queue?'':'hidden')+'><div class="small">Apply the same panels to each complete section. Pinned subsets and pooled panels must be changed to entire sections first.</div>'+
+      '<div class="stack" id="figTargets" '+(queue?'':'hidden')+'><div class="small">Use entire sections for all panels. Remove fixed summary tables, pooled panels and pinned subsets first.</div>'+
       '<div class="scroll stack">'+M.sections.map((m,i)=>check('figSection'+i,m.dataset+' / '+m.slideName+' / '+m.section,current.includes(m.id))).join('')+'</div></div></div></div>';
     change('figureKind',()=>{adding=val('figureKind')});
-    call('addPanel',()=>{adding=val('figureKind');edit(-1)});
+    call('addPanel',()=>{adding=val('figureKind');return edit(-1)});
     $('addPanel').disabled=panels.length>=26;
     $('previewFigure').disabled=$('renderFigure').disabled=!panels.length;
     call('previewFigure',()=>output(true));call('renderFigure',()=>output(false));

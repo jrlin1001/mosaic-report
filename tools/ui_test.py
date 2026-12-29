@@ -133,6 +133,41 @@ def run(exe):
                             table=z.read(f"section-{i:03}.csv").splitlines()
                             assert len(table)==10992 and b"final_topics" in table[0]
                     print("Three independent files reimported, analyzed and exported.")
+                    from plot_test import check_plots
+                    check_plots(page)
+                    tab("Data")
+                    click("import")
+                    folder=ROOT/"demo"/"immune"
+                    page.locator("#files").set_input_files([str(f) for f in sorted(folder.glob("*.csv"))])
+                    page.locator("#replace").check()
+                    click("readFiles")
+                    until("M.sections.length===6 && M.meta.n===20 && !busyDepth")
+                    tab("Spatial")
+                    click("ifmOpen")
+                    page.locator("#ifModel").select_option("both")
+                    page.locator("#ifRegions").select_option("column")
+                    page.locator("#ifColumn").select_option("Region")
+                    click("ifRun")
+                    until("document.querySelector('#ifExport')!==null")
+                    assert page.evaluate("M.ifm.scores.map(s=>s.score)") == [0,1,2,2,3,4]*2
+                    with page.expect_download() as output:
+                        click("ifExport")
+                    with zipfile.ZipFile(output.value.path()) as z:
+                        assert len(z.read("components.csv").splitlines())==49
+                        assert "reference.json" in z.namelist()
+                    wait()
+                    click("ifBubble")
+                    tab("Compare")
+                    page.locator('[data-act="patients"]').click()
+                    click("ptClear")
+                    page.locator("#ptMarkers").get_by_label("CD3ep",exact=True).check()
+                    page.locator("#ptMarkers").get_by_label("CD8ap",exact=True).check()
+                    click("ptRun")
+                    until("document.querySelector('#ptForest')!==null")
+                    assert page.evaluate("M.patientResults.every(r=>isFinite(r.low)&&isFinite(r.high))")
+                    click("ptForest")
+                    assert page.evaluate("panels.at(-1).spec.kind==='forest'")
+                    print("PASS six synthetic specimens, both IFMs, score export and patient CI plots")
                     assert not errors,errors
                     print("PASS desktop UI")
                 except Exception:

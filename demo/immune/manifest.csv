@@ -1,0 +1,7 @@
+dataset,slideName,patient,sample,cohort,section,path,units,um_per_unit
+Synthetic,S0,Demo-0,Sample-0,A,1,Synthetic-0.csv,um,1
+Synthetic,S1,Demo-1,Sample-1,A,1,Synthetic-1.csv,um,1
+Synthetic,S2,Demo-2,Sample-2,A,1,Synthetic-2.csv,um,1
+Synthetic,S3,Demo-3,Sample-3,B,1,Synthetic-3.csv,um,1
+Synthetic,S4,Demo-4,Sample-4,B,1,Synthetic-4.csv,um,1
+Synthetic,S5,Demo-5,Sample-5,B,1,Synthetic-5.csv,um,1

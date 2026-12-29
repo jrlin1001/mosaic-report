@@ -1,11 +1,11 @@
 # Build a self-contained, unsigned Windows x64 folder with CPython 3.12.10 x64.
 # Run with PowerShell on Windows. The package does not use the user's Python.
 [CmdletBinding()]
-param([string]$Version = '0.1.0')
+param([string]$Version = '0.2.0')
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a numeric version, e.g. 0.1.0.' }
+if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a numeric version, e.g. 0.2.0.' }
 $root = Split-Path -Parent $PSScriptRoot
 $base = "Mosaic-Analyze-$Version-Win64"
 $dist = Join-Path $root 'dist'

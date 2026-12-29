@@ -14,7 +14,7 @@ import tables as cells
 from spatial import run_spatial
 
 BASE = Path(__file__).resolve().parent
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 META = ("dataset", "slideName", "section", "patient", "sample", "timepoint", "cohort", "x", "y", "units", "role", "um_per_unit")
 KEY = META[:3]
 
@@ -70,6 +70,28 @@ def get_meta(raw, df):
 
 def gate_name(rule):
     return "".join(x+"p" for x in rule["pair"]) if "pair" in rule else rule["marker"]+"p"
+
+
+def bubble_matrix(df, spec):
+    group, markers = spec.get("group"), spec.get("markers")
+    if (group not in df or not markers or group in markers or len(set(markers)) != len(markers)
+            or any(m not in df for m in markers)):
+        raise ValueError("Select distinct marker columns and a grouping column.")
+    cutoff = float(spec.get("positive_cutoff",0))
+    if not np.isfinite(cutoff):
+        raise ValueError("Use a finite positivity threshold.")
+    rows=[]
+    for label, block in df.groupby(group,sort=False,observed=True):
+        for marker in markers:
+            measured = pd.to_numeric(block[marker].dropna(), errors="raise")
+            if not np.isfinite(measured).all():
+                raise ValueError(f"Non-finite values in {marker}.")
+            n = len(measured)
+            count = int((measured > cutoff).sum())
+            rows.append(dict(marker=marker, group=str(label), n=n, positive=count,
+                             fraction=count/n if n else np.nan,
+                             mean=float(measured.mean()) if n else np.nan))
+    return pd.DataFrame(rows)
 
 
 class Section:
@@ -156,6 +178,7 @@ class Workspace:
         self.reports={}
         self.jobs=[]
         self.advanced=[]
+        self.ifm=[]
         self.lda=None
         self.progress={}
         self.files={}
@@ -227,6 +250,7 @@ class Workspace:
             self.reports={}
             self.jobs=[]
             self.advanced=[]
+            self.ifm=[]
         self.sections=collection
         return self.state(active=fresh[0].meta["id"])
 
@@ -390,6 +414,28 @@ class Workspace:
         self.sections.update(replace)
         return self.state(note=note)
 
+    def immunoscore(self,p,sections):
+        from immunoscore import analyze
+        def progress(i,total,text):
+            self.progress = dict(done=i,total=total,text=text)
+        settings = dict(p["settings"])
+        if p.get("reference"):
+            settings["reference"] = json.loads(blob(p["reference"]))
+        report, annotations = analyze(sections, settings, progress)
+        name = "IFM_Region"
+        n = 1
+        while any(name in s.df for s in sections):
+            n += 1
+            name = "IFM_Region_" + str(n)
+        report["settings"]["output_column"] = name
+        report["run"] = len(self.ifm) + 1
+        jsonbytes(report)
+        for s in sections:
+            s.df[name] = annotations[s.meta["id"]]
+            s.logs.append(f"Immune scores · run {report['run']} · {name}")
+        self.ifm.append(report)
+        return self.state(ifm=report)
+
     def figure(self,p,sections):
         from figures import export_figure
         folder=self.newdir()
@@ -417,9 +463,20 @@ class Workspace:
                         for k in META[:7]:d[k]=part.meta[k]
                         parts.append(d)
                     data=pd.concat(parts,ignore_index=True)
-                panels.append((data,s.meta,spec))
+                source=spec.get("source_kind")
+                meta=s.meta
+                summary_rows=spec.pop("summary_rows",None)
+                if source in ("patient","summary"):
+                    if override or not summary_rows or spec["kind"] not in ("bubble","volcano","forest"):
+                        raise ValueError("A fixed results table requires a single figure.")
+                    data=pd.DataFrame.from_records(summary_rows)
+                    meta={"source":spec.get("summary_name") or source}
+                elif source=="matrix":
+                    data=bubble_matrix(data,spec)
+                panels.append((data,meta,spec))
             export_figure(panels,p["style"],folder,stem=f"figure-{n+1:03}" if override else "figure")
             if p.get("preview"):return self.download(folder / "figure.png")
+        plans=[{**plan,"spec":{k:v for k,v in plan["spec"].items() if k!="summary_rows"}} for plan in plans]
         (folder/"recipe.json").write_bytes(jsonbytes({"version":VERSION,"panels":plans,"style":p["style"],
              "sections":[{"meta":s.meta,"rules":s.rules,"populations":s.populations} for s in self.sections.values()]}))
         return self.archive(folder,"Mosaic-figures.zip")
@@ -427,6 +484,13 @@ class Workspace:
     def export(self,p,sections):
         out=self.newdir()
         mode=p.get("mode","all")
+        if mode=="ifm":
+            from immunoscore import write_report
+            i=int(p["run"])-1
+            if not 0<=i<len(self.ifm):
+                raise ValueError("Run immune scoring first.")
+            write_report(out,self.ifm[i])
+            return self.archive(out,"Mosaic-IFM.zip")
         if mode=="gates":
             path=out/"Mosaic.gates.json"
             path.write_bytes(jsonbytes(sections[0].rules))
@@ -453,6 +517,10 @@ class Workspace:
             shutil.copytree(self.analysis,out/"spatial")
             for i,folder in enumerate(self.jobs[:-1],1):
                 shutil.copytree(folder,out/"previous-runs"/str(i))
+        if self.ifm:
+            from immunoscore import write_report
+            for report in self.ifm:
+                write_report(out/"immunoscore"/str(report["run"]),report)
         for i,stats in enumerate(self.advanced,1):
             folder=out/"advanced"/str(i)
             folder.mkdir(parents=True)
@@ -466,6 +534,14 @@ class Workspace:
         if a=="state":return self.state()
         if a=="load":return self.load(p)
         if a=="edit":return self.edit(p)
+        if a=="summary":
+            f=p["file"]
+            rows=cells._grid(cells._rows(blob(f),f["name"]))
+            names=next(rows)
+            data=[dict(zip(names,(v.strip() or None for v in row))) for row in rows]
+            if not data:
+                raise ValueError("Provide at least one row of plot data.")
+            return {"columns":names,"rows":data}
         if a=="manifest":
             return {"rows":list(csv.DictReader(io.StringIO(blob(p["file"]).decode("utf-8-sig"))))}
         if a=="data":
@@ -474,8 +550,9 @@ class Workspace:
         if not sections: raise ValueError("Select at least one section.")
         if a=="remove":
             for sec in sections:self.sections.pop(sec.meta["id"])
-            self.reports={};self.analysis=self.lda=None;self.jobs=[];self.advanced=[]
+            self.reports={};self.analysis=self.lda=None;self.jobs=[];self.advanced=[];self.ifm=[]
             return self.state()
+        if a=="ifm":return self.immunoscore(p,sections)
         if a=="patients":
             from patient import compare
             return compare(sections,p)

@@ -162,12 +162,21 @@
       if(request.a===request.b)throw Error('Select two different labels.');
       const output=await busy('Comparing patients…',()=>api(request));
       if(!output||!result.isConnected)return;
-      const headers=['Marker','Measure','N A','N B','Omitted A','Omitted B','Mean A','Mean B','A − B','p','BH q'];
-      const values=output.results.map(r=>[r.marker,r.measure,r.n_a,r.n_b,r.omitted_a,r.omitted_b,r.mean_a,r.mean_b,r.effect,r.p,r.q]);
+      M.patientResults=output.results.map(r=>({...r,group_a:output.a,group_b:output.b,test:output.test,
+        ci_method:output.ci_method,ci_level:output.ci_level,bootstrap_count:output.bootstrap_count,bootstrap_seed:output.bootstrap_seed}));
+      const headers=['Marker','Measure','N A','N B','Omitted A','Omitted B','Mean A','Mean B','A − B','CI low','CI high','p','BH q'];
+      const values=output.results.map(r=>[r.marker,r.measure,r.n_a,r.n_b,r.omitted_a,r.omitted_b,r.mean_a,r.mean_b,r.effect,r.low,r.high,r.p,r.q]);
       result.innerHTML='<div class="mc-title">'+esc(output.test)+' · A '+esc(output.a)+' vs B '+esc(output.b)+'</div>'+
         grid(headers,values.map(row=>'<tr>'+row.map((v,j)=>'<td>'+esc(j<2?v:fmt(v))+'</td>').join('')+'</tr>').join(''))+
-        '<div class="mc-note">A − B is the difference between group means. Binary effects are differences in fractions. N counts patients used per marker. Omissions reflect missing measurements or unmatched pairs. Benjamini–Hochberg correction covers this run only.</div>'+
-        '<button id="ptCSV">Full results CSV</button>';
+        '<div class="mc-note">A − B is the difference between group means. The pointwise 95% percentile intervals resample patients 10,000 times, retaining matched pairs. Binary effects are differences in fractions. N counts patients used per marker. Omissions reflect missing measurements or unmatched pairs. Benjamini–Hochberg correction covers this run only.</div>'+
+        '<div class="row"><button id="ptCSV">Full results CSV</button><button id="ptVolcano">+ Volcano plot</button><button id="ptForest">+ Forest plot</button></div>';
+      for(const kind of ['volcano','forest'])call(kind==='volcano'?'ptVolcano':'ptForest',()=>{
+        const spec={kind,source_kind:'patient',summary_rows:M.patientResults,effect:'effect',label:'marker',
+          title:output.a+' vs '+output.b,xlabel:'Difference (A − B)'};
+        if(kind==='volcano')Object.assign(spec,{p:'q',alpha:0.05,threshold:0,top_n:8});
+        else Object.assign(spec,{low:'low',high:'high',null:0});
+        add(spec,null);closeModal()
+      });
       result.hidden=false;
       call('ptCSV',()=>exportCsv('patient-tests.csv',[
         ['Design','Group A','Group B','Two-sided test',...headers],

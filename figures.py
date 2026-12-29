@@ -142,6 +142,7 @@ class _Panel:
         self.data = self.summary = self.words = None
         self.columns = [c for c in ['dataset', 'slideName', 'section', 'CellID'] if c in df]
         recipe = dict(spec)
+        recipe.pop('summary_rows', None)  # Data, including unrelated columns, does not belong in style settings.
         if recipe.get('topic_weights'):
             recipe['topic_weights'] = Path(str(recipe['topic_weights']).replace('\\', '/')).name
         self.info = {'meta':meta, 'spec':recipe, 'input_rows':len(df)}
@@ -184,13 +185,201 @@ class _Panel:
             self.draw_grouped()
         elif self.kind in ('topics', 'words'):
             self.draw_topics()
+        elif self.kind == 'volcano':
+            self.draw_volcano()
+        elif self.kind == 'forest':
+            self.draw_forest()
+        elif self.kind == 'bubble':
+            self.draw_bubble()
         else:
             raise ValueError(f'Unknown plot type {self.kind}.')
         if self.data is None:
+            if self.kind == 'bubble':
+                # Keep denominators and numerators with derived summary fractions.
+                for name in ('n','positive','fraction','mean') if self.spec.get('source_kind') == 'matrix' else ('n','positive'):
+                    if name in self.df:
+                        self.col(name)
+            if self.kind in ('forest','volcano') and self.spec.get('source_kind') == 'patient':
+                for name in ('marker','measure','n_a','n_b','omitted_a','omitted_b','mean_a','mean_b',
+                             'effect','low','high','p','q'):
+                    if name in self.df:
+                        self.col(name)
             self.data = self.df.loc[:, self.columns]
         self.info['source_rows'] = len(self.data)
         self.info['title'] = self.spec.get('title') or self.title
         self.info['subtitle'] = self.subtitle
+
+    def _complete(self, *columns):
+        """Drop incomplete measurements from drawing only. Preserve rows in source tables."""
+        valid = np.logical_and.reduce([pd.notna(c) for c in columns])
+        if not valid.any():
+            raise ValueError(f'No complete rows for {self.kind}.')
+        self.info.update(plotted_rows=int(valid.sum()), omitted_rows=int((~valid).sum()))
+        return valid
+
+    def _axes(self, xlabel, ylabel):
+        self.ax.set(xlabel=self.spec.get('xlabel') or xlabel, ylabel=self.spec.get('ylabel') or ylabel)
+        self.info.update(xlabel=self.ax.get_xlabel(), ylabel=self.ax.get_ylabel())
+
+    def draw_volcano(self):
+        """Plot the supplied signed effect and probability. Never recompute or adjust p."""
+        ax, s = self.ax, self.spec
+        effect, prob = (_numbers(self.col(s.get(k))) for k in ('effect', 'p'))
+        alpha = float(s.get('alpha', .05))
+        threshold = float(s.get('threshold', 0))
+        count = float(s.get('top_n', 8))
+        if not 0 < alpha < 1 or not np.isfinite(threshold) or threshold < 0:
+            raise ValueError('Volcano requires 0 < alpha < 1 and a nonnegative absolute effect cutoff.')
+        if not count.is_integer() or not 0 <= count <= 50:
+            raise ValueError('Choose 0 to 50 volcano labels.')
+        if ((prob < 0) | (prob > 1)).any():
+            raise ValueError('Volcano probabilities must lie between 0 and 1.')
+        valid = self._complete(effect, prob)
+        x, p = effect[valid], prob[valid]
+        # Records reported as zero have no finite log value. Put triangles one
+        # decade above the strongest finite result (or cutoff) for display only.
+        positive = p > 0
+        cutoff = -math.log10(alpha)
+        y = np.empty_like(p)
+        y[positive] = -np.log10(p[positive])
+        ceiling = max(cutoff, y[positive].max(initial=0)) + 1
+        y[~positive] = ceiling
+        hit = (p <= alpha) & (np.abs(x) >= threshold) & (x != 0)
+        down, up = hit & (x < 0), hit & (x > 0)
+        self.info.update(alpha=alpha, threshold=threshold, lower=int(down.sum()), higher=int(up.sum()),
+                         zero_p=int((~positive).sum()), zero_display_y=ceiling if not positive.all() else None)
+        self.title = 'Volcano plot'
+        self.subtitle = f'{s["p"]} ≤ {alpha:g}  ·  |effect| ≥ {threshold:g}'
+        if not positive.all():
+            self.subtitle += '  ·  Triangles indicate zeros'
+        for v in sorted({threshold, -threshold}):
+            ax.axvline(v, color='#8294A6', ls='--', lw=.7, zorder=1)
+        ax.axhline(cutoff, color='#8294A6', ls='--', lw=.7, zorder=1)
+        for mask, color in [(~hit, '#ADC0CC'), (down, '#2D689F'), (up, '#BD4829')]:
+            for keep, shape in [(positive, 'o'), (~positive, '^')]:
+                rows = mask & keep
+                if rows.any():
+                    ax.scatter(x[rows], y[rows], color=color, s=float(s.get('dot_size') or 10)
+                               * (1.5 if shape == '^' else 1), marker=shape, alpha=.87,
+                               linewidths=0, zorder=2, rasterized=rows.sum()>3000)
+        extent = max(threshold, float(np.max(abs(x)))) or 1.
+        height = max(cutoff, y.max())
+        ax.set(xlim=(-1.12*extent, 1.12*extent), ylim=(-.02*height, 1.17*height))
+        self._axes(s['effect'], f'−log10({s["p"]})')
+        self.axis_key = ('volcano', s['effect'], s['p'])
+        self.label_hits = []
+        self.volcano_points = np.column_stack([x, y])
+        if s.get('label'):
+            labels = self.col(s['label']).astype('string').fillna('').str.strip().to_numpy()[valid]
+            # Smallest p first, then greatest absolute effect, preserving input order on ties.
+            order = np.lexsort((-np.abs(x), p))
+            selected = order[hit[order] & (labels[order] != '')][:int(count)]
+            self.label_hits = [(x[j], y[j], labels[j]) for j in selected]
+        self.summary = pd.DataFrame(dict(source_row=np.flatnonzero(valid)+1, effect=x,
+            probability=p, display_neg_log10=y, zero_reported=~positive,
+            direction=np.select([up,down], ['higher','lower'], default='below cutoff')))
+
+    def draw_forest(self):
+        """Show externally supplied interval endpoints in source order."""
+        ax, s = self.ax, self.spec
+        log_ratio = bool(s.get('log_ratio', False))
+        null = float(s.get('null', 1 if log_ratio else 0))
+        if not np.isfinite(null):
+            raise ValueError('A forest plot needs a finite no-effect value.')
+        effect, low, high = (_numbers(self.col(s.get(k))) for k in ('effect','low','high'))
+        labels = self.col(s.get('label')).astype('string').str.strip().replace('', pd.NA)
+        if (low > high).any():
+            raise ValueError('Forest intervals require lower bound ≤ upper bound.')
+        if log_ratio and (null <= 0 or any((a <= 0).any() for a in (effect,low,high))):
+            raise ValueError('Log ratio plots require positive estimates, bounds and reference value.')
+        valid = self._complete(effect, low, high, labels)
+        x, lo, hi = effect[valid], low[valid], high[valid]
+        y = np.arange(len(x))
+        names = labels.to_numpy()[valid]
+        if log_ratio:
+            ax.set_xscale('log')
+            ax.xaxis.set_major_locator(mpl.ticker.LogLocator(base=10, subs=(1,2,5)))
+            ax.xaxis.set_major_formatter(mpl.ticker.FuncFormatter(lambda v, _: f'{v:g}'))
+            ax.xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
+        ax.axvline(null, lw=.9, color='#75899A', ls='--')
+        # Percentile bootstrap intervals can exclude the estimate. Preserve the
+        # supplied endpoints rather than forcing symmetrical errors around x.
+        ax.hlines(y, lo, hi, color='#54748A', lw=1.1)
+        ax.plot(np.r_[lo, hi], np.r_[y, y], '|', ms=5, color='#54748A')
+        ax.plot(x, y, 'o', ms=4, color=self.dot_color)
+        self.info['outside_interval'] = int(((x < lo) | (x > hi)).sum())
+        ax.set_ylim(len(y)-.4, -.6)
+        ax.margins(x=.1)
+        if log_ratio and ax.get_xlim()[1] / ax.get_xlim()[0] < 3:
+            ax.xaxis.set_major_locator(mpl.ticker.MaxNLocator(nbins=5))
+        ax.set_yticks(y, names)
+        ax.yaxis.set_tick_params(length=0, pad=5)
+        ax.grid(axis='y', color='#E3EAEE', lw=.55)
+        ax.set_axisbelow(True)
+        self.title = 'Forest plot'
+        self.subtitle = f'No effect = {null:g}' + ('  ·  Log scale' if log_ratio else '')
+        self.info.update(null=null, log_ratio=log_ratio)
+        self._axes(s['effect'], s['label'])
+        self.axis_key = ('forest', s['effect'], tuple(names), null, log_ratio)
+
+    def draw_bubble(self):
+        ax, s = self.ax, self.spec
+        size = _numbers(self.col(s.get('size')))
+        if (size < 0).any():
+            raise ValueError('Bubble area requires nonnegative sizes.')
+        color = _numbers(self.col(s['color'])) if s.get('color') else None
+        coords, categories = [], []
+        for axis, name in (('x', self.x), ('y', self.y)):
+            col = self.col(name)
+            mode = s.get(axis+'_type', 'auto')
+            if mode not in ('auto','numeric','categorical'):
+                raise ValueError('Use auto, numeric or categorical for each bubble axis.')
+            present = col.notna() & col.astype('string').str.strip().ne('')
+            categorical = mode == 'categorical' or (mode == 'auto' and
+                pd.to_numeric(col[present], errors='coerce').isna().any())
+            values = (col.astype('string').str.strip().replace('', pd.NA).to_numpy()
+                      if categorical else _numbers(col))
+            coords.append(values)
+            categories.append(categorical)
+        valid = self._complete(*coords, size, *([] if color is None else [color]))
+        size = size[valid]
+        if not size.max():
+            raise ValueError('Supply at least one positive bubble size.')
+        order = []
+        for j, (values, categorical) in enumerate(zip(coords, categories)):
+            coords[j] = values[valid]
+            if categorical:
+                coords[j], labels = pd.factorize(coords[j], sort=False)
+                ticks = np.arange(len(labels))
+                if j == 0:
+                    ax.set_xticks(ticks, labels, rotation=40, ha='right')
+                    ax.set_xlim(-.5, len(labels)-.5)
+                else:
+                    ax.set_yticks(ticks, labels)
+                    ax.set_ylim(len(labels)-.5, -.5)
+                order.append(tuple(labels))
+            else:
+                order.append(None)
+        diameter = float(s.get('dot_size') or 10)
+        if not np.isfinite(diameter) or diameter <= 0:
+            raise ValueError('Use a positive maximum bubble diameter.')
+        self.bubble_size = size
+        self.diameter = diameter
+        # Normalize point areas as a group once all panels have been assembled.
+        kw = dict(color=self.dot_color) if color is None else dict(c=color[valid], cmap=self.cmap)
+        self.bubbles = ax.scatter(*coords, s=size/size.max()*diameter**2, linewidths=0,
+                                  rasterized=len(size)>3000, **kw)
+        if color is not None:
+            self.artist = self.bubbles
+            self.color_key = s['color']
+        ax.margins(.10)
+        ax.set_axisbelow(True)
+        ax.grid(color='#DCE6EC', lw=.55)
+        self.title = 'Bubble plot'
+        self._axes(self.x, self.y)
+        self.axis_key = ('bubble', self.x, self.y, tuple(order))
+        self.info.update(size_field=s['size'], zero_size=int((size==0).sum()),
+                         categorical_x=categories[0], categorical_y=categories[1])
 
     def draw_map(self):
         m, s = self.meta, self.spec
@@ -387,6 +576,12 @@ def _legend(ax, entries, width_mm, font, shared=False):
     handles = [Line2D([], [], color=c, lw=0, marker='o', markersize=4,
                       label=label if len(label)<=max_label or label.startswith('+') else label[:max_label-1]+'…')
                for label, c in entries]
+    kwargs = _legend_position(ax, font, shared)
+    ax.legend(handles=handles, ncols=cols, handletextpad=.25, handlelength=.8,
+              frameon=False, fontsize='small', columnspacing=.9, borderaxespad=0, **kwargs)
+
+
+def _legend_position(ax, font, shared=False):
     if shared:
         kwargs = {'loc':'outside lower center'}
     else:
@@ -398,8 +593,65 @@ def _legend(ax, entries, width_mm, font, shared=False):
                 gap += max(0, ax.bbox.ymin - box.ymin) * 72 / ax.figure.dpi
         anchor = mpl.transforms.offset_copy(ax.transAxes, fig=ax.figure, y=-gap, units='points')
         kwargs = {'loc':'upper center', 'bbox_to_anchor':(.5, 0), 'bbox_transform':anchor}
-    ax.legend(handles=handles, ncols=cols, handletextpad=.25, handlelength=.8,
-              frameon=False, fontsize='small', columnspacing=.9, borderaxespad=0, **kwargs)
+    return kwargs
+
+
+def _bubble_legends(fig, panels, opts):
+    groups = defaultdict(list)
+    for i, p in enumerate(panels):
+        if p.kind == 'bubble':
+            key = (p.spec['size'], p.diameter,
+                   None if opts['share_axes'] or opts['shared_legend'] else i)
+            groups[key].append(p)
+    for (column, diameter, _), group in groups.items():
+        maximum = max(p.bubble_size.max() for p in group)
+        values = maximum * np.array([.25, .5, 1.])
+        handles = [Line2D([], [], color='#597487', lw=0, marker='o', markeredgewidth=0,
+                          markersize=diameter*np.sqrt(v/maximum), label=f'{v:.3g}') for v in values]
+        shared = opts['shared_legend'] and len(group) == len(panels) and len(group)>1
+        for i, p in enumerate(group):
+            areas = p.bubble_size / maximum * diameter**2
+            p.bubbles.set_sizes(areas)
+            p.info.update(area_max_value=maximum, diameter_pt=diameter)
+            if not shared or i==0:
+                host = fig if shared else p.ax
+                host.legend(handles=handles, ncols=3, title='Area by '+column, title_fontsize='small',
+                            frameon=False, fontsize='small', handletextpad=.4, columnspacing=1.15,
+                            borderaxespad=0, **_legend_position(host, opts['font_size'], shared))
+
+
+def _volcano_labels(panel):
+    """Place high-priority labels after limits and panel sizes are fixed."""
+    ax = panel.ax
+    occupied = []
+    placed = []
+    renderer = ax.figure.canvas.get_renderer()
+    bounds = ax.bbox
+    # Test labels against the actual plotted points in display coordinates.
+    px, py = ax.transData.transform(panel.volcano_points).T
+    for x, y, name in panel.label_hits:
+        sign = -1 if x > 0 else 1
+        # Prefer labels facing the plot centre, then try alternate offsets.
+        candidates = [(sign*dx, dy) for dy in (6, -7, 17, -18, 28, -29)
+                      for dx in (6, -6, 23, -23)]
+        for dx, dy in candidates:
+            text = ax.annotate(name, (x, y), xytext=(dx, dy), textcoords='offset points',
+                               va='center', ha='left' if dx>0 else 'right', fontsize='small',
+                               zorder=5, bbox=dict(facecolor='white', edgecolor='none', alpha=.86, pad=.45))
+            text.set_in_layout(False)
+            box = text.get_window_extent(renderer).padded(2)
+            if (bounds.contains(box.x0, box.y0) and bounds.contains(box.x1, box.y1)
+                    and not any(box.overlaps(b) for b in occupied)
+                    and not ((px >= box.x0) & (px <= box.x1) &
+                             (py >= box.y0) & (py <= box.y1)).any()):
+                ax.annotate('', (x, y), xytext=(dx,dy), textcoords='offset points',
+                            arrowprops=dict(arrowstyle='-', color='#627B90', lw=.55, shrinkB=2.5),
+                            zorder=4).set_in_layout(False)
+                occupied.append(box)
+                placed.append(str(name))
+                break
+            text.remove()
+    panel.info.update(labels=placed, omitted_labels=len(panel.label_hits)-len(placed))
 
 
 def _decorate(fig, panels, opts, cols):
@@ -436,6 +688,7 @@ def _decorate(fig, panels, opts, cols):
         else:
             for p in group:
                 _legend(p.ax, entries, width / cols, font)
+    _bubble_legends(fig, panels, opts)
     for group in colors.values():
         lo = min(p.artist.get_clim()[0] for p in group)
         hi = max(p.artist.get_clim()[1] for p in group)
@@ -450,6 +703,8 @@ def _decorate(fig, panels, opts, cols):
             cb.set_label(p.color_key, fontsize='small')
     fig.canvas.draw()
     for p in panels:
+        if p.kind == 'volcano':
+            _volcano_labels(p)
         if p.words is not None:
             _word_cloud(p.ax, p.words, p.cmap)
         if p.artist is not None:

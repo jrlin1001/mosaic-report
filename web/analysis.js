@@ -81,7 +81,7 @@ function exportDlg(){
  }
 }
 function help(){
- modal('Mosaic Analyze · 0.1.0','<p>Open Data to import tables and edit section metadata. Select the section at left, or open it from Data.</p><p>In Explore, brush or lasso cells. Shift adds and Alt subtracts. Set a population filter separately to restrict the analysis scope.</p><p>Use Populations for gates, labels and phenotypes. Spatial runs on full sections unless a filter is chosen. Pin plots to Figures and save your exports before stopping.</p><p class="small">All measurements stay on your computer. The example gates and repeated fields demonstrate software behavior. The launcher is unsigned.</p>'+btn('stopServer','Stop local session','warn'));
+ modal('Mosaic Analyze · 0.2.0','<p>Open Data to import tables and edit section metadata. Select the section at left, or open it from Data.</p><p>In Explore, brush or lasso cells. Shift adds and Alt subtracts. Set a population filter separately to restrict the analysis scope.</p><p>Use Populations for gates, labels and phenotypes. Spatial runs on full sections unless a filter is chosen. Use Immune scores there for IFM1, IFM2 and custom scores. Pin plots to Figures and save your exports before stopping.</p><p class="small">All measurements stay on your computer. The example gates and repeated fields demonstrate software behavior. The launcher is unsigned.</p>'+btn('stopServer','Stop local session','warn'));
  call('stopServer',async()=>{if(confirm('Stop now? Unsaved data in this session will be lost.')){await api({action:'quit'});closeModal();document.body.innerHTML='<div class="empty">Session closed. You can close this tab.</div>'}})
 }
 call('closeDialog',closeModal);call('export',exportDlg);call('help',help);

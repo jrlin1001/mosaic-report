@@ -47,3 +47,46 @@ class TestPatient(unittest.TestCase):
             compare(self.data[:-1]+[sample("p4","B",[None])], self.config)
         with self.assertRaisesRegex(ValueError, "Missing"):
             compare(self.data, dict(self.config, markers=["Unmeasured"]))
+
+    def test_bootstrap_units_and_reproducibility(self):
+        result = compare(self.data, self.config)
+        self.assertEqual((result["ci_level"], result["bootstrap_count"], result["bootstrap_seed"]),
+                         (.95, 10000, 42))
+        r, constant = result["results"]
+        # Patient means [1,3] and [10,12] give bounds [-11,-7].
+        self.assertEqual((r["low"], r["high"]), (-11., -7.))
+        self.assertEqual((constant["low"], constant["high"]), (0., 0.))
+        # Repeating all rows of one patient changes neither weight nor uncertainty.
+        repeated = self.data + self.data[:2] * 7
+        self.assertEqual(result, compare(repeated[::-1], self.config))
+
+    def test_complete_pairs_resampled_as_units(self):
+        shared = [sample(str(i), "A", [v]) for i, v in enumerate([10, 100, 1000, 10000])]
+        shared += [sample(str(i), "B", [v]) for i, v in enumerate([9, 99, 999, 9999])]
+        shared += [sample("missing", "B", [1e5])]
+        result = compare(shared, dict(self.config, by="timepoint"))
+        r = result["results"][0]
+        self.assertEqual((r["effect"], r["low"], r["high"], r["omitted_b"]), (1., 1., 1., 1))
+
+    def test_seeded_percentiles_and_marker_order(self):
+        import numpy as np
+        x = np.array([1., 3., 6., 12., 14., 25., 39.])
+        y = np.array([10., 13., 21., 40., 42.])
+        data = ([sample("a"+str(i), "A", [v]) for i, v in enumerate(x)] +
+                [sample("b"+str(i), "B", [v]) for i, v in enumerate(y)])
+        rng = np.random.default_rng(42)
+        draws = rng.choice(x, (10000, len(x))).mean(1) - rng.choice(y, (10000, len(y))).mean(1)
+        result = compare(data, self.config)["results"][0]
+        np.testing.assert_allclose([result["low"], result["high"]], np.percentile(draws, [2.5, 97.5]))
+        reversed_result = compare(data[::-1], dict(self.config, markers=["Flag", "CD45"]))["results"][1]
+        self.assertEqual(result, reversed_result)
+
+    def test_large_offset_and_constant_extremes(self):
+        x = 1e16
+        data = [sample("a","A",[x+2]), sample("b","A",[x+4]),
+                sample("c","B",[x]), sample("d","B",[x+2])]
+        r = compare(data, self.config)["results"][0]
+        self.assertEqual((r["effect"], r["low"], r["high"]), (2., 0., 4.))
+        data = [sample(k, group, [1e308, 1e308]) for k, group in enumerate("AABB", 1)]
+        r = compare(data, self.config)["results"][0]
+        self.assertEqual((r["effect"], r["low"], r["high"]), (0., 0., 0.))

@@ -1,10 +1,42 @@
 # Mosaic-analyze
 
-[Download Windows x64](https://github.com/jrlin1001/mosaic-analyze/releases/download/v0.1.0/Mosaic-Analyze-0.1.0-Win64.zip) · [Release and checksum](https://github.com/jrlin1001/mosaic-analyze/releases/tag/v0.1.0) · [Build and tests](https://github.com/jrlin1001/mosaic-analyze/actions/workflows/windows.yml)
+[Stable Windows v0.1.0](https://github.com/jrlin1001/mosaic-analyze/releases/download/v0.1.0/Mosaic-Analyze-0.1.0-Win64.zip) · [Release and checksum](https://github.com/jrlin1001/mosaic-analyze/releases/tag/v0.1.0) · [Build and tests](https://github.com/jrlin1001/mosaic-analyze/actions/workflows/windows.yml)
 
 Explore multiplexed single-cell measurements, compare populations and run spatial analysis across datasets. Mosaic-analyze works locally with [Mosaic Data](https://github.com/jrlin1001/mosaic-data) tables. The maps use numeric cell centroids. The application contains no image viewer, image review, mask segmentation, channel controls or cell gallery.
 
 ![Exemplar-001 with CD45-positive cells and contours linked to a UMAP by CellID](docs/explore.png)
+
+## Windows development build · 0.2.0
+
+The [Windows standalone workflow](https://github.com/jrlin1001/mosaic-analyze/actions/workflows/windows.yml) attaches a tested build to each successful run. Sign in to GitHub, open the latest successful run and download **Mosaic-Analyze-0.2.0-Win64** under Artifacts. Extract the artifact and then the Win64 ZIP inside. The workflow checks the extracted executable in Chrome and uploads the build and checksum. The stable release above remains v0.1.0.
+
+### Three new scientific plots
+
+- **Volcano.** Choose **Compare → Patient tests** and run a comparison. Select **+ Volcano plot** to plot signed differences of patient means against −log₁₀(BH q). Under Figures, edit the significance column, absolute effect cutoff, significance threshold and label count. Choose raw p if appropriate. Zero values use triangles above the largest finite significance for display only. A difference of means and a log₂ fold change have different interpretations. Label imported effects accordingly.
+- **Forest.** Select **+ Forest plot** for group A minus group B with pointwise 95% percentile bootstrap intervals. Patients are resampled 10,000 times with seed 42. Matched timepoints resample complete pairs. Rank-test p and BH q retain their original definitions. Interpret small-cohort intervals cautiously. To display externally estimated odds or hazard ratios, map the estimate, lower and upper confidence limits and use a logarithmic axis with a reference at 1.
+- **Bubble.** In **Figures → Add panel**, choose Bubble and a grouping column. Area represents the fraction strictly above the specified threshold among measured cells. Color represents the mean. For a binary gate use cutoff 0. You can also map X, Y, size and color from existing columns or an external summary CSV.
+
+All three support preview, multi-panel PDF/PNG/JPG and optional plotted source data. Patient comparisons and external tables are pinned snapshots. Run fresh tests after input changes. Place only whole-section panels in a per-section export queue.
+
+### Orion immune scores
+
+Choose **Spatial → Immune scores** after choosing sections and the desired population. The six small tables in [demo/immune](demo/immune) are entirely synthetic. Import their folder with its manifest, choose both models, use Region labels 1 and 2 and the selected cohort medians. The six scores in manifest order are 0, 1, 2, 2, 3 and 4 for each model. The Exemplar field lacks the required immune panel.
+
+| Model | Tumor center (CT) | Invasive margin (IM) |
+| --- | --- | --- |
+| IFM1 | CD3ε, CD8α | CD3ε, CD8α |
+| IFM2 | α-SMA | CD45, PD-L1, CD4 |
+| Custom | Choose any four distinct gated marker and compartment pairs in total | May include CD45RO or other calls |
+
+**Inputs.** Use reviewed binary 0/1 calls from the Populations tab or imported columns. For each component divide the positive cell count by all eligible cells in its compartment. Use the same marker and compartment definitions in each dataset. A missing call must be resolved before scoring. Each compartment must be present for a complete score. Select one sample per patient for a patient-level reference, or keep independent specimen IDs to use specimens as the reference units. Counts pool across sections sharing dataset, patient, sample and timepoint. The slide name substitutes for a missing sample. Spatial calculations stay inside each section.
+
+**Region choices.** Use existing labels or two disjoint binary membership columns for previously annotated regions. For an estimate based on calibrated cell positions, use a pan-CK gate and a majority among 25 nearest cells including the anchor. Each cell within 100 µm of the nearest opposite-class centroid belongs to the IM on either side. The remaining tumor cells form CT. This approximates the paper's interface using points. Its results depend on cell spacing and tissue gaps. The ordinary kNN Region 2 is an outside-only band. The app does not reconstruct image masks or perform the paper's visual gating review.
+
+**Scoring.** The default computes four component medians using complete specimens in all selected sections or a named reference cohort. A fraction must strictly exceed its cutoff to score 1. Equality scores zero. Add the four votes. Low is 0–2 and High is 3–4. Use **Export score ZIP** to save scores, numerators, denominators, thresholds, votes, section counts and settings. Use its **reference.json** to apply fixed cutoffs to a new batch with matching definitions. A new IFM_Region column marks CT (1), IM (2) or outside (0). Filtered cells remain blank. Each run is retained as a snapshot in the batch export.
+
+**Reference choices and validation.** The Orion CRC preset uses the eight medians from the [40 published specimens](https://github.com/labsyspharm/orion-crc/blob/main/matlab-sumAllsample-20220710.mat). Scoring these normalized fractions reproduced all 40 ImmunoScore values and all 40 ImmunoScorePlus values. To repeat the check, install h5py alongside the source environment and run `python tools/validate_orion.py matlab-sumAllsample-20220710.mat`. The separate [fixed MATLAB IFM1 example](https://github.com/labsyspharm/orion-crc/blob/main/ImmunoScore_IFM1_calculation.m) uses CD3 CT 3%, CD8 CT 2.5%, CD3 IM 20% and CD8 IM 7%. It agrees with 22 of the 40 saved IFM1 values. Select it only to reproduce that script's threshold rule.
+
+These are research image feature models from [Lin et al., Nature Cancer 2023, Fig. 4 and Methods](https://www.nature.com/articles/s43018-023-00576-1). The check covers scoring from published fractions only. No clinical Immunoscore assay equivalence, gating equivalence, boundary validation or prognostic validation is claimed.
 
 ## Start on Windows
 

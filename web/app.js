@@ -57,6 +57,9 @@ function setRows(){
 }
 async function sync(state,id,reset=false){
  if(Object.hasOwn(state,'advanced'))M.advanced=state.advanced;
+ if(reset||Object.hasOwn(state,'advanced'))M.patientResults=null;
+ if(reset||!state.sections.length||state.ifm===null||M.sections.some(x=>!state.sections.some(y=>y.id===x.id)))M.ifm=null;
+ if(state.ifm)M.ifm=state.ifm;
  M.sections=state.sections;report=state.reports||{};
  const next=M.sections.find(s=>s.id===(id||state.active||M.meta?.id))||M.sections[0],old=M.meta;
  M.meta=next;
@@ -90,7 +93,7 @@ function rail(){
  const bins=binaries(),calls=bins.filter(k=>!k.startsWith('ROI')&&!k.startsWith('QC_')&&k!=='tied'&&!/^Group\d/.test(k)),rois=bins.filter(k=>k.startsWith('ROI_'));
  let list=(names)=>names.map(c=>'<button class="railItem '+(c===selectionLabel?'picked':'')+'" data-call="'+esc(c)+'"><span>'+esc(c.replace(/^ROI_/,''))+'</span><span>'+fmt(M.rows.reduce((n,i)=>n+(M.cols[c][i]===1),0))+'</span></button>').join('');
  side.innerHTML='<div class="split"><div class="cap">Sections · '+M.sections.length+'</div>'+btn('railAdd','+ Import','mini flat')+'</div><div class="list">'+M.sections.map(m=>'<button data-sec="'+m.id+'" class="railItem '+(s.id===m.id?'active':'')+'"><span>'+esc(m.slideName)+'<br><small>'+esc(m.dataset)+' / '+esc(m.section)+'</small></span><span>'+fmt(m.n)+'</span></button>').join('')+'</div>'+
- btn('manage','Manage datasets','full flat')+'<hr><div class="cap">Analysis scope</div><div class="stack">'+sel('scope','Population',[['','All cells'],...bins],scope)+(M.cols.QC_Status?sel('qcFilter','Quality',[['','All QC statuses'],'Pass','Review','Fail'],qcFilter):'')+'</div><hr><div class="cap">Populations</div><div class="list">'+list([...new Set([...s.populations,...calls])])+'</div>'+btn('popNav','+ New population','full flat')+(rois.length?'<hr><div class="cap">Regions</div><div class="list">'+list(rois)+'</div>':'')+'<hr>'+btn('qcOpen','Quality control','full')+'<div class="tiny" style="margin:14px 5px">Local session · v0.1.0<br>'+fmt(M.rows.length)+' of '+fmt(s.n)+' cells in scope</div>';
+ btn('manage','Manage datasets','full flat')+'<hr><div class="cap">Analysis scope</div><div class="stack">'+sel('scope','Population',[['','All cells'],...bins],scope)+(M.cols.QC_Status?sel('qcFilter','Quality',[['','All QC statuses'],'Pass','Review','Fail'],qcFilter):'')+'</div><hr><div class="cap">Populations</div><div class="list">'+list([...new Set([...s.populations,...calls])])+'</div>'+btn('popNav','+ New population','full flat')+(rois.length?'<hr><div class="cap">Regions</div><div class="list">'+list(rois)+'</div>':'')+'<hr>'+btn('qcOpen','Quality control','full')+'<div class="tiny" style="margin:14px 5px">Local session · v0.2.0<br>'+fmt(M.rows.length)+' of '+fmt(s.n)+' cells in scope</div>';
  side.scrollTop=prev;
  side.querySelectorAll('[data-sec]').forEach(b=>b.onclick=guard(()=>busy('Opening table…',()=>sync({sections:M.sections,reports:report},b.dataset.sec))));
  side.querySelectorAll('[data-call]').forEach(b=>b.onclick=()=>{let k=b.dataset.call;select(M.rows.filter(i=>M.cols[k][i]===1),k)});

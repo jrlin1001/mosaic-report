@@ -10,10 +10,8 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 40
-    outputs:
-      release: ${{ steps.marker.outputs.ready }}
     env:
-      PACKAGE: Mosaic-Analyze-0.1.0-Win64
+      PACKAGE: Mosaic-Analyze-0.2.0-Win64
       PYTHONUTF8: "1"
       MPLBACKEND: Agg
       MOSAIC_CHECK_EMBEDDINGS: "1"
@@ -50,63 +48,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
-          name: Mosaic-Analyze-0.1.0-Win64
+          name: Mosaic-Analyze-0.2.0-Win64
           path: |
-            dist/Mosaic-Analyze-0.1.0-Win64.zip
-            dist/Mosaic-Analyze-0.1.0-Win64.zip.sha256
+            dist/Mosaic-Analyze-0.2.0-Win64.zip
+            dist/Mosaic-Analyze-0.2.0-Win64.zip.sha256
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
-      - name: Check release marker in tested commit
-        id: marker
-        shell: pwsh
-        run: |
-          git cat-file -e "${env:GITHUB_SHA}:RELEASE" 2>$null
-          if ($LASTEXITCODE -eq 0 -and (Test-Path -Path RELEASE -PathType Leaf)) {
-            "ready=true" >> $env:GITHUB_OUTPUT
-          }
-          exit 0
-
-  release:
-    needs: windows
-    if: needs.windows.outputs.release == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    concurrency:
-      group: mosaic-analyze-release-v0.1.0
-      cancel-in-progress: false
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Mosaic-Analyze-0.1.0-Win64
-      - name: Verify archive and create v0.1.0 once
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          archive=Mosaic-Analyze-0.1.0-Win64.zip
-          sha256sum --check "$archive.sha256"
-          version=v0.1.0
-          previous=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "v0.1.0") | .id')
-          if [[ -n "$previous" ]]; then
-            echo 'v0.1.0 already has a release. No changes made.'
-            exit 0
-          fi
-          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$version" --jq '.[] | select(.ref == "refs/tags/v0.1.0") | .object.sha')
-          if [[ -n "$tag" && "$tag" != "$GITHUB_SHA" ]]; then
-            echo 'The existing tag points elsewhere. Refusing to release a different commit.'
-            exit 1
-          fi
-          gh release create "$version" "$archive" "$archive.sha256" \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Mosaic-analyze 0.1.0 for Windows x64" \
-            --notes "Extract the complete Win64 ZIP to a short folder path and run MosaicAnalyze.exe. This unsigned package includes Python and the desktop dependencies. Keep the console open while using the local browser interface.
-
-          Try Spatial → Run analysis with the three Exemplar-001 copies. Use + Figure on a plot and export PDF, PNG and JPG with source data. Use Export data to save your batch before quitting.
-
-          This release includes table import, linked cell maps, gating and QC, cohort comparison, embeddings, spatial LDA, kNN areas, connected clusters, neighborhoods and interaction tests. The copies represent one sample. The Python workflows have not been validated for numerical identity with MATLAB.
-
-          [Quick start and methods](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.md) · [Windows tests](https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). The SHA256 file verifies the archive."

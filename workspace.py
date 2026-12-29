@@ -14,8 +14,8 @@ import tables as cells
 from spatial import run_spatial
 
 BASE = Path(__file__).resolve().parent
-VERSION = "0.2.0"
-META = ("dataset", "slideName", "section", "patient", "sample", "timepoint", "cohort", "x", "y", "units", "role", "um_per_unit")
+VERSION = "1.0.0"
+META = ("dataset", "slideName", "section", "patient", "sample", "timepoint", "cohort", "x", "y", "units", "role", "um_per_unit", "source", "batch", "response")
 KEY = META[:3]
 
 
@@ -44,7 +44,7 @@ def records(path):
 
 def get_meta(raw, df):
     meta = {k: str(raw.get(k) or "").strip() for k in META}
-    for k in META[:7]:
+    for k in META[:7]+META[12:]:
         if k in df and not meta[k] and df[k].nunique(dropna=True) == 1:
             meta[k] = str(df[k].dropna().iloc[0])
     def lookup(names):
@@ -182,6 +182,7 @@ class Workspace:
         self.lda=None
         self.progress={}
         self.files={}
+        self.cohort=None
 
     def newdir(self):
         folder=self.root/uuid.uuid4().hex
@@ -531,6 +532,11 @@ class Workspace:
 
     def dispatch(self,p):
         a=p["action"]
+        if a in ("cohort_inspect","cohort_run"):
+            from cohort import Reports
+            if self.cohort is None:
+                self.cohort=Reports(self)
+            return self.cohort.inspect(p) if a=="cohort_inspect" else self.cohort.run(p)
         if a=="state":return self.state()
         if a=="load":return self.load(p)
         if a=="edit":return self.edit(p)

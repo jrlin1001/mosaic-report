@@ -9,8 +9,8 @@ const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g
   title=(t,h)=>'<div><h1>'+esc(t)+'</h1><div class="small">'+esc(h)+'</div></div>',
   call=(id,fn)=>{$(id).onclick=guard(fn)}, change=(id,fn)=>{$(id).onchange=guard(fn)};
 const M=window.M={sections:[],rows:[],selected:new Set(),cols:{},meta:null,numeric:[],hovered:null,revision:0};
-const tabs=['Data','Explore','Populations','Compare','Spatial','Figures'];
-let activeTab='Explore', scope='', qcFilter='', tool='box', left={},right={}, panels=[], spatialForm=null, tableLimit=80, report={}, lastRun=null;
+const tabs=['Report','Data','Explore','Populations','Compare','Spatial','Figures'];
+let activeTab='Report', scope='', qcFilter='', tool='box', left={},right={}, panels=[], spatialForm=null, tableLimit=80, report={}, lastRun=null;
 let timer, views=[], fileQueue=[], pageSerial=0, busyDepth=0, selectionLabel='', hiddenTimer;
 function toast(t){clearTimeout(timer);$('notice').textContent=String(t);$('notice').hidden=false;timer=setTimeout(()=>$('notice').hidden=true,6500)}
 function error(e){const msg=e.message||String(e);if($('dialog').open){$('problem').hidden=false;$('problem').textContent=msg;$('problem').scrollIntoView({block:'nearest'})}else toast(msg)}
@@ -93,7 +93,7 @@ function rail(){
  const bins=binaries(),calls=bins.filter(k=>!k.startsWith('ROI')&&!k.startsWith('QC_')&&k!=='tied'&&!/^Group\d/.test(k)),rois=bins.filter(k=>k.startsWith('ROI_'));
  let list=(names)=>names.map(c=>'<button class="railItem '+(c===selectionLabel?'picked':'')+'" data-call="'+esc(c)+'"><span>'+esc(c.replace(/^ROI_/,''))+'</span><span>'+fmt(M.rows.reduce((n,i)=>n+(M.cols[c][i]===1),0))+'</span></button>').join('');
  side.innerHTML='<div class="split"><div class="cap">Sections · '+M.sections.length+'</div>'+btn('railAdd','+ Import','mini flat')+'</div><div class="list">'+M.sections.map(m=>'<button data-sec="'+m.id+'" class="railItem '+(s.id===m.id?'active':'')+'"><span>'+esc(m.slideName)+'<br><small>'+esc(m.dataset)+' / '+esc(m.section)+'</small></span><span>'+fmt(m.n)+'</span></button>').join('')+'</div>'+
- btn('manage','Manage datasets','full flat')+'<hr><div class="cap">Analysis scope</div><div class="stack">'+sel('scope','Population',[['','All cells'],...bins],scope)+(M.cols.QC_Status?sel('qcFilter','Quality',[['','All QC statuses'],'Pass','Review','Fail'],qcFilter):'')+'</div><hr><div class="cap">Populations</div><div class="list">'+list([...new Set([...s.populations,...calls])])+'</div>'+btn('popNav','+ New population','full flat')+(rois.length?'<hr><div class="cap">Regions</div><div class="list">'+list(rois)+'</div>':'')+'<hr>'+btn('qcOpen','Quality control','full')+'<div class="tiny" style="margin:14px 5px">Local session · v0.2.0<br>'+fmt(M.rows.length)+' of '+fmt(s.n)+' cells in scope</div>';
+ btn('manage','Manage datasets','full flat')+'<hr><div class="cap">Analysis scope</div><div class="stack">'+sel('scope','Population',[['','All cells'],...bins],scope)+(M.cols.QC_Status?sel('qcFilter','Quality',[['','All QC statuses'],'Pass','Review','Fail'],qcFilter):'')+'</div><hr><div class="cap">Populations</div><div class="list">'+list([...new Set([...s.populations,...calls])])+'</div>'+btn('popNav','+ New population','full flat')+(rois.length?'<hr><div class="cap">Regions</div><div class="list">'+list(rois)+'</div>':'')+'<hr>'+btn('qcOpen','Quality control','full')+'<div class="tiny" style="margin:14px 5px">Local session · v1.0.0<br>'+fmt(M.rows.length)+' of '+fmt(s.n)+' cells in scope</div>';
  side.scrollTop=prev;
  side.querySelectorAll('[data-sec]').forEach(b=>b.onclick=guard(()=>busy('Opening table…',()=>sync({sections:M.sections,reports:report},b.dataset.sec))));
  side.querySelectorAll('[data-call]').forEach(b=>b.onclick=()=>{let k=b.dataset.call;select(M.rows.filter(i=>M.cols[k][i]===1),k)});
@@ -103,9 +103,12 @@ function rail(){
 function go(tab){activeTab=tab;render()}
 function render(){
  pageSerial++;views=[];M.hovered=null;
- $('tabs').innerHTML=tabs.map(t=>'<button '+(!M.meta&&t!=='Data'?'disabled':'')+' class="'+(t===activeTab?'on':'')+'">'+t+(t==='Figures'&&panels.length?' ('+panels.length+')':'')+'</button>').join('');
+ $('tabs').innerHTML=tabs.map(t=>'<button '+(!M.meta&&t!=='Data'&&t!=='Report'?'disabled':'')+' class="'+(t===activeTab?'on':'')+'">'+t+(t==='Figures'&&panels.length?' ('+panels.length+')':'')+'</button>').join('');
  $('tabs').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>go(tabs[i]));$('export').disabled=!M.meta;
- const host=$('workspace');host.innerHTML='';rail();
+ const host=$('workspace');host.innerHTML='';
+ const reporting=activeTab==='Report';document.body.classList.toggle('reporting',reporting);$('export').hidden=reporting;
+ if(reporting){window.renderCohort(host);return}
+ rail();
  if(M.meta?.stale)host.innerHTML='<p class="warning">Data or settings changed. Rerun spatial analysis before using derived results.</p>';
  const view=document.createElement('div');host.append(view);
  ({Data:renderData,Explore:explore,Populations:populationTab,Compare:window.renderCompare,Spatial:spatialTab,Figures:figureTab})[activeTab](view);

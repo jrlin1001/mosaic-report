@@ -53,6 +53,38 @@ def run(exe):
                     brand = page.locator("header .brand")
                     assert brand.is_visible() and brand.text_content().strip() == "Mosaic Report"
                     wait()
+                    page.locator("#coDemo").wait_for()
+                    click("coDemo")
+                    page.locator("#coRun").wait_for()
+                    assert page.locator("#coLDA").is_checked() and page.locator("#coIFM").is_checked()
+                    click("coRun")
+                    wait()
+                    until("document.querySelector('#coPreview')?.naturalWidth>500")
+                    click("coNextPage")
+                    assert page.locator("#coPage").input_value()=="1"
+                    with page.expect_download() as output:
+                        click("coPDF")
+                    assert output.value.path().read_bytes().startswith(b"%PDF-")
+                    with page.expect_download() as output:
+                        click("coDataZip")
+                    with zipfile.ZipFile(output.value.path()) as z:
+                        assert {"results.csv","recipe.json","patients.csv","model/fitted.npz",
+                                "model/reference.json","ifm_components.csv"} <= set(z.namelist())
+                        results=z.read("results.csv")
+                        for family in (b"ifm:IFM1",b"ifm:IFM2",b"graph:",b"topic:",b"double:"):
+                            assert family in results, family
+                    print("PASS Report preview, patient analysis, IFM1/2, LDA and graph ZIP")
+                    click("coNew")
+                    page.locator("#coFiles").set_input_files([dict(name="Whole.csv",mimeType="text/csv",
+                        buffer=b"slideName,patient_id,Response,GroupCount,mean_CD3p\nS1,X1,R,50,.6\nS2,X2,R,50,.4\nS3,Y1,NR,50,.2\nS4,Y2,NR,50,.1\n")])
+                    click("coRead")
+                    page.locator("#coRun").wait_for()
+                    click("coRun")
+                    wait()
+                    until("document.querySelector('#coPreview')?.naturalWidth>500")
+                    assert page.locator("[data-run]").count()==2
+                    print("PASS summary upload, export and report history")
+                    tab("Explore")
                     page.locator("#lcanvas").wait_for()
                     until("document.querySelector('#lcanvas').width>300")
                     assert page.evaluate("M.sections.length===3 && M.sections.every(s=>s.n===10991)")

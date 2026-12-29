@@ -10,7 +10,7 @@ function renderData(h){
  (M.sections.some(s=>s.demo)?'<div class="tip"><strong>Demo batch</strong> · Copies of MCMICRO Exemplar-001 repeat the original cell IDs and positions. Use them to test analysis and model reuse. They represent one field and one sample.</div>':'')+'</div>';
  if(M.meta)call('advanced',advancedDlg);call('demo',demoDlg);call('import',importDlg);
  call('csvManifest',()=>{
-  const keys=['dataset','slideName','section','path','x','y','um_per_unit','role','units','patient','sample','cohort','timepoint'];
+  const keys=['dataset','slideName','section','path','x','y','um_per_unit','role','units','patient','sample','cohort','timepoint','source','batch','response'];
   const rows=[keys,...M.sections.map((m,i)=>keys.map(k=>k==='path'?'section-'+String(i+1).padStart(3,'0')+'.csv':m[k]))];
   const url=URL.createObjectURL(new Blob([rows.map(r=>r.map(t=>'"'+String(t??'').replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}));
   const a=document.createElement('a');a.href=url;a.download='manifest.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
@@ -19,7 +19,7 @@ function renderData(h){
  h.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editDlg(M.sections.find(s=>s.id===b.dataset.edit)));
  if(M.meta){call('join',()=>addDlg('join'));call('roi',()=>addDlg('roi'));call('dataQC',qcDlg);call('openSec',()=>go('Explore'))}
 }
-const fields={dataset:'Dataset',slideName:'Slide name',section:'Section or core',patient:'Patient ID',sample:'Sample ID',cohort:'Cohort',timepoint:'Time point',x:'X coordinate',y:'Y coordinate',um_per_unit:'µm per coordinate unit',role:'LDA role',units:'Coordinates'};
+const fields={dataset:'Dataset',slideName:'Slide name',section:'Section or core',patient:'Patient ID',sample:'Sample ID',cohort:'Cohort',source:'Report source',batch:'Batch',response:'Response (defaults to cohort)',timepoint:'Time point',x:'X coordinate',y:'Y coordinate',um_per_unit:'µm per coordinate unit',role:'LDA role',units:'Coordinates'};
 function editDlg(m){
  modal('Section details','<div class="two">'+Object.entries(fields).map(([k,t])=>k==='x'||k==='y'?sel('e'+k,t,[['','Auto'],...m.columns],m[k]):k==='role'?sel('erole',t,[['train','Train and apply'],['apply','Apply only']],m.role):k==='units'?sel('eunits',t,[['px','Pixels'],['um','Micrometers']],m.units):input('e'+k,t,m[k]||'')).join('')+'</div><div class="row">'+btn('remove','Remove section','warn')+'<div class="grow"></div>'+btn('saveMeta','Save changes','primary')+'</div>');
  call('saveMeta',()=>action({action:'edit',id:m.id,meta:Object.fromEntries(Object.keys(fields).map(k=>[k,val('e'+k)]))}));
@@ -42,7 +42,7 @@ function importDlg(){
  input('manifest','Optional manifest CSV','','file','accept=".csv"')+
  '<div class="two">'+input('dataset','Default dataset','Imported')+input('idCol','ID column (blank for automatic detection)')+
  sel('units','Coordinate units',[['px','Pixels'],['um','Micrometers']],'px')+input('scale','µm per pixel (optional)','','number','min="0" step="any"')+'</div>'+
- '<details><summary>Manifest and column mapping</summary><p class="small">A manifest needs a path column. Optional fields include dataset, slideName, section, sample, patient, cohort, timepoint, role (train or apply), x, y, units (px or um), um_per_unit and id_column. Use aliases for additional marker names, e.g. {&quot;CD8a&quot;:&quot;CD8&quot;}. Select all referenced files as well. The app reads only files you choose.</p></details>'+
+ '<details><summary>Manifest and column mapping</summary><p class="small">A manifest needs a path column. Optional fields include dataset, slideName, section, sample, patient, cohort, response, source, batch, timepoint, role (train or apply), x, y, units (px or um), um_per_unit and id_column. Use aliases for additional marker names, e.g. {&quot;CD8a&quot;:&quot;CD8&quot;}. Select all referenced files as well. The app reads only files you choose.</p></details>'+
  check('replace','Replace current session',onlyDemo)+btn('readFiles','Import','primary'),true);
  fileQueue=[];
  function gather(key){fileQueue=Array.from($(key).files).filter(f=>/\.(csv|tsv)$/i.test(f.name));$('fileStatus').textContent=fileQueue.length+' delimited files selected · '+fileQueue.slice(0,4).map(f=>f.name).join(', ')}
@@ -81,7 +81,7 @@ function exportDlg(){
  }
 }
 function help(){
- modal('Mosaic Report · 0.2.0','<p>Open Data to import tables and edit section metadata. Select the section at left, or open it from Data.</p><p>In Explore, brush or lasso cells. Shift adds and Alt subtracts. Set a population filter separately to restrict the analysis scope.</p><p>Use Populations for gates, labels and phenotypes. Spatial runs on full sections unless a filter is chosen. Use Immune scores there for IFM1, IFM2 and custom scores. Pin plots to Figures and save your exports before stopping.</p><p class="small">All measurements stay on your computer. The example gates and repeated fields demonstrate software behavior. The launcher is unsigned.</p>'+btn('stopServer','Stop local session','warn'));
+ modal('Mosaic Report · 1.0.0','<p>Start in Report to compare a cohort, preview pages and export a PDF. Open Data to import tables and edit section metadata. Select the section at left, or open it from Data.</p><p>In Explore, brush or lasso cells. Shift adds and Alt subtracts. Set a population filter separately to restrict the analysis scope.</p><p>Use Populations for gates, labels and phenotypes. Spatial runs on full sections unless a filter is chosen. Use Immune scores there for IFM1, IFM2 and custom scores. Pin plots to Figures and save your exports before stopping.</p><p class="small">All measurements stay on your computer. The example gates and repeated fields demonstrate software behavior. The launcher is unsigned.</p>'+btn('stopServer','Stop local session','warn'));
  call('stopServer',async()=>{if(confirm('Stop now? Unsaved data in this session will be lost.')){await api({action:'quit'});closeModal();document.body.innerHTML='<div class="empty">Session closed. You can close this tab.</div>'}})
 }
 call('closeDialog',closeModal);call('export',exportDlg);call('help',help);

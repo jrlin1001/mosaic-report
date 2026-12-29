@@ -1,6 +1,6 @@
 # Mosaic Report
 
-[Stable Windows v0.1.0](https://github.com/jrlin1001/mosaic-report/releases/download/v0.1.0/Mosaic-Analyze-0.1.0-Win64.zip) · [Release and checksum](https://github.com/jrlin1001/mosaic-report/releases/tag/v0.1.0) · [Build and tests](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml)
+[Legacy Windows v0.1.0](https://github.com/jrlin1001/mosaic-report/releases/download/v0.1.0/Mosaic-Analyze-0.1.0-Win64.zip) · [Release and checksum](https://github.com/jrlin1001/mosaic-report/releases/tag/v0.1.0) · [Build and tests](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml)
 
 Mosaic Report (`mosaic-report`) compares patient cohorts, analyzes spatial patterns and exports scientific figures from multiplex imaging studies. It runs locally with [Mosaic Data](https://github.com/jrlin1001/mosaic-data) tables. The maps use numeric cell centroids. The application contains no image viewer, image review, mask segmentation, channel controls or cell gallery.
 
@@ -13,11 +13,37 @@ The project was previously called Mosaic-analyze. Existing tables, manifests and
 
 </details>
 
-## Windows development build · 0.2.0
+## Windows development build · 1.0.0
 
-The [Windows standalone workflow](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) attaches a tested build to each successful run. Sign in to GitHub, open the latest successful run and download **Mosaic-Report-0.2.0-Win64** under Artifacts. Extract the artifact and then the Win64 ZIP inside. The workflow checks the extracted executable in Chrome and uploads the build and checksum. The stable release above remains v0.1.0.
+The [Windows standalone workflow](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) attaches a tested build to each successful run. Sign in to GitHub, open the latest successful run and download **Mosaic-Report-1.0.0-Win64** under Artifacts. Extract the artifact and then the Win64 ZIP inside. The workflow checks the extracted executable in Chrome and uploads the build and checksum. The legacy release above remains v0.1.0. Use the workflow artifact for the reporting features.
 
-### Three new scientific plots
+## Generate a cohort report
+
+1. Open **Report → Try synthetic study → Generate report** to run a simulated cohort with 12 independent patients, two sources, explicit regions, IFM1 and IFM2, spatial LDA and graph interactions. Inspect any page with the page selector. This example is separate from the three identical Exemplar fields in Explore.
+2. For a real study, choose **Report → Choose files** for slide summaries. For cell data, use **Data → Import tables**, check patient assignments, then return to **Report → Use sections**. The synthetic example never replaces your cell workspace.
+3. Choose two independent groups, paired visits, or descriptive summaries. Confirm the order of A and B. Select the primary source and optionally compare individual sources and the pooled set. Set a minimum eligible cell count, sections to average within each patient and regions to include. Test the same comparison after changing the repeat rule to check sensitivity.
+4. Select **Generate report**. Review scope and counts, caveats, aligned forest plots, patient dots, co-expression, topics, interactions, optional immune scores and methods. Available modules and table length determine the page count. Enable volcano plots or separate figures before generating the report. Figures export as vector PDF and 300 dpi PNG and JPG plates.
+5. Save **PDF**, **Recipe**, and where appropriate **Coded tables**. Each run stays separate until the server closes. The ZIP contains aggregate results, coded patient and section measurements, model outputs where available, checksums and run settings. The recipe stores decisions, not the data. Reopen the inputs and use **Load recipe** to rerun. Recheck coded group and source assignments, especially if the set of labels changes. Use the previous-run selector for numerical changes within a session.
+
+### Accepted inputs
+
+- Use the same patient key across files and sources. **Whole.csv** needs one row per slide, with **slideName**, **patient_id** (or **patient** or **patient_provider_label**), **GroupCount** and measurements. Use **Response** or **cohort** to define groups. Optional columns include sample, source, batch, timepoint and section. A missing sample ID defaults to the slide name. Patient and slide IDs are required.
+- Add **InsideROI.csv** and **OutsideROI.csv**, or set the **scope** column to Whole, InsideROI or OutsideROI. Empty regions are omitted. Counts and count-weighted fractions must reconstruct whole tissue when both regions are supplied. Missing regions remain unavailable. Report measurements include mean_CD3ep, mean_CD3epCD8ap, mean_topic1 and similar fractions in [0,1]. Imported mean_IFM1 and mean_IFM2 must be complete 0–4 scores. Summary rows cannot recover cell positions, refit LDA or compute new immune scores.
+- A coded input ZIP can contain the three CSVs and **Cohort.mat**. Only these four names are read. The results ZIP is a separate output format. Portable MATLAB v5 summaries use string vectors slideName, patient_id, Response, feature (without mean_ prefix) and region, GroupCount [slide, region] and fraction [slide, feature, region]. Optional **arrayClusterScore** is [reference, query, slide] with **labelp** in matching marker order. Optional topicWeights [marker, topic] uses topicMarkers. Pair-only MAT files require matching whole-slide CSVs. Use a trusted numerical export, not an entire v7.3 workspace. No MATLAB script is executed.
+- Cell tables use the existing batch manifest. Include patient, sample, cohort or response, timepoint, source and batch. Physical spatial analysis requires calibrated coordinates. Define positive gates in Populations first. Marker lists accept numeric columns. Binary markers become positive fractions. Joint gates are percentages of all eligible cells in the scope. A positive ROI value means inside, zero outside. Check ROI assignment before analysis. The explicit report QC switch restricts the input to QC_Pass = 1. Explore selections and filters do not silently limit the report.
+
+### Research prototypes and statistics
+
+- **Spatial LDA** fits one model to the selected training sections with four offset grids. Apply-only sections do not train it. Save model/fitted.npz in the coded bundle, then attach it with the same ordered calls, topic count and window to apply it to another batch. The report shows topic weights and fractions of assigned cells. Refit topics can have different meanings. Imported topic numbers require confirmation of a common model. The application rejects cross-run comparisons when topic weights or unverified topic inputs change.
+- **IFM** uses explicit tumor-center and invasive-margin labels, reviewed binary gates, cohort medians, frozen cutoffs or the Orion CRC reference. Choose a custom four-term model when appropriate. The primary and sensitivity sets share one model and scoring reference when analyzed together. Keep model/reference.json and ifm_components.csv. A generic tumor ROI or outside-only band does not define the two IFM compartments. Inspect skipped specimens before interpreting any score. The Spatial tab adds region estimation and separate per-cell review of numeric coordinates.
+- **Interactions** retain directional imported scores separately from unordered distance-limited Delaunay contact enrichment. The latter compares observed counts with the mean of label permutations within one section and region. Section-level p and q in measurements.csv are distinct from between-patient rank tests in results.csv.
+- Each patient contributes one value per comparison arm, scope and measurement. Repeat rules average section values equally or by eligible cell counts, or require a single specimen. IFM scores first pool sections belonging to a specimen. Independent groups use two-sided Mann–Whitney tests. Paired visits use signed-rank tests on complete pairs. Effects are differences of means, in percentage points for fractions. Ratios require a nonzero denominator. Pointwise 95% intervals resample patients or complete pairs 10,000 times. BH correction covers tested features within each analysis set, region and family. Sparse comparisons remain descriptive. The pooled cohort overlaps its component sources.
+
+### Privacy and reproducibility
+
+Report exports replace IDs with random codes valid for the current session. Group, visit, source and batch labels are coded, with R, NR and A–D kept as standard group labels. No lookup key, source filenames, clinical free text, cell coordinates, individual specimen maps or original images are embedded in the report. Marker labels, small groups, anonymous points and detailed measurements may still be recognizable. Review before sharing. Keep the results ZIP private. **Export data** elsewhere in the app is a separate full-data export and preserves source fields. Use Explore for linked coordinate maps.
+
+### Scientific plots
 
 - **Volcano.** Choose **Compare → Patient tests** and run a comparison. Select **+ Volcano plot** to plot signed differences of patient means against −log₁₀(BH q). Under Figures, edit the significance column, absolute effect cutoff, significance threshold and label count. Choose raw p if appropriate. Zero values use triangles above the largest finite significance for display only. A difference of means and a log₂ fold change have different interpretations. Label imported effects accordingly.
 - **Forest.** Select **+ Forest plot** for group A minus group B with pointwise 95% percentile bootstrap intervals. Patients are resampled 10,000 times with seed 42. Matched timepoints resample complete pairs. Rank-test p and BH q retain their original definitions. Interpret small-cohort intervals cautiously. To display externally estimated odds or hazard ratios, map the estimate, lower and upper confidence limits and use a logarithmic axis with a reference at 1.
@@ -49,7 +75,7 @@ These are research image feature models from [Lin et al., Nature Cancer 2023, Fi
 
 1. Extract the **entire ZIP** to a short writable path such as `C:\Mosaic`. Keep the runtime folder beside **MosaicReport.exe**. The x64 launcher is unsigned and includes Python, numerical libraries and the demo. You need a modern browser. No separate Python installation is required.
 2. Open **MosaicReport.exe** and keep the console open. The app launches a temporary session at a unique address on 127.0.0.1. If the browser stays closed, open the address printed in the console.
-3. In **Explore**, click **CD45pECADp**. Both the cell map and UMAP highlight 510 cells. Drag a rectangle or lasso to change the selection. Shift adds and Alt subtracts. The sidebar population and QC filters change the displayed scope. Highlighting cells leaves the denominator unchanged.
+3. Try **Report → Try synthetic study → Generate report**. For the original cell workflow, in **Explore**, click **CD45pECADp**. Both the cell map and UMAP highlight 510 cells. Drag a rectangle or lasso to change the selection. Shift adds and Alt subtracts. The sidebar population and QC filters change the displayed scope. Highlighting cells leaves the denominator unchanged.
 4. In **Spatial**, click **Run analysis**. The demo uses one training section and two application sections. Inspect areas, clusters, distances and topics in the map selector. Select **Save model** to reuse the fitted LDA model.
 5. Select **+ Figure** on a plot. Add another plot, then open **Figures** to set dimensions, preview the layout and export it. Use **Export data → Entire batch** for the tables, models and analysis settings.
 6. Save your outputs before quitting. Use **? → Stop local session**, or press Ctrl+C in the console. Closing the tab alone leaves the local server running. The app keeps working data in memory and temporary storage for this session. Input files are never edited.
@@ -58,6 +84,7 @@ These are research image feature models from [Lin et al., Nature Cancer 2023, Fi
 
 | Tab | Tasks |
 | --- | --- |
+| Report | Open a cohort, configure comparisons, run analysis, review previous results and save a PDF. |
 | Data | Import files, folders or a batch manifest. Map IDs and coordinates, edit sample metadata, join additional columns by ID, import ROI geometry and run QC. |
 | Explore | Link two histograms, scatter, density, embedding or spatial plots to a cell table. Zoom, pan, brush, lasso, save a population or export the selected rows. **Analyze** opens embedding, clustering and interaction tools. |
 | Populations | Preview and apply 1D and 2D gates, use per-slide thresholds, combine sets with AND, OR or EXCEPT, assign phenotypes and annotate clusters. Rule-based sets follow gate changes. Saved ID selections remain fixed. |

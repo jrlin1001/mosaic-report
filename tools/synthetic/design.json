@@ -1,0 +1,1588 @@
+{
+  "status": "Generator design input. Planned targets describe expectations. See generation.json, truth and audit in each study for realized values.",
+  "design_version": "0.1",
+  "target": "Mosaic Report v2.0.0 and future versions",
+  "project": "Mosaic Synthetic Cohort 01",
+  "purpose": "Demonstrate how equal whole-section positivity can conceal opposite regional patterns. Exercise import, report editing and patient-level aggregation.",
+  "generator": {
+    "master_seed": 20261230,
+    "planned_rng": "PCG64",
+    "stream_keys": [
+      "master_seed",
+      "numeric patient index",
+      "visit index",
+      "section index",
+      "stage index"
+    ],
+    "stages": [
+      "patient",
+      "geometry",
+      "cell state",
+      "measurement",
+      "qc",
+      "challenge"
+    ],
+    "instructions": "Draw patient effects once. Reuse across visits and sections. Draw fresh local coordinates in every section. Freeze dependencies, record the version and hash each input file."
+  },
+  "ethics": "Create all identifiers, coordinates, intensities and phenotypes from synthetic distributions. Do not use patient records or copied real fields. Mark all outputs as simulated for software testing only.",
+  "development_order": [
+    {
+      "stage": "Pilot",
+      "design": "Separate deterministic fixture with four synthetic patients, two per group. Include four baseline primary sections, three follow-up sections and one additional baseline section. Use 1000 cells in each primary and 500 in the repeat section.",
+      "expected": {
+        "patients": 4,
+        "sections": 8,
+        "specimens": 7,
+        "complete_pairs": 3,
+        "input_rows": 7500,
+        "passing_rows": 7125
+      },
+      "purpose": "Check denominators, identity, QC, ROI overlaps and all three report modes. Keep comparisons descriptive."
+    },
+    {
+      "stage": "Teaching study",
+      "design": "Generate the full allocation below using a single fixed seed. Supply separate recipes for the two group contrasts by ROI and the paired visit change."
+    },
+    {
+      "stage": "Validation",
+      "design": "Separate clean, null and challenge scenarios. Use held-out patients and multiple independent seeds. Check run time and peak memory before bundling the full demo with Windows."
+    }
+  ],
+  "counts": {
+    "patients": 24,
+    "patients_per_group": 12,
+    "groups": [
+      "A",
+      "B"
+    ],
+    "visits": {
+      "T0": "baseline",
+      "T1": "follow-up"
+    },
+    "batches": [
+      "Run1",
+      "Run2"
+    ],
+    "specimens": 44,
+    "baseline_sections": 32,
+    "followup_sections": 20,
+    "additional_baseline_sections": 8,
+    "complete_pairs": 20,
+    "sections": 52,
+    "planned_cell_rows": 384000,
+    "planned_qc_pass": 364800
+  },
+  "file_contract": {
+    "main": "Write only the manifest object of each allocation to manifest.csv. Paths are relative. Keep planning fields and truth files outside the imported ZIP.",
+    "cells": [
+      "CellID",
+      "X_centroid",
+      "Y_centroid",
+      "Compartment",
+      "Phenotype",
+      "panCK",
+      "ECAD",
+      "Ki67",
+      "CD45",
+      "CD3e",
+      "CD8a",
+      "CD4",
+      "FOXP3",
+      "CD20",
+      "CD68",
+      "CD163",
+      "CD11c",
+      "PD_1",
+      "PD_L1",
+      "CD31",
+      "SMA"
+    ],
+    "cell_key": "Use consecutive positive CellID within each physical section. Join sidecars only within that section. Coordinates are in micrometers.",
+    "cohort_fields": "cohort is a synthetic group. timepoint is a visit. Do not conflate these with batch or role.",
+    "compartment": {
+      "0": "other tissue",
+      "1": "tumor center",
+      "2": "two-sided invasive margin"
+    },
+    "roi": {
+      "ROI_Center": "Compartment == 1",
+      "ROI_Margin": "Compartment == 2",
+      "ROI_Lymphoid": "spatial patch with lymphoid aggregates",
+      "ROI_Vessel": "perivascular patch with endothelial and SMA-positive cells"
+    },
+    "roi_rule": "Store the four masks by CellID. Arrange overlap with anatomical masks and leave some cells outside the union. Use the disjoint Compartment column for IFM.",
+    "qc": "Exactly 5% of each section fails the clean scenario. Store complete cell-level QC with named flags and reasons in Mosaic Data format. Control biological targets among passing cells.",
+    "gates": "Supply gates.json per section. Use raw intensity >= threshold. Record each marker cutoff. Keep hidden cell states separate from observed calls. Emit a second, flattened single-cell table with applied binary calls, QC and ROI memberships for import equivalence tests.",
+    "markers": [
+      "panCK",
+      "ECAD",
+      "Ki67",
+      "CD45",
+      "CD3e",
+      "CD8a",
+      "CD4",
+      "FOXP3",
+      "CD20",
+      "CD68",
+      "CD163",
+      "CD11c",
+      "PD_1",
+      "PD_L1",
+      "CD31",
+      "SMA"
+    ],
+    "suggested_classes": [
+      "epithelial",
+      "CD8 T",
+      "CD4 T",
+      "regulatory T",
+      "B",
+      "macrophage",
+      "dendritic",
+      "endothelial",
+      "stromal",
+      "other"
+    ]
+  },
+  "simulation": {
+    "tissue": "Generate irregular tumor islands on a calibrated coordinate field. Allocate passing cells to center, a two-sided boundary band and other tissue. Add spatially clustered lymphoid aggregates and vessel tracks. Use explicit compartment annotations as ground truth.",
+    "markers": "Draw correlated marker intensities conditional on cell class, state and local niche. Include realistic spread around gate cutoffs. Model patient and section variation separately. Calibrate the clean prototype to target observed gate fractions after QC.",
+    "compartment_order": [
+      "center",
+      "margin",
+      "other"
+    ],
+    "passing_cell_shares": [
+      0.4,
+      0.4,
+      0.2
+    ],
+    "CD8a_positive_percent_nominal": {
+      "A": {
+        "T0": [
+          12,
+          4,
+          2
+        ],
+        "T1": [
+          14,
+          2,
+          2
+        ]
+      },
+      "B": {
+        "T0": [
+          4,
+          12,
+          2
+        ],
+        "T1": [
+          6,
+          10,
+          2
+        ]
+      }
+    },
+    "whole_percent_nominal": 6.8,
+    "variation": "Per-patient and section effects may vary around nominal values. Center effects across matched design strata. Round to integer cells before defining realized truth. Keep the average whole-slide share comparable. Evaluate against independently counted realized results.",
+    "primary": "T0 A minus B in center CD8ap percentage. Target +8 percentage points.",
+    "secondary": [
+      "T0 A minus B in margin CD8ap percentage. Target -8 percentage points.",
+      "Paired T1 minus T0 in center CD8ap percentage. Target +2 percentage points."
+    ],
+    "negative_controls": [
+      "No designed group or visit effect on section-wide CD8ap or epithelial Ki67 positivity.",
+      "Permute labels within section and compartment for a spatial null that preserves identity counts.",
+      "Run independent null replicates without group effects and measure false-positive behavior in aggregate."
+    ]
+  },
+  "models": {
+    "ifm": {
+      "compartment_column": "Compartment",
+      "center": 1,
+      "margin": 2,
+      "IFM1": {
+        "center": [
+          "CD3ep",
+          "CD8ap"
+        ],
+        "margin": [
+          "CD3ep",
+          "CD8ap"
+        ]
+      },
+      "IFM2": {
+        "center": [
+          "SMAp"
+        ],
+        "margin": [
+          "CD45p",
+          "PD_L1p",
+          "CD4p"
+        ]
+      },
+      "reference": "Pool eligible cells across sections within specimen. Derive eight cutoffs only from the 16 baseline development specimens. Freeze the reference and apply it unchanged to all visits. Award a vote only above the cutoff. Check both scores against independent counts.",
+      "expected_complete_scores_per_model": 44,
+      "planned_component_values_across_both_models": 352
+    },
+    "lda": {
+      "initial_topic_count": 4,
+      "window_um": 150,
+      "grid_offsets": 4,
+      "ordered_calls": [
+        "panCKp",
+        "CD3ep",
+        "CD8ap",
+        "CD4p",
+        "CD20p",
+        "CD68p",
+        "CD31p",
+        "SMAp"
+      ],
+      "latent_patterns": [
+        "epithelial nests",
+        "T-cell-rich margin",
+        "B-cell-rich aggregate",
+        "perivascular stroma"
+      ],
+      "fit": "Use 16 primary T0 sections from development patients. Freeze weights, ordered gates, window and seed. Apply to all other sections. Evaluate generalization on eight unseen patients only.",
+      "test": "For refits match topics to latent patterns by marker signatures, then compare held-out spatial enrichment to shuffled controls. Never require a fixed topic number."
+    }
+  },
+  "checks": [
+    "On baseline reports include 12 unique patients in each arm. Paired reports include 20 complete patients. Each patient counts once per arm per measurement.",
+    "Aggregate gate fractions per section before combining sections within patient. An exact separate unit fixture with 20/100 and 40/400 must yield 15% with equal section weights and 12% with eligible-cell weighting.",
+    "Confirm union and overlap counts by independent CellID set operations within each section. Keep all spatial edges within a section.",
+    "Verify raw table and native batch imports produce matching values under the same settings. Compare PDF and CSV values to independent row counts, allowing for display rounding and random session codes.",
+    "Use all three report modes. Add and remove one analysis, then check the original patient estimates stay unchanged.",
+    "Freeze a small fixture and one worked example. Check planted directions, uncertainty and null behavior across seeds without selecting for significance."
+  ],
+  "challenge_variants": [
+    "Drop one marker for one section and verify denominator behavior.",
+    "Remove CT from a specimen. Flag incomplete IFM instead of zero.",
+    "Use duplicate local CellID within a section. Reject the import.",
+    "Conflict one table patient field with the manifest. Reject the import.",
+    "Apply a batch-specific gain shift to an unrelated marker. Demonstrate QC and gate sensitivity.",
+    "Include a near-threshold value and a vote equal to an IFM cutoff."
+  ],
+  "future_outputs": [
+    "native-batch.zip",
+    "flat-cells.csv",
+    "truth/cells",
+    "truth/section-counts",
+    "truth/specimen-ifm",
+    "truth/patient-values",
+    "truth/contrasts",
+    "models/fitted.npz",
+    "models/reference.json",
+    "recipes",
+    "expected-reports",
+    "checksums"
+  ],
+  "allocation": [
+    {
+      "manifest": {
+        "path": "SYN001_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN001_T0_S1",
+        "section": "1",
+        "patient_id": "SYN001",
+        "sample": "SYN001_T0",
+        "cohort": "A",
+        "timepoint": "T0",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "train",
+        "rules": "SYN001_T0_S1/gates.json",
+        "membership": "SYN001_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN001_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN001_T0_S2/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN001_T0_S2",
+        "section": "2",
+        "patient_id": "SYN001",
+        "sample": "SYN001_T0",
+        "cohort": "A",
+        "timepoint": "T0",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN001_T0_S2/gates.json",
+        "membership": "SYN001_T0_S2/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN001_T0_S2/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 4000,
+        "planned_qc_pass": 3800
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN001_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN001_T1_S1",
+        "section": "1",
+        "patient_id": "SYN001",
+        "sample": "SYN001_T1",
+        "cohort": "A",
+        "timepoint": "T1",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN001_T1_S1/gates.json",
+        "membership": "SYN001_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN001_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN002_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN002_T0_S1",
+        "section": "1",
+        "patient_id": "SYN002",
+        "sample": "SYN002_T0",
+        "cohort": "A",
+        "timepoint": "T0",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "train",
+        "rules": "SYN002_T0_S1/gates.json",
+        "membership": "SYN002_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN002_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN002_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN002_T1_S1",
+        "section": "1",
+        "patient_id": "SYN002",
+        "sample": "SYN002_T1",
+        "cohort": "A",
+        "timepoint": "T1",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN002_T1_S1/gates.json",
+        "membership": "SYN002_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN002_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN003_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN003_T0_S1",
+        "section": "1",
+        "patient_id": "SYN003",
+        "sample": "SYN003_T0",
+        "cohort": "A",
+        "timepoint": "T0",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "train",
+        "rules": "SYN003_T0_S1/gates.json",
+        "membership": "SYN003_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN003_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN003_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN003_T1_S1",
+        "section": "1",
+        "patient_id": "SYN003",
+        "sample": "SYN003_T1",
+        "cohort": "A",
+        "timepoint": "T1",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN003_T1_S1/gates.json",
+        "membership": "SYN003_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN003_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN004_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN004_T0_S1",
+        "section": "1",
+        "patient_id": "SYN004",
+        "sample": "SYN004_T0",
+        "cohort": "A",
+        "timepoint": "T0",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "train",
+        "rules": "SYN004_T0_S1/gates.json",
+        "membership": "SYN004_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN004_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN005_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN005_T0_S1",
+        "section": "1",
+        "patient_id": "SYN005",
+        "sample": "SYN005_T0",
+        "cohort": "A",
+        "timepoint": "T0",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN005_T0_S1/gates.json",
+        "membership": "SYN005_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN005_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN005_T0_S2/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN005_T0_S2",
+        "section": "2",
+        "patient_id": "SYN005",
+        "sample": "SYN005_T0",
+        "cohort": "A",
+        "timepoint": "T0",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN005_T0_S2/gates.json",
+        "membership": "SYN005_T0_S2/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN005_T0_S2/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 4000,
+        "planned_qc_pass": 3800
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN005_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN005_T1_S1",
+        "section": "1",
+        "patient_id": "SYN005",
+        "sample": "SYN005_T1",
+        "cohort": "A",
+        "timepoint": "T1",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN005_T1_S1/gates.json",
+        "membership": "SYN005_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN005_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN006_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN006_T0_S1",
+        "section": "1",
+        "patient_id": "SYN006",
+        "sample": "SYN006_T0",
+        "cohort": "A",
+        "timepoint": "T0",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN006_T0_S1/gates.json",
+        "membership": "SYN006_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN006_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN006_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN006_T1_S1",
+        "section": "1",
+        "patient_id": "SYN006",
+        "sample": "SYN006_T1",
+        "cohort": "A",
+        "timepoint": "T1",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN006_T1_S1/gates.json",
+        "membership": "SYN006_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN006_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN007_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN007_T0_S1",
+        "section": "1",
+        "patient_id": "SYN007",
+        "sample": "SYN007_T0",
+        "cohort": "A",
+        "timepoint": "T0",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "train",
+        "rules": "SYN007_T0_S1/gates.json",
+        "membership": "SYN007_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN007_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN007_T0_S2/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN007_T0_S2",
+        "section": "2",
+        "patient_id": "SYN007",
+        "sample": "SYN007_T0",
+        "cohort": "A",
+        "timepoint": "T0",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN007_T0_S2/gates.json",
+        "membership": "SYN007_T0_S2/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN007_T0_S2/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 4000,
+        "planned_qc_pass": 3800
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN007_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN007_T1_S1",
+        "section": "1",
+        "patient_id": "SYN007",
+        "sample": "SYN007_T1",
+        "cohort": "A",
+        "timepoint": "T1",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN007_T1_S1/gates.json",
+        "membership": "SYN007_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN007_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN008_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN008_T0_S1",
+        "section": "1",
+        "patient_id": "SYN008",
+        "sample": "SYN008_T0",
+        "cohort": "A",
+        "timepoint": "T0",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "train",
+        "rules": "SYN008_T0_S1/gates.json",
+        "membership": "SYN008_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN008_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN008_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN008_T1_S1",
+        "section": "1",
+        "patient_id": "SYN008",
+        "sample": "SYN008_T1",
+        "cohort": "A",
+        "timepoint": "T1",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN008_T1_S1/gates.json",
+        "membership": "SYN008_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN008_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN009_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN009_T0_S1",
+        "section": "1",
+        "patient_id": "SYN009",
+        "sample": "SYN009_T0",
+        "cohort": "A",
+        "timepoint": "T0",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "train",
+        "rules": "SYN009_T0_S1/gates.json",
+        "membership": "SYN009_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN009_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN009_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN009_T1_S1",
+        "section": "1",
+        "patient_id": "SYN009",
+        "sample": "SYN009_T1",
+        "cohort": "A",
+        "timepoint": "T1",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN009_T1_S1/gates.json",
+        "membership": "SYN009_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN009_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN010_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN010_T0_S1",
+        "section": "1",
+        "patient_id": "SYN010",
+        "sample": "SYN010_T0",
+        "cohort": "A",
+        "timepoint": "T0",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "train",
+        "rules": "SYN010_T0_S1/gates.json",
+        "membership": "SYN010_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN010_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN011_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN011_T0_S1",
+        "section": "1",
+        "patient_id": "SYN011",
+        "sample": "SYN011_T0",
+        "cohort": "A",
+        "timepoint": "T0",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN011_T0_S1/gates.json",
+        "membership": "SYN011_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN011_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN011_T0_S2/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN011_T0_S2",
+        "section": "2",
+        "patient_id": "SYN011",
+        "sample": "SYN011_T0",
+        "cohort": "A",
+        "timepoint": "T0",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN011_T0_S2/gates.json",
+        "membership": "SYN011_T0_S2/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN011_T0_S2/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 4000,
+        "planned_qc_pass": 3800
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN011_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN011_T1_S1",
+        "section": "1",
+        "patient_id": "SYN011",
+        "sample": "SYN011_T1",
+        "cohort": "A",
+        "timepoint": "T1",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN011_T1_S1/gates.json",
+        "membership": "SYN011_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN011_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN012_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN012_T0_S1",
+        "section": "1",
+        "patient_id": "SYN012",
+        "sample": "SYN012_T0",
+        "cohort": "A",
+        "timepoint": "T0",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN012_T0_S1/gates.json",
+        "membership": "SYN012_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN012_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN012_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN012_T1_S1",
+        "section": "1",
+        "patient_id": "SYN012",
+        "sample": "SYN012_T1",
+        "cohort": "A",
+        "timepoint": "T1",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN012_T1_S1/gates.json",
+        "membership": "SYN012_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN012_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN013_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN013_T0_S1",
+        "section": "1",
+        "patient_id": "SYN013",
+        "sample": "SYN013_T0",
+        "cohort": "B",
+        "timepoint": "T0",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "train",
+        "rules": "SYN013_T0_S1/gates.json",
+        "membership": "SYN013_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN013_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN013_T0_S2/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN013_T0_S2",
+        "section": "2",
+        "patient_id": "SYN013",
+        "sample": "SYN013_T0",
+        "cohort": "B",
+        "timepoint": "T0",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN013_T0_S2/gates.json",
+        "membership": "SYN013_T0_S2/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN013_T0_S2/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 4000,
+        "planned_qc_pass": 3800
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN013_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN013_T1_S1",
+        "section": "1",
+        "patient_id": "SYN013",
+        "sample": "SYN013_T1",
+        "cohort": "B",
+        "timepoint": "T1",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN013_T1_S1/gates.json",
+        "membership": "SYN013_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN013_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN014_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN014_T0_S1",
+        "section": "1",
+        "patient_id": "SYN014",
+        "sample": "SYN014_T0",
+        "cohort": "B",
+        "timepoint": "T0",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "train",
+        "rules": "SYN014_T0_S1/gates.json",
+        "membership": "SYN014_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN014_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN014_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN014_T1_S1",
+        "section": "1",
+        "patient_id": "SYN014",
+        "sample": "SYN014_T1",
+        "cohort": "B",
+        "timepoint": "T1",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN014_T1_S1/gates.json",
+        "membership": "SYN014_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN014_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN015_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN015_T0_S1",
+        "section": "1",
+        "patient_id": "SYN015",
+        "sample": "SYN015_T0",
+        "cohort": "B",
+        "timepoint": "T0",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "train",
+        "rules": "SYN015_T0_S1/gates.json",
+        "membership": "SYN015_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN015_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN015_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN015_T1_S1",
+        "section": "1",
+        "patient_id": "SYN015",
+        "sample": "SYN015_T1",
+        "cohort": "B",
+        "timepoint": "T1",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN015_T1_S1/gates.json",
+        "membership": "SYN015_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN015_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN016_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN016_T0_S1",
+        "section": "1",
+        "patient_id": "SYN016",
+        "sample": "SYN016_T0",
+        "cohort": "B",
+        "timepoint": "T0",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "train",
+        "rules": "SYN016_T0_S1/gates.json",
+        "membership": "SYN016_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN016_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN017_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN017_T0_S1",
+        "section": "1",
+        "patient_id": "SYN017",
+        "sample": "SYN017_T0",
+        "cohort": "B",
+        "timepoint": "T0",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN017_T0_S1/gates.json",
+        "membership": "SYN017_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN017_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN017_T0_S2/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN017_T0_S2",
+        "section": "2",
+        "patient_id": "SYN017",
+        "sample": "SYN017_T0",
+        "cohort": "B",
+        "timepoint": "T0",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN017_T0_S2/gates.json",
+        "membership": "SYN017_T0_S2/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN017_T0_S2/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 4000,
+        "planned_qc_pass": 3800
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN017_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN017_T1_S1",
+        "section": "1",
+        "patient_id": "SYN017",
+        "sample": "SYN017_T1",
+        "cohort": "B",
+        "timepoint": "T1",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN017_T1_S1/gates.json",
+        "membership": "SYN017_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN017_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN018_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN018_T0_S1",
+        "section": "1",
+        "patient_id": "SYN018",
+        "sample": "SYN018_T0",
+        "cohort": "B",
+        "timepoint": "T0",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN018_T0_S1/gates.json",
+        "membership": "SYN018_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN018_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN018_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN018_T1_S1",
+        "section": "1",
+        "patient_id": "SYN018",
+        "sample": "SYN018_T1",
+        "cohort": "B",
+        "timepoint": "T1",
+        "batch": "Run1",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN018_T1_S1/gates.json",
+        "membership": "SYN018_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN018_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN019_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN019_T0_S1",
+        "section": "1",
+        "patient_id": "SYN019",
+        "sample": "SYN019_T0",
+        "cohort": "B",
+        "timepoint": "T0",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "train",
+        "rules": "SYN019_T0_S1/gates.json",
+        "membership": "SYN019_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN019_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN019_T0_S2/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN019_T0_S2",
+        "section": "2",
+        "patient_id": "SYN019",
+        "sample": "SYN019_T0",
+        "cohort": "B",
+        "timepoint": "T0",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN019_T0_S2/gates.json",
+        "membership": "SYN019_T0_S2/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN019_T0_S2/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 4000,
+        "planned_qc_pass": 3800
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN019_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN019_T1_S1",
+        "section": "1",
+        "patient_id": "SYN019",
+        "sample": "SYN019_T1",
+        "cohort": "B",
+        "timepoint": "T1",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN019_T1_S1/gates.json",
+        "membership": "SYN019_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN019_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN020_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN020_T0_S1",
+        "section": "1",
+        "patient_id": "SYN020",
+        "sample": "SYN020_T0",
+        "cohort": "B",
+        "timepoint": "T0",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "train",
+        "rules": "SYN020_T0_S1/gates.json",
+        "membership": "SYN020_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN020_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN020_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN020_T1_S1",
+        "section": "1",
+        "patient_id": "SYN020",
+        "sample": "SYN020_T1",
+        "cohort": "B",
+        "timepoint": "T1",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN020_T1_S1/gates.json",
+        "membership": "SYN020_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN020_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN021_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN021_T0_S1",
+        "section": "1",
+        "patient_id": "SYN021",
+        "sample": "SYN021_T0",
+        "cohort": "B",
+        "timepoint": "T0",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "train",
+        "rules": "SYN021_T0_S1/gates.json",
+        "membership": "SYN021_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN021_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN021_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN021_T1_S1",
+        "section": "1",
+        "patient_id": "SYN021",
+        "sample": "SYN021_T1",
+        "cohort": "B",
+        "timepoint": "T1",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN021_T1_S1/gates.json",
+        "membership": "SYN021_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN021_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN022_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN022_T0_S1",
+        "section": "1",
+        "patient_id": "SYN022",
+        "sample": "SYN022_T0",
+        "cohort": "B",
+        "timepoint": "T0",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "train",
+        "rules": "SYN022_T0_S1/gates.json",
+        "membership": "SYN022_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN022_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "development",
+        "baseline_ifm_reference": true,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN023_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN023_T0_S1",
+        "section": "1",
+        "patient_id": "SYN023",
+        "sample": "SYN023_T0",
+        "cohort": "B",
+        "timepoint": "T0",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN023_T0_S1/gates.json",
+        "membership": "SYN023_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN023_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN023_T0_S2/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN023_T0_S2",
+        "section": "2",
+        "patient_id": "SYN023",
+        "sample": "SYN023_T0",
+        "cohort": "B",
+        "timepoint": "T0",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN023_T0_S2/gates.json",
+        "membership": "SYN023_T0_S2/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN023_T0_S2/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 4000,
+        "planned_qc_pass": 3800
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN023_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN023_T1_S1",
+        "section": "1",
+        "patient_id": "SYN023",
+        "sample": "SYN023_T1",
+        "cohort": "B",
+        "timepoint": "T1",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN023_T1_S1/gates.json",
+        "membership": "SYN023_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN023_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN024_T0_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN024_T0_S1",
+        "section": "1",
+        "patient_id": "SYN024",
+        "sample": "SYN024_T0",
+        "cohort": "B",
+        "timepoint": "T0",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN024_T0_S1/gates.json",
+        "membership": "SYN024_T0_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN024_T0_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    },
+    {
+      "manifest": {
+        "path": "SYN024_T1_S1/Mosaic-Data-cells.csv",
+        "dataset": "MosaicSynthetic",
+        "slideName": "SYN024_T1_S1",
+        "section": "1",
+        "patient_id": "SYN024",
+        "sample": "SYN024_T1",
+        "cohort": "B",
+        "timepoint": "T1",
+        "batch": "Run2",
+        "units": "um",
+        "um_per_unit": 1,
+        "role": "apply",
+        "rules": "SYN024_T1_S1/gates.json",
+        "membership": "SYN024_T1_S1/Mosaic-Data-ROI-membership.csv",
+        "qc": "SYN024_T1_S1/Mosaic-Data-QC.csv"
+      },
+      "planning": {
+        "split": "holdout",
+        "baseline_ifm_reference": false,
+        "planned_cells": 8000,
+        "planned_qc_pass": 7600
+      }
+    }
+  ],
+  "references": [
+    "https://github.com/jrlin1001/mosaic-report/tree/v2.0.0",
+    "https://jrlin1001.github.io/mosaic-report/"
+  ]
+}

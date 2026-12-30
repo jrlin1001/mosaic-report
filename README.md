@@ -1,10 +1,29 @@
-# Mosaic Report 2.0
+# Mosaic Report 2.1
 
-[Download for Windows x64](https://github.com/jrlin1001/mosaic-report/releases/download/v2.0.0/Mosaic-Report-2.0.0-Win64.zip) · [Release notes and checksum](https://github.com/jrlin1001/mosaic-report/releases/tag/v2.0.0) · [Tutorial](docs/TUTORIAL.md) · [Build and tests](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml)
+[Download for Windows x64](https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Report-2.1.0-Win64.zip) · [Release notes and checksum](https://github.com/jrlin1001/mosaic-report/releases/tag/v2.1.0) · [Illustrated tutorial](https://jrlin1001.github.io/mosaic-report/) · [Step-by-step guide](docs/TUTORIAL.md) · [Build and tests](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml)
 
 Mosaic Report turns single-cell tables from multiplexed tissue imaging into illustrated PDFs and downloadable CSVs. Run it locally with a CSV, a collection of sections, or [Mosaic Data](https://github.com/jrlin1001/mosaic-data) exports containing gates, ROIs and QC. Maps use cell centroids. Use Mosaic Data for image review and annotation.
 
-Extract the entire ZIP and launch **MosaicReport.exe**. Open **Report** and choose a question. The bundled MCMICRO Exemplar-001 cells let you try all three modes with **Use loaded cells**.
+Extract the entire Windows ZIP and run **MosaicReport.exe**. Keep the console open. Choose **Report → Try Mini** to start the built-in tutorial. The exercises run locally in a separate workspace and leave your loaded cells intact.
+
+## Check a report against ground truth
+
+Select **Single slide**, **Compare ROIs** or **Cohort**, then choose **Generate report → Check ground truth**. Inspect expected and observed values. Use **Validation CSV** to keep the checks and **Save PDF** or **Coded tables** for the report and supporting data.
+
+| Guided study | Patients | Sections | Cells passing QC | How to open |
+| --- | ---: | ---: | ---: | --- |
+| Mini | 4 | 8 | 7,125 of 7,500 | **Try Mini** works offline. |
+| Standard | 24 | 52 | 364,800 of 384,000 | [Download Standard](https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Standard.zip), then **Open Standard ZIP**. Keep the file intact. |
+
+**Try this in Standard.** In Cohort, compare **Baseline · center** and **Baseline · margin**. CD8a positivity averages 6.80% across the whole section in both groups. The difference between groups A and B is +7.97 percentage points in the center and −7.97 at the margin. For **Paired visits · center**, the 20 patients with both visits average a +1.99 point change.
+
+Both studies use simulated cells with gates, QC, overlapping regions, IFM1, IFM2 and frozen spatial LDA topics. A pass checks defined calculations for the selected example. The [tutorial](docs/TUTORIAL.md) explains how to interpret spatial recovery and why Mini is suitable for practice only.
+
+To change the analysis settings, choose **Input ZIP** and **Exit tutorial**. Use **Import Mosaic Data** in a fresh session to open the ZIP as a normal batch.
+
+## Practice on MCMICRO Exemplar-001
+
+The main workspace includes MCMICRO Exemplar-001 cells. In a new session, choose a mode under **Report** and select **Use loaded cells**.
 
 | Report | Question | Check with Exemplar-001 |
 | --- | --- | --- |

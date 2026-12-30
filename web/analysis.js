@@ -81,7 +81,7 @@ function exportDlg(){
  }
 }
 function help(){
- modal('Mosaic Report · 2.0.0','<p><a href="tutorial" target="_blank" rel="noopener">Open the illustrated tutorial ↗</a></p><p><b>Start in Report.</b> Choose a single slide, compare regions on one slide or summarize a cohort. Check cell counts, gates and QC before comparing results.</p>'+
+ modal('Mosaic Report · 2.1.0','<p><a href="tutorial" target="_blank" rel="noopener">Open the illustrated tutorial ↗</a></p><p><b>Start in Report.</b> Select Try Mini for a guided example with ground-truth checks. For your own data, choose a single slide, compare regions on one slide or summarize a cohort. Check cell counts, gates and QC before comparing results.</p>'+
  '<p><b>Add a result.</b> Choose Add to report beside an analysis, then return to Report to organize the draft. For a custom layout, use + Figure on each plot and add the assembled figure from Figures.</p>'+
  '<p><b>Check the scope.</b> Explore plots use the sidebar filter. Brushing or lassoing highlights cells. Save the selection as a population and set the filter to restrict a plot. Spatial has its own filter. Use Immune scores there for IFM1, IFM2 and custom scores.</p>'+
  '<p><b>Save before closing.</b> Preview the PDF and check labels and small groups. Export the report and analytical tables before stopping this session.</p><p class="small">All measurements stay on your computer. The example gates and repeated fields demonstrate software behavior. The launcher is unsigned.</p>'+btn('stopServer','Stop local session','warn'));

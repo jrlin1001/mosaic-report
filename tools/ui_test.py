@@ -56,6 +56,11 @@ def run(exe):
                     wait()
                     page.locator("#mode-cohort").wait_for()
                     assert page.locator("#coDemo").is_hidden()
+                    if os.environ.get("MOSAIC_TUTORIAL_ZIP"):
+                        from tutorial_ui_test import check_tutorial
+                        check_tutorial(page, Path(os.environ["MOSAIC_TUTORIAL_ZIP"]).resolve())
+                        assert not errors, errors
+                        return
                     if os.environ.get("MOSAIC_STUDIO_ONLY")=="1":
                         from studio_ui_test import check_studio
                         check_studio(page)

@@ -14,7 +14,7 @@ import tables as cells
 from spatial import run_spatial
 
 BASE = Path(__file__).resolve().parent
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 META = ("dataset", "slideName", "section", "patient", "sample", "timepoint", "cohort", "x", "y", "units", "role", "um_per_unit", "source", "batch", "response")
 KEY = META[:3]
 
@@ -185,6 +185,7 @@ class Workspace:
         self.progress={}
         self.files={}
         self.cohort=None
+        self.tutorial=None
         self.attachments={}
         self._analysis_versions={}
 
@@ -553,6 +554,9 @@ class Workspace:
 
     def dispatch(self,p):
         a=p["action"]
+        if a.startswith("demo_"):
+            import tutorial_demo
+            return tutorial_demo.dispatch(self,p)
         if a in ("profile_inspect","profile_run","report_add","report_revise","report_status"):
             import studio
             return studio.dispatch(self,p)

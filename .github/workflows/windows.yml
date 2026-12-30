@@ -7,9 +7,35 @@ permissions:
   contents: read
 
 jobs:
-  reports:
+  fixture:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Reproduce Standard and compare the native batch to the frozen study
+        run: |
+          python -m pip install --only-binary=:all: -r requirements.txt
+          python tools/build_standard.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Standard-study
+          path: |
+            dist/Mosaic-Standard.zip
+            dist/Mosaic-Standard.zip.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  reports:
+    needs: fixture
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       MPLBACKEND: Agg
       MOSAIC_STUDIO_ONLY: "1"
@@ -25,6 +51,14 @@ jobs:
           cache: pip
       - run: |
           python -m pip install --only-binary=:all: -r requirements.txt playwright
+      - uses: actions/download-artifact@v4
+        with:
+          name: Standard-study
+          path: fixture
+      - name: Check Mini and Standard in all three modes in Chrome
+        env:
+          MOSAIC_TUTORIAL_ZIP: fixture/Mosaic-Standard.zip
+        run: python tools/ui_test.py
       - name: Check report editor, exports and guide in Chrome
         run: python tools/ui_test.py
       - uses: actions/upload-artifact@v4
@@ -36,10 +70,11 @@ jobs:
           retention-days: 7
 
   windows:
+    needs: fixture
     runs-on: windows-latest
     timeout-minutes: 40
     env:
-      PACKAGE: Mosaic-Report-2.0.0-Win64
+      PACKAGE: Mosaic-Report-2.1.0-Win64
       PYTHONUTF8: "1"
       MPLBACKEND: Agg
       MOSAIC_SCREENSHOTS: test-screens
@@ -65,6 +100,10 @@ jobs:
       - name: Build isolated Windows folder and ZIP
         shell: pwsh
         run: ./tools/build.ps1
+      - uses: actions/download-artifact@v4
+        with:
+          name: Standard-study
+          path: fixture
       - name: Test extracted application and browser workflow
         shell: pwsh
         run: |
@@ -75,12 +114,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tools/ui_test.py --exe $exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:MOSAIC_TUTORIAL_ZIP = "$PWD/fixture/Mosaic-Standard.zip"
+          python tools/ui_test.py --exe $exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
-          name: Mosaic-Report-2.0.0-Win64
+          name: Mosaic-Report-2.1.0-Win64
           path: |
-            dist/Mosaic-Report-2.0.0-Win64.zip
-            dist/Mosaic-Report-2.0.0-Win64.zip.sha256
+            dist/Mosaic-Report-2.1.0-Win64.zip
+            dist/Mosaic-Report-2.1.0-Win64.zip.sha256
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
@@ -131,7 +173,10 @@ jobs:
         run: |
           for attempt in {1..18}; do
             if curl --fail --silent --location --max-time 15 "$PAGES_URL" -o /tmp/tutorial.html &&
-              grep -q 'Mosaic Report 2.0' /tmp/tutorial.html && grep -q 'Add to report' /tmp/tutorial.html; then
+              grep -q 'Mosaic Report 2.1' /tmp/tutorial.html &&
+              grep -q 'Check ground truth' /tmp/tutorial.html &&
+              grep -q 'Mosaic-Standard.zip' /tmp/tutorial.html &&
+              grep -q 'Add to report' /tmp/tutorial.html; then
               echo "PASS public tutorial $PAGES_URL"
               exit 0
             fi
@@ -140,7 +185,7 @@ jobs:
           exit 1
 
   release:
-    if: startsWith(github.event.head_commit.message, 'Publish Mosaic Report v2.0.0')
+    if: startsWith(github.event.head_commit.message, 'Publish Mosaic Report v2.1.0')
     needs: [windows, reports]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -153,25 +198,31 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Mosaic-Report-2.0.0-Win64
+          name: Mosaic-Report-2.1.0-Win64
           path: dist
-      - name: Verify and publish the tested Windows package
+      - uses: actions/download-artifact@v4
+        with:
+          name: Standard-study
+          path: dist
+      - name: Verify and publish the tested Windows package and Standard study
         working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          zip=Mosaic-Report-2.0.0-Win64.zip
-          sha256sum -c "$zip.sha256"
+          zip=Mosaic-Report-2.1.0-Win64.zip
+          demo=Mosaic-Standard.zip
+          sha256sum -c "$zip.sha256" "$demo.sha256"
+          unzip -p "$zip" 'Mosaic-Report-2.1.0-Win64/demo/Mosaic-Mini.zip' | cmp - ../demo/Mosaic-Mini.zip
           cp ../docs/index.html Mosaic-Report-Tutorial.html
-          unzip -p "$zip" 'Mosaic-Report-2.0.0-Win64/docs/index.html' | diff --strip-trailing-cr - Mosaic-Report-Tutorial.html
-          gh release create v2.0.0 --target "$GITHUB_SHA" --title 'Mosaic Report v2.0.0' \
-            --notes-file ../docs/Release-2.0.0.md --latest \
-            "$zip" "$zip.sha256" Mosaic-Report-Tutorial.html
-          gh release view v2.0.0 --json url,targetCommitish,isDraft,isPrerelease,assets > published.json
+          unzip -p "$zip" 'Mosaic-Report-2.1.0-Win64/docs/index.html' | diff --strip-trailing-cr - Mosaic-Report-Tutorial.html
+          gh release create v2.1.0 --target "$GITHUB_SHA" --title 'Mosaic Report v2.1.0' \
+            --notes-file ../docs/Release-2.1.0.md --latest \
+            "$zip" "$zip.sha256" "$demo" "$demo.sha256" Mosaic-Report-Tutorial.html
+          gh release view v2.1.0 --json url,targetCommitish,isDraft,isPrerelease,assets > published.json
           jq '{url,targetCommitish,isDraft,isPrerelease,assets:[.assets[]|{name,size,state}]}' published.json
-          jq -e --arg sha "$GITHUB_SHA" '.targetCommitish == $sha and (.isDraft or .isPrerelease | not) and (.assets|length) == 3 and all(.assets[]; .size > 0 and .state == "uploaded")' published.json
+          jq -e --arg sha "$GITHUB_SHA" '.targetCommitish == $sha and (.isDraft or .isPrerelease | not) and (.assets|length) == 5 and all(.assets[]; .size > 0 and .state == "uploaded")' published.json
           mkdir verified
-          gh release download v2.0.0 --dir verified
-          for f in "$zip" "$zip.sha256" Mosaic-Report-Tutorial.html; do cmp "$f" "verified/$f"; done
-          echo "PASS verified published release and all three downloads"
+          gh release download v2.1.0 --dir verified
+          for f in "$zip" "$zip.sha256" "$demo" "$demo.sha256" Mosaic-Report-Tutorial.html; do cmp "$f" "verified/$f"; done
+          echo "PASS verified published release and all five downloads"

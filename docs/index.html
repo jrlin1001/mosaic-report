@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Build a slide, ROI or cohort report from single-cell measurements. Follow the MCMICRO Exemplar-001 tutorial and check your numbers.">
-<title>Mosaic Report 2.0 · From cells to a report</title>
+<meta name="description" content="Build a slide, ROI or cohort report from single-cell measurements. Check results against ground truth with Mini and Standard, then explore MCMICRO Exemplar-001.">
+<title>Mosaic Report 2.1 · From cells to a report</title>
 <style>
 :root{--ink:#112f46;--text:#304f63;--quiet:#516b79;--line:#d3e0e6;--mint:#e7f6f1;--teal:#006b60;--blue:#2659a0;--pale:#f2f6f8}
 *{box-sizing:border-box}html{scroll-padding-top:16px}body{margin:0;color:var(--text);background:#fff;font:16px/1.58 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -24,6 +24,12 @@ header .wrap,footer .wrap{justify-content:space-between;padding:17px 0}header a{
 .hero figcaption{padding:0 15px;font-size:.82rem}
 nav{display:flex;flex-wrap:wrap;gap:6px 24px;padding:16px 0;font-weight:650;border-block:1px solid var(--line);font-size:.93rem}
 nav a{text-decoration:none}nav a:hover{text-decoration:underline}
+.exmap{margin:0 0 28px;align-items:center}.exmap figure{padding:12px 16px 18px;border-radius:12px;background:var(--pale)}
+#standard .outputs th{min-width:0}#standard .outputs :is(td,th):not(:first-child){text-align:right}
+#standard .outputs tr:last-child>*{border-bottom:none}
+#standard .callout,#mini .callout{margin-top:24px}
+#standard .module{margin-bottom:0}#standard ol{margin-top:16px}
+#standard .row{margin:0 0 18px}
 section{padding:42px 0;border-bottom:1px solid var(--line)}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:30px 56px;align-items:start}
 .intro{margin-bottom:24px}
@@ -49,25 +55,122 @@ summary{font-weight:650;color:var(--ink);cursor:pointer}summary::marker{color:va
 .outputs{margin-top:16px;font-size:.92rem}.outputs th{min-width:8em}
 footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 @media(max-width:850px){.hero,.duo,.mode,.module{grid-template-columns:1fr}.hero{padding:38px 0;gap:28px}.hero figure,.mode figure{max-width:560px;margin:auto;width:100%}.mode{gap:12px}.duo{gap:20px}h1{max-width:none}.choice{grid-template-columns:1fr;gap:9px}.choice a{padding:12px}.module{margin-bottom:12px}nav{gap:7px 18px}}
-@media(max-width:520px){body{font-size:.96rem}.wrap{width:92%}.mode figure,.hero figure{padding:11px}.hero figcaption{padding:0 6px}.heat{font-size:.74rem}.heat :is(th,td){padding:5px 2px}.stat b{font-size:1.5rem}.stat{gap:4px 8px}.outputs{font-size:.82rem}.outputs th{min-width:6em}section{padding:28px 0}header .row{font-size:.88rem}details>p,details>ol{margin-left:8px;margin-right:4px}}
+@media(max-width:520px){#standard .panel{padding:14px}#standard .outputs :is(td,th){padding:9px 2px}.exmap figure{padding:8px}body{font-size:.96rem}.wrap{width:92%}.mode figure,.hero figure{padding:11px}.hero figcaption{padding:0 6px}.heat{font-size:.74rem}.heat :is(th,td){padding:5px 2px}.stat b{font-size:1.5rem}.stat{gap:4px 8px}.outputs{font-size:.82rem}.outputs th{min-width:6em}section{padding:28px 0}header .row{font-size:.88rem}details>p,details>ol{margin-left:8px;margin-right:4px}}
 @media print{nav,.button{display:none}.wrap{width:100%}body{font-size:10pt}details>*{display:block!important}h2,h3,summary{break-after:avoid}figure,.mode,.callout,details{break-inside:avoid}*{print-color-adjust:exact}section,.hero{padding:14px 0}header .wrap{padding:8px}}
 </style>
 </head>
 <body id="top">
 <header><div class="wrap">
-<a class="brand" href="#top"><svg viewBox="0 0 25 25" aria-hidden="true"><rect width="11" height="11" rx="2" fill="#edf6ff"/><rect x="14" width="11" height="11" rx="2" fill="#5ed4b7"/><rect y="14" width="11" height="11" rx="2" fill="#7eafe3"/><rect x="14" y="14" width="11" height="11" rx="2" fill="#f1a453"/></svg>Mosaic Report <small>2.0</small></a>
-<div class="row"><a href="https://github.com/jrlin1001/mosaic-report">GitHub</a><a href="https://github.com/jrlin1001/mosaic-report/releases/tag/v2.0.0">Release notes</a></div>
+<a class="brand" href="#top"><svg viewBox="0 0 25 25" aria-hidden="true"><rect width="11" height="11" rx="2" fill="#edf6ff"/><rect x="14" width="11" height="11" rx="2" fill="#5ed4b7"/><rect y="14" width="11" height="11" rx="2" fill="#7eafe3"/><rect x="14" y="14" width="11" height="11" rx="2" fill="#f1a453"/></svg>Mosaic Report <small>2.1</small></a>
+<div class="row"><a href="https://github.com/jrlin1001/mosaic-report">GitHub</a><a href="https://github.com/jrlin1001/mosaic-report/releases/tag/v2.1.0">Release notes</a></div>
 </div></header>
 <main class="wrap">
 <div class="hero">
 <div>
-<span class="tag">Hands-on tutorial &nbsp; / &nbsp; MCMICRO Exemplar-001</span>
+<span class="tag">Guided tutorial &nbsp; / &nbsp; Synthetic cohorts</span>
 <h1>From single cells to a report</h1>
-<p class="lede">Start with a slide, compare tissue regions, then see how repeated slides contribute to one patient result. Follow along with the cell table included in the app.</p>
-<div class="row"><a class="button" href="https://github.com/jrlin1001/mosaic-report/releases/download/v2.0.0/Mosaic-Report-2.0.0-Win64.zip">Download for Windows x64</a><a href="#modes">Try the examples ↓</a></div>
-<p class="note">Standalone ZIP · Local analysis · Research use</p>
+<p class="lede">Can two groups have the same CD8a positivity but different spatial patterns? Start with Mini, then compare tumor centers and margins in Standard.</p>
+<div class="row"><a class="button" href="https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Report-2.1.0-Win64.zip">Download for Windows x64</a><a href="#mini">Start with Mini ↓</a></div>
+<p class="note">Mini included · Local analysis · Research use</p>
 </div>
 <figure>
+<svg viewBox="0 0 440 269" role="img" aria-labelledby="cd8-title cd8-desc">
+<title id="cd8-title">Baseline CD8a positivity in the Standard cohort</title>
+<desc id="cd8-desc">Groups A and B both average 6.80% positive cells across the whole section. Group A averages 12.00% in the center and 4.01% at the margin. Group B averages 4.02% in the center and 11.98% at the margin.</desc>
+<g fill="#112f46" font-size="16" font-weight="700">
+<text x="12" y="24">CD8a-positive cells</text>
+<text x="260" y="24" font-size="13">Group A</text><text x="355" y="24" font-size="13">Group B</text></g>
+<rect x="243" y="13" width="11" height="11" fill="#006b60" rx="2"/>
+<rect x="338" y="13" width="11" height="11" fill="#2659a0" rx="2"/>
+<path d="M121 44V233 M201 44V233 M281 44V233 M361 44V233" stroke="#d1dfe6" fill="none"/>
+<g fill="#112f46" font-size="14" font-weight="620">
+<text x="12" y="79">Whole slide</text><text x="12" y="144">Tumor center</text><text x="12" y="209">Margin</text></g>
+<g fill="#006b60" font-weight="700" font-size="14">
+<rect x="121" y="56" width="136.06" height="16" rx="2"/><text x="265" y="69">6.80%</text>
+<rect x="121" y="121" width="239.91" height="16" rx="2"/><text x="369" y="134">12.00%</text>
+<rect x="121" y="186" width="80.15" height="16" rx="2"/><text x="209" y="199">4.01%</text></g>
+<g fill="#2659a0" font-weight="700" font-size="14">
+<rect x="121" y="77" width="136.06" height="16" rx="2"/><text x="265" y="90">6.80%</text>
+<rect x="121" y="142" width="80.46" height="16" rx="2"/><text x="209" y="155">4.02%</text>
+<rect x="121" y="207" width="239.61" height="16" rx="2"/><text x="369" y="220">11.98%</text></g>
+<g fill="#516b79" font-size="13" text-anchor="middle"><text x="121" y="253">0%</text><text x="201" y="253">4%</text><text x="281" y="253">8%</text><text x="361" y="253">12%</text></g>
+</svg>
+<figcaption><strong>Standard at baseline.</strong> Each bar averages 12 simulated patients. The whole-slide averages hide opposite regional differences.</figcaption>
+</figure>
+</div>
+<nav aria-label="Tutorial sections">
+<a href="#start">Start</a><a href="#mini">Mini</a><a href="#standard">Standard</a><a href="#modes">Exemplar-001</a><a href="#import">Your data</a><a href="#analysis">Add an analysis</a><a href="#export">Edit &amp; export</a><a href="#help">Troubleshooting</a>
+</nav>
+
+<section id="start" class="duo">
+<div><span class="tag">01 &nbsp; Launch</span><h2>Launch the app</h2>
+<ol>
+<li>Download and extract the entire Windows ZIP into a writable folder. Leave the <code>runtime</code> folder beside <code>MosaicReport.exe</code>.</li>
+<li>Run <strong>MosaicReport.exe</strong>. Keep the launcher open while you work. The interface opens in a browser on your computer.</li>
+<li>Open <strong>Report</strong>. Select <strong>Single slide</strong> and choose <strong>Try Mini</strong>. The guided exercise runs separately from your loaded cells.</li>
+</ol></div>
+<div class="panel"><h3>Which study should I use?</h3>
+<p><a href="#mini"><strong>Mini</strong></a> runs offline with 7,500 cells from four simulated patients. Learn the controls and check your first report.</p>
+<p><a href="#standard"><strong>Standard</strong></a> is an optional download with 384,000 cells from 24 simulated patients. Explore group differences and paired visits.</p>
+<p><a href="#modes"><strong>Exemplar-001</strong></a> uses MCMICRO data. Choose your own gates, regions and report layout.</p></div>
+</section>
+
+<section id="mini">
+<span class="tag">02 &nbsp; Mini &nbsp; / &nbsp; Included</span><h2>Check your first three reports</h2>
+<p class="intro">Mini has eight sections from seven specimens. Of 7,500 cells, 7,125 pass quality control (QC). The first two exercises use the same baseline section. The third combines sections by patient.</p>
+<div class="duo">
+<ol>
+<li>Select <strong>Single slide</strong> and click <strong>Generate report</strong>. In the marker profile, find the CD8a gate (<code>CD8ap</code>). Of the 950 cells that pass QC, 65 are positive (6.84%).</li>
+<li>Choose <strong>Check ground truth</strong>. Compare the expected and observed values, then save the <strong>Validation CSV</strong>. Repeat this check for each report.</li>
+<li>Choose <strong>Compare ROIs</strong> and generate again. The tumor center contains 47 positive cells out of 380 and the margin has 14 out of 380. The difference is +8.68 percentage points.</li>
+<li>Select <strong>Cohort</strong> and choose <strong>Baseline · center</strong>. Generate the report and check group A minus B. The difference is +7.96 percentage points with two patients per group.</li>
+</ol>
+<div class="panel"><h3>Why does the count change?</h3>
+<p>The first section contains 1,000 cells. QC excludes 50. The four regions of interest (ROIs) cover the center, margin, lymphoid clusters and vessels.</p>
+<div class="stat"><b>801</b><span>distinct cells inside the four ROIs after QC</span></div>
+<p>Some cells belong to several regions. The union counts each cell once. The other 149 eligible cells lie outside all four regions.</p>
+<p>In the cohort comparison, the app averages the section percentages for each patient before averaging patients. A repeat section gives its patient no extra weight.</p>
+</div></div>
+<div class="callout"><p><strong>Keep a copy.</strong> Use <strong>Save PDF</strong>, <strong>Download CSVs</strong> or <strong>Coded tables</strong> for the analysis files. To change the settings yourself, save the <strong>Input ZIP</strong>, choose <strong>Exit tutorial</strong> and open the ZIP through <strong>Import Mosaic Data</strong>. Save your current work before replacing loaded cells.</p></div>
+</section>
+
+<section id="standard">
+<span class="tag">03 &nbsp; Standard &nbsp; / &nbsp; Optional download</span><h2>Find the pattern hidden in a whole slide</h2>
+<div class="row"><a class="button" href="https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Standard.zip">Download Standard</a><span class="note">24 simulated patients · 44 specimens · 52 sections</span></div>
+<div class="duo">
+<div><p>Keep the ZIP intact. Exit Mini, then select <strong>Report → Open Standard ZIP</strong> and choose the downloaded file. Of 384,000 cells, 364,800 pass QC.</p>
+<ol>
+<li>Repeat <strong>Single slide</strong> and <strong>Compare ROIs</strong>. Look for 506 CD8a-positive cells among 7,600 eligible cells and a union of 6,319 cells across the ROIs.</li>
+<li>In <strong>Cohort</strong>, generate and check <strong>Baseline · center</strong>, then <strong>Baseline · margin</strong>. In <code>results.csv</code>, find <code>gate:CD8ap</code>. Compare <code>InsideROI</code> with <code>Whole</code>.</li>
+<li>Choose <strong>Paired visits · center</strong>. The comparison now uses each patient’s follow-up minus their own baseline. Four patients lack a follow-up visit, leaving 20 complete pairs.</li>
+</ol></div>
+<div class="panel">
+<h3>Expected CD8a differences</h3><p>Each baseline comparison uses 12 patients in group A and 12 in group B.</p>
+<table class="outputs" aria-label="Baseline CD8a-positive cell percentages and differences in percentage points"><thead><tr><th scope="col">Region</th><th scope="col">A</th><th scope="col">B</th><th scope="col">A − B</th></tr></thead><tbody>
+<tr><th scope="row">Whole slide</th><td>6.80%</td><td>6.80%</td><td>0.00 pp</td></tr>
+<tr><th scope="row">Center</th><td>12.00%</td><td>4.02%</td><td>+7.97 pp</td></tr>
+<tr><th scope="row">Margin</th><td>4.01%</td><td>11.98%</td><td>−7.97 pp</td></tr>
+</tbody></table>
+<p class="note">Differences use unrounded percentages. One pp is one percentage point.</p>
+<div class="stat"><b>+1.99 pp</b><span>paired change in the center</span></div>
+<p>For the 20 paired patients, mean center positivity rises from 8.04% at baseline to 10.03% at follow-up.</p>
+</div></div>
+<div class="module">
+<details><summary>How are IFM1 and IFM2 scored?</summary>
+<p>The cohort report pools eligible cells within a specimen. IFM1 uses CD3e and CD8a in the center and margin. IFM2 uses SMA in the center and CD45, PD-L1 and CD4 in the margin. Each component earns one point when its fraction exceeds a fixed reference median.</p>
+<p>Each study uses its own baseline reference. Inspect the fractions, cutoffs and votes in <code>ifm_components.csv</code>. A slide report scores only the selected section. A cohort specimen may include a repeat section.</p></details>
+<details><summary>How well does spatial LDA recover the simulated niches?</summary>
+<p>The demos apply four frozen topics to 150 µm windows. An independent comparison of topic assignments with the simulated tissue niches used patients excluded from model training.</p>
+<p>Across eight held-out Standard patients, 85.4% of eligible cells matched their planted niche. The expected match after shuffling within each section and compartment was 38.6%. Mini reached 55.6% agreement on two held-out patients, with only 10.3% recall for cells in vascular niches.</p></details>
+</div>
+<div class="callout"><p><strong>What a pass means.</strong> The selected report values match the reference calculations for this simulation. The separate niche comparison measures how accurately spatial LDA recovers the planted pattern. Use Mini for practice and Standard for spatial demonstrations. Neither study establishes clinical performance.</p></div>
+</section>
+
+<section id="modes">
+<span class="tag">04 &nbsp; MCMICRO Exemplar-001</span><h2>Choose your own report settings</h2>
+<div class="duo exmap"><div><p>The initial cell workspace contains one Exemplar-001 field and two technical copies, each with its own section ID. Choose <strong>Exit tutorial</strong> if you are still in Mini or Standard.</p>
+<p>The <a href="https://github.com/jrlin1001/mosaic-data/tree/v1.7.0/demo">Mosaic Data example</a> includes quantified cells, marker calls, UMAP coordinates, cluster labels and four demonstration ROIs. Image files are optional for upstream review in <a href="https://github.com/jrlin1001/mosaic-data">Mosaic Data</a>.</p>
+<p>CD45 and ECAD use raw cutoffs of ≥ 1,500 for this exercise. The pixel size is 0.65 µm. Check both settings for your own assay.</p></div><figure>
 <svg viewBox="0 0 442 315" role="img" aria-labelledby="map-title map-desc">
 <title id="map-title">Four example ROIs on MCMICRO Exemplar-001</title>
 <desc id="map-desc">A spatial sample of cell centroids with the rectangular CD45-rich field, oval ECAD-rich field, mixed interface polygon and southern ring. The rectangle and mixed interface overlap.</desc>
@@ -99,26 +202,7 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 <g fill="#824894"><circle cx="149" cy="184" r="10"/><circle cx="307" cy="198" r="9"/></g><text x="149" y="188">4</text><text x="307" y="202">4</text>
 </g></svg>
 <figcaption>Exemplar-001 with four example regions. Dots show a sample of centroids. All 10,991 cells contribute to the unfiltered slide summary.</figcaption>
-</figure>
-</div>
-<nav aria-label="Tutorial sections">
-<a href="#start">Start</a><a href="#modes">Three examples</a><a href="#import">Your data</a><a href="#analysis">Add an analysis</a><a href="#export">Edit &amp; export</a><a href="#help">Troubleshooting</a>
-</nav>
-
-<section id="start" class="duo">
-<div><span class="tag">01 &nbsp; Launch</span><h2>Open the included example</h2>
-<ol>
-<li>Download and extract the entire Windows ZIP into a writable folder. Leave the <code>runtime</code> folder beside <code>MosaicReport.exe</code>.</li>
-<li>Run <strong>MosaicReport.exe</strong>. Keep the launcher open while you work. The interface opens in a browser on your computer.</li>
-<li>Open <strong>Report</strong>. The example loads one Exemplar-001 field and two copies, each with its own section ID.</li>
-</ol></div>
-<div class="panel"><h3>What the example contains</h3>
-<p>The <a href="https://github.com/jrlin1001/mosaic-data/tree/v1.7.0/demo">Mosaic Data example</a> includes quantified cells, marker calls, UMAP coordinates, cluster labels and four demonstration ROIs. Image files are optional for upstream review in <a href="https://github.com/jrlin1001/mosaic-data">Mosaic Data</a>.</p>
-<p>CD45 and ECAD use raw cutoffs of ≥ 1,500 for this exercise. The pixel size is 0.65 µm. Check both settings for your own assay.</p></div>
-</section>
-
-<section id="modes">
-<span class="tag">02 &nbsp; Choose a question</span><h2>Run three example reports</h2>
+</figure></div>
 <p>Choose a mode in <strong>Report</strong>, then select <strong>Use loaded cells</strong>. For each exercise below, keep the demo measurements unchanged and the QC filter off. Return to the mode chooser to start the next exercise.</p>
 <div class="choice">
 <a href="#slide"><b>Single slide ↘</b>What fraction of cells is positive?</a>
@@ -187,7 +271,7 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </article>
 </section>
 <section id="import">
-<span class="tag">03 &nbsp; Replace the example</span><h2>Bring your own data</h2>
+<span class="tag">05 &nbsp; Replace the example</span><h2>Bring your own data</h2>
 <p class="intro">Select the report type first. Save anything you want to keep before replacing the demo. The app reads data locally. It does not require a tissue image to generate a report.</p>
 <div class="duo">
 <div><h3>Single-cell tables</h3>
@@ -212,7 +296,7 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </section>
 
 <section id="analysis">
-<span class="tag">04 &nbsp; Build the story</span><h2>Add an analysis to the report</h2>
+<span class="tag">06 &nbsp; Build the story</span><h2>Add an analysis to the report</h2>
 <div class="duo steps">
 <ol>
 <li>Generate the basic report from loaded cells. In the preview choose <strong>+ Add analysis</strong>, then open a tool. You can also open a tool directly from the top bar.</li>
@@ -251,7 +335,7 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </section>
 
 <section id="export">
-<span class="tag">05 &nbsp; Finish the draft</span><h2>Edit, verify and export</h2>
+<span class="tag">07 &nbsp; Finish the draft</span><h2>Edit, verify and export</h2>
 <div class="duo">
 <div>
 <ol>
@@ -276,12 +360,13 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </section>
 <section id="help">
 <span class="tag">Reference</span><h2>Troubleshooting</h2>
+<details><summary>Standard will not open or a ground-truth check fails.</summary><p>Use the original Standard ZIP from the 2.1.0 release. Do not extract or repack it. Choose <strong>Open Standard ZIP</strong> in Report. Select the intended comparison, generate a fresh report and repeat the check. Save the validation CSV if any rows still differ.</p></details>
 <details><summary>I changed my data and an added result is out of date.</summary><p>Reopen the correct section, rerun the analysis, remove or exclude the older result and add the updated one. If the cohort changed, review its assignments again. Reusing a recipe may require reattaching models and adding saved analyses again.</p></details>
 <details><summary>The app cannot run a spatial method.</summary><p>Check <strong>Data → Edit</strong> for X and Y coordinates and a positive calibration. For pixels, enter micrometers per pixel. For coordinates already in micrometers, select that unit. Check training roles, vocabulary and any missing marker values.</p></details>
 <details><summary>How do I save and close the session?</summary><p>Save the PDF, tables, recipe and any full working data you need. Keep original files separately. The draft and its run history are temporary. To close, use <strong>? → Stop local session</strong>. A batch export retains measurements and outputs, but does not reopen an entire editing session.</p></details>
 <details><summary>What can I share?</summary><p>The report uses codes for sensitive labels. Captions are exported as typed. Review all labels, small groups, figures, and cell locations before sharing. Keep detailed tables, raw exports, models and any mapping key private. Coded data can still be linkable.</p></details>
 </section>
 </main>
-<footer><div class="wrap"><span>Mosaic Report 2.0 · Research use only</span><div class="row"><a href="https://github.com/jrlin1001/mosaic-report/issues">Report an issue</a><a href="#top">Back to top ↑</a></div></div></footer>
+<footer><div class="wrap"><span>Mosaic Report 2.1 · Research use only</span><div class="row"><a href="https://github.com/jrlin1001/mosaic-report/issues">Report an issue</a><a href="#top">Back to top ↑</a></div></div></footer>
 </body>
 </html>

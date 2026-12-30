@@ -68,10 +68,17 @@
    '<input hidden type="file" id="coFiles" multiple accept=".csv,.mat,.zip"><div id="coFileList"></div>'+
    group('coFormat','Which files can I use?',
    '<p class="small">Choose the original coded study ZIP, or use Whole.csv, InsideROI.csv and OutsideROI.csv or assign a scope to each CSV. Include slideName, patient_id, GroupCount, Response and mean_&lt;gate&gt;p or mean_topicN. A scope column overrides the file role. Use source, batch and timepoint to split the analysis. A matching Cohort.mat can add directional scores. Convert v7.3 workspaces to portable summaries first.</p>',false)+'</div>'+
-   '<div class="panel co-demo stack"><h2>Walk through a simulated study</h2><p>Follow 2,372 cells across nine slides from eight patients. The first patient has two slides.</p>'+
+   '<div class="panel co-demo stack"><h2>Other cohort examples</h2><p class="small">Use the editable raw example or start with prepared immune scores and spatial topics.</p>'+
    '<div class="row">'+btn('coWalk','Try raw example')+btn('coExampleCSV','Example CSV','flat')+btn('coDemo','Try prepared IFM and LDA','flat')+'</div></div>'+
    '</div><p class="co-private">Local session · Reports use coded labels. Review small groups and feature names before sharing. Export runs before closing.</p>';
   studio.list();
+  bind('demoMini',()=>startDemo());
+  bind('demoStandard',()=>$('demoFile').click());
+  change('demoFile',async()=>{
+   const file=$('demoFile').files[0];
+   $('demoFile').value='';
+   if(file)await startDemo(file).catch(fail)
+  });
   document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{studio.selectMode(b.dataset.mode);rail()});
   const visit=(prep=true)=>studio.mode()==='cohort'?inspect('cells',[],prep):studio.open(M.meta.id,()=>goStep(4));
   const importing=raw=>mosaicImport(()=>visit(raw),raw,studio.mode()!=='cohort');
@@ -172,7 +179,7 @@
   $('coJSON').onchange=async()=>{
    try{
     let cfg=JSON.parse(await $('coJSON').files[0].text());
-    if(!['1.0.0','1.1.0','1.2.0','2.0.0'].includes(cfg.version)||cfg.kind!==s.kind||!Array.isArray(cfg.scopes)||!Array.isArray(cfg.families))throw Error('Select a compatible v1 or v2 recipe from this input type.');
+    if(!['1.0.0','1.1.0','1.2.0','2.0.0','2.1.0'].includes(cfg.version)||cfg.kind!==s.kind||!Array.isArray(cfg.scopes)||!Array.isArray(cfg.families))throw Error('Select a compatible v1 or v2 recipe from this input type.');
     const orig=state.cfg;
     try{state.cfg={...orig,preparation:null,...cfg};state.model=null;goStep(2)}catch(e){state.cfg=orig;goStep(2);throw Error('This recipe could not be loaded.')}
     toast('Check group and ROI codes, roles and models. Re-add any saved analyses.')
@@ -254,18 +261,133 @@
   bind('coEdit',()=>r.request?studio.open(r.section,()=>goStep(4),structuredClone(r.recipe)):goStep(2));
   bind('coNew',()=>{studio.reset();state.study=null;state.token=null;goStep(0)})
  }
- window.prepareWorkspace=async()=>{go('Report');await inspect('cells',[],true)};
+ // Tutorial runs live in an isolated workspace. Keep their files, labels and
+ // history separate from the user's data and draft.
+ let demo=null;
+ const lessons=[['slide','Single slide'],['roi','Compare ROIs'],['cohort','Cohort']];
+ const contrasts=[['center','Baseline · center'],['margin','Baseline · margin'],['paired','Paired visits · center']];
+ const lessonKey=()=>demo.mode==='cohort'?demo.contrast:demo.mode;
+ async function startDemo(file){
+  const size=file?'Standard':'Mini';
+  if(file&&(!/\.zip$/i.test(file.name)||!file.size||file.size>64*1024**2))
+   throw Error('Choose the original Standard ZIP from Download Standard. For your own data, use Import Mosaic Data.');
+  await busy(file?'Opening Standard locally. Checking 52 sections can take a few minutes…':'Opening the built-in Mini tutorial…',async()=>{
+   let token;
+   try{
+    if(file){
+     token=(await api({action:'mosaic_begin'})).token;
+     const chunk=4*1024**2;
+     for(let offset=0;offset<file.size;offset+=chunk){
+      const {data}=await rawFile(file.slice(offset,offset+chunk));
+      await api({action:'mosaic_chunk',name:file.name,data,offset,token})
+     }
+    }
+    const study=await api({action:'demo_open',size,token});
+    demo={study,mode:studio.mode(),contrast:'center',results:new Map()};
+    goStep(5)
+   }catch(e){
+    if(token)await api({action:'mosaic_cancel',token}).catch(()=>{});
+    throw e
+   }
+  })
+ }
+ async function leaveDemo(){
+  if(!demo)return;
+  const token=demo.study.token;
+  demo=null;
+  goStep(0);
+  await api({action:'demo_close',token})
+ }
+ function demoRail(){
+  $('rail').innerHTML='<div class="cap">'+esc(demo.study.size)+' tutorial</div><div class="co-steps demo-lessons">'+
+   lessons.map(([mode,label],i)=>{
+    const selected=demo.mode===mode,done=(mode==='cohort'?contrasts.map(c=>c[0]):[mode]).some(k=>demo.results.get(k)?.validation?.passed);
+    return '<button id="demo-'+mode+'" class="railItem '+(selected?'active':'')+'" aria-pressed="'+selected+'"><b>'+(i+1)+'</b>'+label+
+     (done?'<strong aria-label="Passed">✓</strong>':'')+'</button>'
+   }).join('')+'</div><hr><p class="small">Choose any step, generate its report and compare the results with the simulated data.</p>'+
+   '<hr><p class="tiny">Your cell workspace and previous reports are separate from this tutorial.</p>';
+  for(const [mode] of lessons)bind('demo-'+mode,()=>{demo.mode=mode;goStep(5)})
+ }
+ function demoView(host){
+  const {study,mode,contrast,results}=demo;
+  const key=lessonKey(),current=results.get(key),run=current?.run;
+  const prompt={
+   slide:['How many cells are CD8a positive?','Start with the first baseline section. Check how many cells pass QC, then find CD8ap in the marker table. Compare the cell map with the spatial LDA topics.'],
+   roi:['How does CD8a positivity vary across regions?','Compare the center (ROI 1) with the margin (ROI 2). Lymphoid and vessel regions can overlap them. The union counts each cell once.'],
+   center:['What does the whole section hide?','Compare groups A and B at baseline. Find the CD8a difference for the whole section and inside the center. Then switch to the margin.'],
+   margin:['Does the difference reverse at the margin?','Compare group A minus B inside the margin with the same contrast in the center. Each patient has equal weight, including those with repeated sections.'],
+   paired:['How did the center change at follow-up?','Compare follow-up minus baseline CD8a positivity. Only patients with both visits contribute to this change. Check the number of complete pairs.']
+  }[key];
+  const save=(id,item,name)=>bind(id,()=>download(typeof item==='string'?{download:item,name}:item));
+  host.innerHTML='<div class="bar"><div><div class="cap">Guided tutorial · Simulated data</div>'+
+   '<h1>'+esc(study.size)+' · '+lessons.find(l=>l[0]===mode)[1]+'</h1></div><div class="row">'+btn('demoInput','Input ZIP','flat')+btn('demoExit','Exit tutorial')+'</div></div>'+
+   '<div class="demo-counts small">'+fmt(study.patients)+' patients · '+fmt(study.sections)+' sections · '+fmt(study.eligible)+' of '+fmt(study.cells)+' cells passed QC</div>'+
+   '<section class="panel stack demo-task"><div class="bar"><div><h2>'+prompt[0]+'</h2><p>'+prompt[1]+'</p></div>'+
+   (mode==='cohort'?sel('demoContrast','Comparison',contrasts,contrast):'')+'</div>'+
+   (mode==='cohort'&&study.size==='Mini'?'<p class="small">Mini has only four patients. Use these comparisons to check the calculations. Ignore p-values and intervals.</p>':'')+
+   '<div class="row">'+(run?btn('demoCheck','Check ground truth','primary')+btn('demoPDF','Save PDF')+btn('demoZip','Coded tables'):
+    btn('demoRun','Generate report','primary'))+
+   '<span class="small">QC on · Frozen IFM1, IFM2 and spatial LDA</span></div></section>'+
+   '<div id="demoValidation" role="status" aria-live="polite"></div>'+
+   '<details class="demo-tip"><summary>How can I edit this example?</summary><p class="small">Save the Input ZIP, exit the tutorial, then choose Import Mosaic Data. Start a fresh session to keep these simulated sections separate from your own study.</p></details>';
+  save('demoInput',study.download,'Mosaic-'+study.size+'.zip');
+  bind('demoExit',leaveDemo);
+  if(mode==='cohort')change('demoContrast',()=>{demo.contrast=val('demoContrast');goStep(5)});
+  if(!run){
+   bind('demoRun',()=>busy('Generating the report with immune scores and spatial LDA…',async()=>{
+    const entry=await api({action:'demo_run',token:study.token,mode,contrast});
+    results.set(key,{run:entry,page:0});
+    goStep(5)
+   }));
+   return
+  }
+  save('demoPDF',run.report);save('demoZip',run.data);
+  const showChecks=()=>{
+   const {passed,checks,note,download:csv}=current.validation;
+   $('demoValidation').innerHTML='<section class="panel stack" id="demoResult" data-passed="'+passed+'"><div class="bar"><h2>'+
+    (passed?'All checks passed':'Check the differences')+' · '+checks.filter(c=>c.passed).length+' of '+checks.length+'</h2>'+btn('demoCSV','Validation CSV')+'</div>'+
+    '<div class="tablebox"><table aria-label="Ground truth checks"><thead><tr><th>Measurement</th><th>Expected</th><th>Observed</th><th>Result</th></tr></thead><tbody>'+
+    checks.map(c=>'<tr><td>'+esc(c.label)+'</td><td>'+esc(c.expected)+'</td><td>'+esc(c.observed)+'</td><td class="'+(c.passed?'':'warn')+'">'+(c.passed?'Pass':'Fail')+'</td></tr>').join('')+
+    '</tbody></table></div><p class="small">'+esc(note)+'</p></section>';
+   save('demoCSV',csv,'Mosaic-'+study.size+'-'+key+'-validation.csv')
+  };
+  if(current.validation)showChecks();
+  bind('demoCheck',()=>busy('Comparing report tables with ground truth…',async()=>{
+   current.validation=await api({action:'demo_validate',token:study.token,run:run.id});
+   showChecks();demoRail();$('demoResult').scrollIntoView({block:'nearest'})
+  }));
+  host.insertAdjacentHTML('beforeend','<div class="co-view"><div class="co-plate"><div class="co-pager">'+btn('demoPrev','‹ Previous','flat')+
+   '<select aria-label="Page" id="demoPage">'+opt(run.pages.map((_,i)=>[i,'Page '+(i+1)+' of '+run.pages.length]),current.page)+'</select>'+
+   btn('demoNext','Next ›','flat')+'</div><img id="demoPreview" alt="Tutorial report page"></div>'+
+   '<div class="stack"><div class="panel stack"><h2>Reading the report</h2><p class="small">'+
+   (mode==='cohort'?'IFM scores pool eligible cells by specimen. For gate percentages, repeated sections carry equal weight within each patient and visit.':
+    'The maps, IFM scores and spatial LDA summary describe the selected section only. The cohort report includes repeat sections.')+
+   '</p><p class="small">Choose Check ground truth to compare the exported measurements with the reference for this exercise.</p></div></div></div>');
+  const turn=i=>{
+   current.page=i;
+   $('demoPage').value=String(i);
+   $('demoPreview').src='file/'+run.pages[i];
+   $('demoPrev').disabled=i===0;
+   $('demoNext').disabled=i===run.pages.length-1
+  };
+  turn(current.page);
+  bind('demoPrev',()=>turn(current.page-1));bind('demoNext',()=>turn(current.page+1));
+  change('demoPage',()=>turn(num('demoPage')));
+  window.renderCsvDownloads(host,run)
+ }
+ window.prepareWorkspace=async()=>{go('Report');await leaveDemo();await inspect('cells',[],true)};
  let savePreparation=null;
  function prepare(host){
   savePreparation=cellPreparation(host,state.study,state.cfg,bind,()=>goStep(2));
   bind('coContinue',savePreparation);bind('prepNext',savePreparation)
  }
  function rail(){
+  if(state.step===5)return demoRail();
   const h=state.history;
   $('rail').innerHTML='<div class="cap">Report workflow</div><div class="co-steps">'+
    (studio.mode()==='cohort'?stepNames.map((t,i)=>[i,t]):[[0,'Start'],[4,'Measurements'],[3,'Report & tables']]).map(([i,t],n)=>'<button class="railItem '+(state.step===i?'active':'')+'" data-step="'+i+'" '+(i===4&&(!studio.current()||studio.current().q.mode!==studio.mode())||i===1&&!state.study?.review||i===2&&!state.study||i===3&&!run()?'disabled':'')+'><b>'+(n+1)+'</b>'+esc(i===0?'Start':t)+'</button>').join('')+'</div><hr>'+
    '<div class="cap">Session runs</div>'+(h.length?h.map(r=>'<button class="railItem '+(r===run()&&state.step===3?'active':'')+'" data-run="'+r.id+'"><span>'+esc(types[r.recipe.kind])+'<br><small>'+r.id+' · '+r.pages.length+' pages</small></span></button>').join(''):'<p class="small">Completed reports appear here until you close the session.</p>')+
-   '<hr><p class="tiny">Mosaic Report 2.0.0<br>Local analysis · Research use</p>';
+   '<hr><p class="tiny">Mosaic Report 2.1.0<br>Local analysis · Research use</p>';
   $('rail').querySelectorAll('[data-step]').forEach(el=>el.onclick=async()=>{
    const i=Number(el.dataset.step);
    if(i===state.step)return;
@@ -281,6 +403,6 @@
  window.renderCohort=host=>{
   rail();
   host.innerHTML='<section class="co-shell"><div hidden id="coError" class="warning" role="alert"></div><div id="coBody" class="stack"></div></section>';
-  [cohort,prepare,comparisons,preview,profile][state.step]($('coBody'))
+  [cohort,prepare,comparisons,preview,profile,demoView][state.step]($('coBody'))
  }
 })();

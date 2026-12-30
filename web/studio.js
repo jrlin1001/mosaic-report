@@ -22,9 +22,14 @@ window.studio=(()=>{
   return true
  };
  function home(){
-  return '<div class="bar studio-top"><div><div class="cap">Mosaic Report · 2.0</div><h1>What would you like to report?</h1></div><a class="guide" href="tutorial" target="_blank" rel="noopener">Tutorial ↗</a></div>'+
+  return '<div class="bar studio-top"><div><div class="cap">Mosaic Report · 2.1</div><h1>What would you like to report?</h1></div><a class="guide" href="tutorial" target="_blank" rel="noopener">Tutorial ↗</a></div>'+
    '<div class="mode-cards" role="group" aria-label="Report type">'+modes.map(([k,t,d,icon])=>
     '<button type="button" id="mode-'+k+'" data-mode="'+k+'" aria-pressed="'+(k===mode)+'"><svg viewBox="0 0 36 34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">'+icon+'</svg><strong>'+t+'</strong><span>'+d+'</span></button>').join('')+'</div>'+
+   '<div class="panel demo-start bar"><div><h2>Guided tutorial</h2><p class="small">Generate a report from simulated cells and check it against ground truth. Your own data stay separate.</p></div>'+
+   '<div class="row"><div>'+btn('demoMini','Try Mini','primary')+'<small>Built in · 4 patients</small></div>'+
+   '<div><div class="row"><a class="guide" id="demoDownload" target="_blank" rel="noopener noreferrer" href="https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Standard.zip">Download Standard</a>'+
+   btn('demoStandard','Open Standard ZIP')+'</div><small>24 patients · 384,000 cells · 18 MB</small></div></div>'+
+   '<input hidden type="file" id="demoFile" accept=".zip" aria-label="Standard demo ZIP"></div>'+
    '<div class="panel stack"><div class="bar"><div><h2>Start from cells</h2><p class="small">Import a CSV, TSV, folder or ZIP. Mosaic Data exports can include gates, QC and ROI files.</p></div>'+
    '<div class="row">'+btn('coData','Import cells','primary')+btn('coBatch','Import Mosaic Data')+'</div></div>'+
    (M.meta?'<div class="loaded bar"><div><b>'+esc(M.meta.slideName)+'</b> · '+fmt(M.meta.n)+' cells<p class="small">'+fmt(M.sections.length)+' sections loaded'+(M.sections.every(s=>s.demo)?' · Exemplar-001 and technical copies':'')+'</p></div>'+btn('coUse','Use loaded cells')+'</div>':'')+'</div>'+
@@ -120,7 +125,7 @@ window.studio=(()=>{
   bind('profileLoad',()=>$('profileFile').click());
   change('profileFile',async()=>{
    const v=JSON.parse(await $('profileFile').files[0].text());
-   if(v.version!=='2.0.0'||v.kind!==q.mode||v.mode!==q.mode||!Array.isArray(v.regions)||!Array.isArray(v.markers)||!Array.isArray(v.preparation?.gates)||
+   if(!['2.0.0','2.1.0'].includes(v.version)||v.kind!==q.mode||v.mode!==q.mode||!Array.isArray(v.regions)||!Array.isArray(v.markers)||!Array.isArray(v.preparation?.gates)||
     v.regions.some(i=>!Number.isInteger(i)||!info.choices[i])||new Set(v.regions).size!==v.regions.length||
     v.markers.some(n=>!r.markers.some(m=>m.name===n)&&!v.preparation.gates.some(g=>g.marker+'p'===n)))throw Error('Choose a compatible recipe for this mode and panel.');
    draft.q=v;next();toast('Check the numbered regions, gate thresholds and captions. Add any saved analyses again.')

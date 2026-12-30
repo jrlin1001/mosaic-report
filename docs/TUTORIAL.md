@@ -1,10 +1,43 @@
-# Mosaic Report 2.0 · From single cells to a report
+# Mosaic Report 2.1 · From single cells to a report
 
-[Windows x64 ZIP](https://github.com/jrlin1001/mosaic-report/releases/download/v2.0.0/Mosaic-Report-2.0.0-Win64.zip) · [Release and checksum](https://github.com/jrlin1001/mosaic-report/releases/tag/v2.0.0) · [Offline illustrated tutorial](https://github.com/jrlin1001/mosaic-report/releases/download/v2.0.0/Mosaic-Report-Tutorial.html)
+[Windows x64 ZIP](https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Report-2.1.0-Win64.zip) · [Release and checksum](https://github.com/jrlin1001/mosaic-report/releases/tag/v2.1.0) · [Offline illustrated tutorial](https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Report-Tutorial.html)
 
 Extract the entire ZIP to a writable folder and launch **MosaicReport.exe**. Keep the console open. The app opens in your browser and processes data locally. Select **Tutorial** in Report for the illustrated guide.
 
-## Try the three modes
+## Run the built-in Mini tutorial
+
+Open **Report → Single slide → Try Mini**. Mini runs offline and keeps its data separate from your loaded cells. It includes 7,500 simulated cells from four patients, seven specimens and eight sections. Of these cells, 7,125 pass quality control (QC).
+
+1. Select **Generate report**. In the first section, 65 of the 950 eligible cells are CD8a-positive (6.84%). Look for **CD8ap** in the marker profile.
+2. Click **Check ground truth**. Compare expected values with the observed report values and save the **Validation CSV**. Repeat this step after generating each report.
+3. Choose **Compare ROIs** and generate again. The tumor center has 47 CD8a-positive cells out of 380. The margin has 14 out of 380. The difference is +8.68 percentage points. The four regions overlap. Their union contains 801 distinct cells after QC.
+4. Choose **Cohort → Baseline · center**. The group A minus B difference in the center is +7.96 percentage points. Mini has only two patients per group. Use these estimates to check the calculations and ignore the p-values and intervals.
+
+Select **Save PDF**, **Download CSVs** or **Coded tables** for the analysis outputs. To edit the settings, save the **Input ZIP** and choose **Exit tutorial**. Use **Import Mosaic Data** in a fresh session. The fixed ground-truth checks apply to the guided reports only.
+
+## Explore the downloadable Standard cohort
+
+[Download Standard](https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Standard.zip) and keep the ZIP intact. Exit Mini, then select **Report → Open Standard ZIP**. The study contains 24 simulated patients, 44 specimens and 52 sections. Of 384,000 cells, 364,800 pass QC.
+
+Repeat the three exercises using **Generate report** and **Check ground truth**. The first section has 506 CD8a-positive cells among 7,600 eligible cells. The four ROIs contain 6,319 distinct eligible cells. In **Cohort**, select **Baseline · center**, then **Baseline · margin**. In **results.csv**, find **gate:CD8ap** and compare **Whole** with **InsideROI**.
+
+| Baseline region | Group A, 12 patients | Group B, 12 patients | A minus B in percentage points |
+| --- | ---: | ---: | ---: |
+| Whole slide | 6.80% | 6.80% | 0.00 |
+| Center | 12.00% | 4.02% | +7.97 |
+| Margin | 4.01% | 11.98% | −7.97 |
+
+The app averages repeated sections within each patient, then averages patients. The differences use unrounded values. Select **Paired visits · center** for follow-up minus baseline. Only 20 patients have both visits. Their mean center positivity rises from 8.04% to 10.03%, a +1.99 percentage point change.
+
+### How to interpret validation
+
+- **IFM1 and IFM2** use fixed cutoffs derived from the baseline development specimens in each study. IFM1 uses CD3e and CD8a in both the center and margin. IFM2 uses SMA in the center and CD45, PD-L1 and CD4 at the margin. In the cohort, the app pools eligible cells across a specimen’s sections. Check fractions, cutoffs and votes in **ifm_components.csv**.
+- **Spatial LDA** applies four frozen topics using 150 µm windows. The report checks verify selected outputs from that model. A separate evaluation measured agreement with planted tissue niches on patients excluded from training. Standard recovered 85.4% of niche labels across eight held-out patients, compared with 38.6% expected after shuffling within each section and compartment. Mini recovered 55.6% across two held-out patients and only 10.3% of cells in vascular niches. Use Standard for spatial demonstrations.
+- **If a check fails**, confirm the study and selected comparison, then repeat with the original release ZIP. Save the validation CSV with your report to identify any differing rows. The checks demonstrate software behavior on simulated data and have no clinical interpretation.
+
+## Try the three modes with MCMICRO Exemplar-001
+
+Choose **Exit tutorial** if you are still in the guided study. The remaining examples use the main workspace.
 
 Each exercise uses the included [MCMICRO Exemplar-001 cells](https://github.com/jrlin1001/mosaic-data/tree/v1.7.0/demo). Use the original section and two technical copies. Keep QC off for this exercise. The example CD45 and ECAD gates use a raw intensity cutoff of 1,500. Verify cutoffs and spatial calibration for your own assay.
 

@@ -1,6 +1,10 @@
 # Mosaic Report 2.4.0
 
-This version includes the regional analysis planned for 2.3 and the cohort updates planned for 2.4. Both are optional steps in **Cohort**. **Single slide** and **Compare ROIs** still work independently.
+[Windows x64 ZIP](https://github.com/jrlin1001/mosaic-report/releases/download/v2.4.0/Mosaic-Report-2.4.0-Win64.zip) · [SHA-256](https://github.com/jrlin1001/mosaic-report/releases/download/v2.4.0/Mosaic-Report-2.4.0-Win64.zip.sha256) · [Illustrated tutorial](https://jrlin1001.github.io/mosaic-report/) · [Standard study](https://github.com/jrlin1001/mosaic-report/releases/download/v2.4.0/Mosaic-Standard.zip)
+
+Extract the **entire** Windows ZIP to a writable folder. Start **MosaicReport.exe** and leave the console open. The unsigned launcher includes Python and opens the app locally in your browser. Mini is built in. For Standard, keep the dataset ZIP intact and select **Report → Open Standard ZIP**.
+
+This version combines regional comparisons and incremental cohort updates. Both are optional steps in **Cohort**. **Single slide** and **Compare ROIs** still work independently.
 
 ## Compare regions across slides
 
@@ -19,4 +23,4 @@ This version includes the regional analysis planned for 2.3 and the cohort updat
 
 Open **Report → Try Mini → Try an editable cohort**. Choose **Practice adding a batch** to start with two patients, save and reopen, then append the other two. For a larger study use **Download Standard** to generate the verified ZIP locally, open it and add eight patients to sixteen.
 
-Read the [tutorial](TUTORIAL.md) for expected results. Project archives are unencrypted and can contain source identifiers. Review exports before sharing. Synthetic results and research prototypes have no clinical interpretation.
+See the [batch exercise](https://jrlin1001.github.io/mosaic-report/#update) for expected results or download the [offline guide](https://github.com/jrlin1001/mosaic-report/releases/download/v2.4.0/Mosaic-Report-Tutorial.html). Project archives are unencrypted and can contain source identifiers. Review exports before sharing. Synthetic results and research prototypes have no clinical interpretation.

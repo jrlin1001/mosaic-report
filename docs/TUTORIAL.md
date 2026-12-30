@@ -1,8 +1,8 @@
 # Mosaic Report 2.4 · From single cells to a report
 
-[Windows builds and checks](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) · [Published releases](https://github.com/jrlin1001/mosaic-report/releases) · [Changes in 2.4](Release-2.4.0.md) · [Illustrated tutorial](https://jrlin1001.github.io/mosaic-report/)
+[Windows downloads](https://github.com/jrlin1001/mosaic-report/releases) · [Build and test status](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) · [Changes in 2.4](Release-2.4.0.md) · [Illustrated tutorial](https://jrlin1001.github.io/mosaic-report/)
 
-Use version **2.4** for the regional analysis and batch update exercises. Older published builds may predate them. From a source checkout with Python 3.12, run `python -m pip install -r requirements.txt` and then `python app.py`.
+For Windows x64, choose **v2.4.0** under **Windows downloads** and download `Mosaic-Report-2.4.0-Win64.zip`. To verify the ZIP, compare the output of `Get-FileHash .\Mosaic-Report-2.4.0-Win64.zip -Algorithm SHA256` with the matching `.sha256` file. The launcher is unsigned. Python is included. To run from source with Python 3.12, use `python -m pip install -r requirements.txt` followed by `python app.py`.
 
 Extract the entire ZIP to a writable folder and launch **MosaicReport.exe**. Keep the console open. The app opens in your browser and processes data locally. Select **Tutorial** in Report for the illustrated guide.
 
@@ -85,7 +85,7 @@ Paired plots highlight center and margin when available. The paired differences 
 | Mini | 2 + 2 = 4 | 5 + 3 = 8 | 184 |
 | Standard | 16 + 8 = 24 | 32 + 20 = 52 | 1,232 |
 
-These counts use the supplied center and margin exercise. The update reuses 16 gates, IFM1 and IFM2 reference cutoffs and the fitted spatial LDA topics. It skips identical sections and blocks conflicting ones. Inconsistent section-specific gate thresholds need review. Repeat sections may change an existing specimen’s pooled IFM or a returning patient’s estimate. The update checks original measurements and unaffected patients before replacing the active study. A failed review or calculation preserves the earlier report.
+These counts use the supplied center and margin exercise. In Standard, filter `update_results.csv` to `gate:CD8ap` and `Tumor center`. The baseline A minus B difference changes from +7.88 to +7.97 percentage points, and the number of patients per group increases from 8 to 12. The update reuses 16 gates, IFM1 and IFM2 reference cutoffs and the fitted spatial LDA topics. It skips identical sections and blocks conflicting ones. Inconsistent section-specific gate thresholds need review. Repeat sections may change an existing specimen’s pooled IFM or a returning patient’s estimate. The update checks original measurements and unaffected patients before replacing the active study. A failed review or calculation preserves the earlier report.
 
 **Read the change summary.** Compare eligible counts, effect estimates, confidence intervals and adjusted p-values in `update_results.csv`. Check `update_summary.csv` for counts and `update_patients.csv` for patient-level changes. `update_models.csv` records fitted model checks where applicable. `update_batches.csv` describes patient means within acquisition batches before visit pairing. Patients may occur in multiple batches. These summaries provide no batch correction or causal estimate.
 

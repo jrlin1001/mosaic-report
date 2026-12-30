@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Build a slide, ROI or cohort report from single-cell measurements. Save and reopen your project, then check results against ground truth with Mini and Standard.">
+<meta name="description" content="Use Mosaic Report 2.4.0 on Windows to compare regions across slides, extend a saved cohort and verify reports with the Mini and Standard studies.">
 <title>Mosaic Report 2.4 · From cells to a report</title>
 <style>
 :root{--ink:#112f46;--text:#304f63;--quiet:#516b79;--line:#d3e0e6;--mint:#e7f6f1;--teal:#006b60;--blue:#2659a0;--pale:#f2f6f8}
@@ -28,7 +28,7 @@ nav a{text-decoration:none}nav a:hover{text-decoration:underline}
 #standard .outputs th{min-width:0}#standard .outputs :is(td,th):not(:first-child){text-align:right}
 #standard .outputs tr:last-child>*{border-bottom:none}
 #update .callout,#standard .callout,#mini .callout,#projects .callout{margin-top:24px}
-#projects .duo>*,#regions .duo>*,#update .duo>*{min-width:0}#update .outputs th{min-width:0}#update .outputs{margin-bottom:16px}#update .outputs :is(td,th):not(:first-child){text-align:right}#update .panel{overflow-x:auto}
+.checksum{margin-top:18px}.checksum p{font-size:.95rem}#start>*{min-width:0}#projects .duo>*,#regions .duo>*,#update .duo>*{min-width:0}#update .outputs th{min-width:0}#update .outputs{margin-bottom:16px}#update .outputs :is(td,th):not(:first-child){text-align:right}#update .panel{overflow-x:auto}
 .project-example{overflow-wrap:anywhere}
 .project-example .dialog{border:1px solid var(--line);background:white;border-radius:8px;padding:14px 16px}
 .project-example .field{display:block;border:1px solid #a5b9c4;padding:6px 10px;border-radius:5px;color:var(--ink);margin:4px 0 12px}
@@ -71,7 +71,7 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </head>
 <body id="top">
 <header><div class="wrap">
-<a class="brand" href="#top"><svg viewBox="0 0 25 25" aria-hidden="true"><rect width="11" height="11" rx="2" fill="#edf6ff"/><rect x="14" width="11" height="11" rx="2" fill="#5ed4b7"/><rect y="14" width="11" height="11" rx="2" fill="#7eafe3"/><rect x="14" y="14" width="11" height="11" rx="2" fill="#f1a453"/></svg>Mosaic Report <small>2.4</small></a>
+<a class="brand" href="#top"><svg viewBox="0 0 25 25" aria-hidden="true"><rect width="11" height="11" rx="2" fill="#edf6ff"/><rect x="14" width="11" height="11" rx="2" fill="#5ed4b7"/><rect y="14" width="11" height="11" rx="2" fill="#7eafe3"/><rect x="14" y="14" width="11" height="11" rx="2" fill="#f1a453"/></svg>Mosaic Report <small>2.4.0</small></a>
 <div class="row"><a href="https://github.com/jrlin1001/mosaic-report">GitHub</a><a href="https://github.com/jrlin1001/mosaic-report/blob/main/docs/Release-2.4.0.md">Release notes</a></div>
 </div></header>
 <main class="wrap">
@@ -80,8 +80,8 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 <span class="tag">Guided tutorial &nbsp; / &nbsp; Synthetic cohorts</span>
 <h1>From single cells to a report</h1>
 <p class="lede">Save a Mini report, compare matching regions across patients and add a new batch. Use Standard to see how equal whole-slide averages can hide different spatial patterns.</p>
-<div class="row"><a class="button" href="https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml">Windows builds</a><a href="#mini">Start with Mini ↓</a></div>
-<p class="note">Mini included · Local analysis · Research use</p>
+<div class="row"><a class="button" href="https://github.com/jrlin1001/mosaic-report/releases">Windows downloads</a><a href="#mini">Start with Mini ↓</a></div>
+<p class="note">Choose v2.4.0 for this guide · Windows x64 · Research use</p>
 </div>
 <figure>
 <svg viewBox="0 0 440 269" role="img" aria-labelledby="cd8-title cd8-desc">
@@ -115,10 +115,14 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 <section id="start" class="duo">
 <div><span class="tag">01 &nbsp; Launch</span><h2>Launch the app</h2>
 <ol>
-<li>Use a 2.4 build for these exercises. Extract the entire Windows ZIP into a writable folder. Leave the <code>runtime</code> folder beside <code>MosaicReport.exe</code>.</li>
-<li>Run <strong>MosaicReport.exe</strong>. Keep the launcher open while you work. The interface opens in a browser on your computer.</li>
+<li>On the <a href="https://github.com/jrlin1001/mosaic-report/releases">releases page</a>, find <strong>v2.4.0</strong> and download <code>Mosaic-Report-2.4.0-Win64.zip</code> under <strong>Assets</strong>. Extract the entire ZIP to a writable folder such as <code>C:\Mosaic</code>. Leave the <code>runtime</code> folder beside <code>MosaicReport.exe</code>.</li>
+<li>Run <strong>MosaicReport.exe</strong> and keep the launcher open. The app opens locally in your browser. Look for <strong>Mosaic Report · 2.4</strong> above the report choices. Python is included.</li>
 <li>Open <strong>Report</strong>. Select <strong>Single slide</strong> and choose <strong>Try Mini</strong>. The guided exercise runs separately from your loaded cells.</li>
-</ol></div>
+</ol>
+<details class="checksum"><summary>Verify your Windows download</summary>
+<p>Download the matching <code>.zip.sha256</code> file from the same release. In PowerShell, open the folder containing both downloads. Run the command below and compare the Hash column with the first value in the checksum file.</p>
+<p><code>Get-FileHash .\Mosaic-Report-2.4.0-Win64.zip -Algorithm SHA256</code></p>
+<p>If the values differ, download both files again before launching. The Windows launcher is unsigned.</p></details></div>
 <div class="panel"><h3>Which study should I use?</h3>
 <p><a href="#mini"><strong>Mini</strong></a> runs offline with 7,500 cells from four simulated patients. Learn the controls and check your first report.</p>
 <p><a href="#standard"><strong>Standard</strong></a> is an optional download with 384,000 cells from 24 simulated patients. Explore group differences and paired visits.</p>
@@ -178,7 +182,7 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 <span class="tag">04 &nbsp; Standard &nbsp; / &nbsp; Optional download</span><h2>Find the pattern hidden in a whole slide</h2>
 <div class="row"><strong>Report → Download Standard</strong><span class="note">24 simulated patients · 44 specimens · 52 sections</span></div>
 <div class="duo">
-<div><p>Exit Mini and select <strong>Download Standard</strong> in Report. The app generates and verifies <code>Mosaic-Standard.zip</code> locally. Keep it intact, then select <strong>Report → Open Standard ZIP</strong> and choose the downloaded file. Of 384,000 cells, 364,800 pass QC.</p>
+<div><p>Exit Mini and select <strong>Download Standard</strong> in Report. The app generates and verifies <code>Mosaic-Standard.zip</code> locally. You can also get this file under <strong>Assets</strong> in the <a href="https://github.com/jrlin1001/mosaic-report/releases">v2.4.0 release</a>. Keep the ZIP intact, then select <strong>Report → Open Standard ZIP</strong> and choose the downloaded file. Of 384,000 cells, 364,800 pass QC.</p>
 <ol>
 <li>Repeat <strong>Single slide</strong> and <strong>Compare ROIs</strong>. Look for 506 CD8a-positive cells among 7,600 eligible cells and a union of 6,319 cells across the ROIs.</li>
 <li>In <strong>Cohort</strong>, generate and check <strong>Baseline · center</strong>, then <strong>Baseline · margin</strong>. In <code>results.csv</code>, find <code>gate:CD8ap</code>. Compare <code>InsideROI</code> with <code>Whole</code>.</li>
@@ -291,7 +295,7 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 <tr><th scope="row">Old values checked</th><td>184</td><td>1,232</td></tr>
 </tbody></table>
 <p>Both exercises reuse 16 gates, IFM1 and IFM2 cutoffs and the fitted spatial LDA topics.</p>
-<p>Compare patient eligibility and estimates on the two update pages. Download the <code>update_</code> CSVs to check every contrast, model, patient and acquisition batch. Batch means describe available patients before visit pairing. A patient can appear in more than one batch.</p></div>
+<p>Compare the two update pages with your starting report. In <code>update_results.csv</code>, look for <code>gate:CD8ap</code> and <strong>Tumor center</strong>. In Standard the difference increases from 7.88 to 7.97 percentage points. Batch means describe available patients before visit pairing. A patient can appear in more than one batch.</p></div>
 </div>
 <div class="callout"><p><strong>For your own cohort</strong>, start with a cell-based report and select the new tables or Mosaic Data export. Only map equivalent measurements. Exact duplicates are skipped. Conflicting sections block the update. Repeat sections may change pooled IFM or a returning patient’s estimate. Earlier reports remain fixed. Regenerate any added analysis pages that should include new cells.</p></div>
 </section>
@@ -482,6 +486,8 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 <tr><th scope="row">Cell counts</th><td><code>region_counts.csv</code> and available QC summaries</td></tr>
 <tr><th scope="row">Slide or ROI</th><td><code>measurements.csv</code> and, for multiple regions, <code>roi_contrasts.csv</code></td></tr>
 <tr><th scope="row">Cohort</th><td><code>patients.csv</code> and <code>results.csv</code></td></tr>
+<tr><th scope="row">Regions across slides</th><td><code>regional_mapping.csv</code> for overlaps and missing masks, <code>regional_patients.csv</code> for heatmap values, <code>regional_pairs.csv</code> for gradients and <code>regional_results.csv</code> for comparisons</td></tr>
+<tr><th scope="row">Cohort update</th><td><code>update_summary.csv</code> for counts, <code>update_results.csv</code> for effects and intervals, <code>update_patients.csv</code> for eligibility, <code>update_batches.csv</code> for batch means and <code>update_models.csv</code> for reused fits</td></tr>
 <tr><th scope="row">Added analyses</th><td>Supporting tables in the corresponding analysis folder</td></tr>
 <tr><th scope="row">Settings</th><td><code>recipe.json</code> and <code>run.json</code></td></tr>
 </tbody></table>
@@ -491,6 +497,7 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </section>
 <section id="help">
 <span class="tag">Reference</span><h2>Troubleshooting</h2>
+<details><summary>Where is Add a batch?</summary><p>Open a cohort report generated from cell tables. For a guided study, use <a href="#update">Practice adding a batch</a> to make an editable copy first. Summary-only reports lack the cells needed to repeat these calculations. If you changed a gate or an input, regenerate the starting report before appending.</p></details>
 <details><summary>Standard will not open or a ground-truth check fails.</summary><p>Use a fresh ZIP from <strong>Report → Download Standard</strong>. Do not extract or repack it. Choose <strong>Open Standard ZIP</strong> in Report. Select the intended comparison, generate a fresh report and repeat the check. Save the validation CSV if any rows still differ.</p></details>
 <details><summary>Why does my preview say “Inputs changed”?</summary><p>The preview shows saved results. Review the new inputs, rerun affected analyses and rebuild the report before sharing. Save your updated project. The app does not monitor external CSV files. Import a revised file to use its new values.</p></details>
 <details><summary>I changed my data and an added result is out of date.</summary><p>Reopen the correct section, rerun the analysis, remove or exclude the older result and add the updated one. If the cohort changed, review its assignments again. Reusing a recipe may require reattaching models and adding saved analyses again.</p></details>

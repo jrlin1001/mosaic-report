@@ -21,6 +21,7 @@ jobs:
       - name: Reproduce Standard and compare the native batch to the frozen study
         run: |
           python -m pip install --only-binary=:all: -r requirements.txt
+          python tools/release_checks.py
           python tools/build_standard.py
       - uses: actions/upload-artifact@v4
         with:
@@ -93,12 +94,8 @@ jobs:
       - name: Install test dependencies
         run: |
           python -m pip install --only-binary=:all: -r requirements.txt playwright anndata==0.12.6
-      - name: Test source
-        shell: pwsh
-        run: |
-          python -m unittest discover -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (!(Test-Path 'tests/__init__.py')) { python -m unittest discover -s tests -v }
+      - name: Require every source test to run and pass
+        run: python tools/release_checks.py --suite
       - name: Build isolated Windows folder and ZIP
         shell: pwsh
         run: ./tools/build.ps1
@@ -138,61 +135,36 @@ jobs:
           retention-days: 7
 
   tutorial:
-    environment: github-pages
-    runs-on: ubuntu-latest
+    # The repository publishes main/docs via its own Pages deployment.
+    # Check the public content without changing the publishing configuration.
     needs: [windows, reports]
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check tutorial source
+      - name: Verify the live tutorial matches this revision
         env:
-          GH_TOKEN: ${{ github.token }}
+          PAGES_URL: https://jrlin1001.github.io/mosaic-report/
         run: |
-          set -eu
-          repo="repos/$GITHUB_REPOSITORY/pages"
-          if ! gh api "$repo" --jq '{html_url,build_type,source}'; then
-            if ! gh api "$repo" -X POST -f 'build_type=workflow' --jq '{html_url,build_type}'; then
-              echo "::warning::Site creation unavailable. The tutorial is published as docs/TUTORIAL.md and bundled as docs/index.html."
-              test -s docs/TUTORIAL.md && test -s docs/index.html
-              exit 0
-            fi
-          fi
-          echo "PAGES_TYPE=$(gh api "$repo" --jq '.build_type')" >> "$GITHUB_ENV"
-          echo "PAGES_URL=$(gh api "$repo" --jq '.html_url')" >> "$GITHUB_ENV"
-      - uses: actions/upload-pages-artifact@v3
-        if: env.PAGES_TYPE == 'workflow'
-        with:
-          path: docs
-      - uses: actions/deploy-pages@v4
-        if: env.PAGES_TYPE == 'workflow'
-
-      - name: Verify the hosted tutorial
-        if: env.PAGES_TYPE != ''
-        run: |
-          for attempt in {1..18}; do
-            if curl --fail --silent --location --max-time 15 "$PAGES_URL" -o /tmp/tutorial.html &&
-              grep -q 'Mosaic Report 2.4' /tmp/tutorial.html &&
-              grep -q 'id="regions"' /tmp/tutorial.html &&
-              grep -q 'id="update"' /tmp/tutorial.html &&
-              grep -q 'mosaic-report' /tmp/tutorial.html &&
-              grep -q 'Check ground truth' /tmp/tutorial.html &&
-              grep -q 'Mosaic-Standard.zip' /tmp/tutorial.html &&
-              grep -q 'Add to report' /tmp/tutorial.html; then
+          set -euo pipefail
+          python3 tools/release_checks.py
+          for attempt in {1..40}; do
+            if curl --fail --silent --show-error --location --max-time 10 \
+              "$PAGES_URL?rev=$GITHUB_SHA" -o /tmp/tutorial.html &&
+              diff -q --strip-trailing-cr docs/index.html /tmp/tutorial.html; then
               echo "PASS public tutorial $PAGES_URL"
               exit 0
             fi
             sleep 10
           done
+          echo "::error::The live Pages tutorial does not yet match docs/index.html for $GITHUB_SHA."
           exit 1
 
   release:
-    if: startsWith(github.event.head_commit.message, 'Publish Mosaic Report v2.4.0')
-    needs: [windows, reports]
+    if: success() && startsWith(github.event.head_commit.message, 'Publish Mosaic Report v2.4.0')
+    needs: [windows, reports, tutorial]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -219,9 +191,8 @@ jobs:
           zip=Mosaic-Report-2.4.0-Win64.zip
           demo=Mosaic-Standard.zip
           sha256sum -c "$zip.sha256" "$demo.sha256"
-          unzip -p "$zip" 'Mosaic-Report-2.4.0-Win64/demo/Mosaic-Mini.zip' | cmp - ../demo/Mosaic-Mini.zip
+          python3 ../tools/release_checks.py --package "$zip"
           cp ../docs/index.html Mosaic-Report-Tutorial.html
-          unzip -p "$zip" 'Mosaic-Report-2.4.0-Win64/docs/index.html' | diff --strip-trailing-cr - Mosaic-Report-Tutorial.html
           gh release create v2.4.0 --target "$GITHUB_SHA" --title 'Mosaic Report v2.4.0' \
             --notes-file ../docs/Release-2.4.0.md --latest \
             "$zip" "$zip.sha256" "$demo" "$demo.sha256" Mosaic-Report-Tutorial.html

@@ -1,10 +1,10 @@
 # Mosaic Report 2.4
 
-[Windows builds and checks](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) · [Published releases](https://github.com/jrlin1001/mosaic-report/releases) · [Changes in 2.4](docs/Release-2.4.0.md) · [Illustrated tutorial](https://jrlin1001.github.io/mosaic-report/) · [Step-by-step guide](docs/TUTORIAL.md)
+[Windows downloads](https://github.com/jrlin1001/mosaic-report/releases) · [Build and test status](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) · [Changes in 2.4](docs/Release-2.4.0.md) · [Illustrated tutorial](https://jrlin1001.github.io/mosaic-report/) · [Step-by-step guide](docs/TUTORIAL.md)
 
 Mosaic Report turns single-cell tables from multiplexed tissue imaging into illustrated PDFs and downloadable CSVs. Run it locally with a CSV, a collection of sections, or [Mosaic Data](https://github.com/jrlin1001/mosaic-data) exports containing gates, ROIs and QC. Maps use cell centroids. Use Mosaic Data for image review and annotation.
 
-Use version **2.4** for the regional analysis and batch update exercises. Older published builds may predate them. From a source checkout with Python 3.12, run `python -m pip install -r requirements.txt` and then `python app.py`.
+For Windows x64, choose **v2.4.0** under **Windows downloads** and download `Mosaic-Report-2.4.0-Win64.zip`. To verify the ZIP, compare the output of `Get-FileHash .\Mosaic-Report-2.4.0-Win64.zip -Algorithm SHA256` with the matching `.sha256` file. The launcher is unsigned. Python is included. To run from source with Python 3.12, use `python -m pip install -r requirements.txt` followed by `python app.py`.
 
 Extract the entire Windows ZIP and run **MosaicReport.exe**. Keep the console open. Choose **Report → Try Mini** to start the built-in tutorial. The exercises run locally in a separate workspace and leave your loaded cells intact.
 

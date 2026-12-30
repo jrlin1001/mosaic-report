@@ -47,6 +47,12 @@ def self_test():
         print("PASS Mosaic Report",VERSION,"3 x 10,991 Exemplar-001 cells, spatial analysis and scientific export")
 
 
+class ReportServer(ThreadingHTTPServer):
+    # Chrome requests the UI scripts and styles together. Leave enough room
+    # for the whole burst even if the Windows accept loop is briefly busy.
+    request_queue_size = 64
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
     def send(self,data,mime="application/json",code=200,name=None):
@@ -121,7 +127,7 @@ def main():
     parser.add_argument("--port",type=int,default=0)
     args=parser.parse_args()
     if args.self_test:return self_test()
-    with tempfile.TemporaryDirectory(prefix="mosaic-report-") as tmp, ThreadingHTTPServer(("127.0.0.1",args.port),Handler) as server:
+    with tempfile.TemporaryDirectory(prefix="mosaic-report-") as tmp, ReportServer(("127.0.0.1",args.port),Handler) as server:
         server.host="127.0.0.1:"+str(server.server_port)
         server.state=Workspace(tmp)
         server.lock=threading.Lock()

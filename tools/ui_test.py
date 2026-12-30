@@ -35,6 +35,11 @@ def run(exe, scenario=None):
                 page.set_default_timeout(55000)
                 errors=[]
                 page.on("pageerror",lambda e: errors.append(str(e)))
+                def failed_asset(request):
+                    if request.resource_type in ("script", "stylesheet"):
+                        name = request.url.split("?")[0].rsplit("/", 1)[-1]
+                        errors.append(f"{name}: {request.failure}")
+                page.on("requestfailed", failed_asset)
                 page.on("console",lambda m: print("console:",m.text[:300]) if m.type=="error" else None)
                 def tab(name):
                     page.locator('#tabs button').filter(has_text=name).click()
@@ -50,6 +55,7 @@ def run(exe, scenario=None):
                     page.locator("#"+key).click()
                 try:
                     page.goto(url)
+                    assert not errors, errors
                     assert page.title() == "Mosaic Report"
                     brand = page.locator("header .brand")
                     assert brand.is_visible() and brand.text_content().strip() == "Mosaic Report"
@@ -231,7 +237,7 @@ def run(exe, scenario=None):
                     assert not errors,errors
                     print("PASS desktop UI")
                 except Exception:
-                    print("Browser exceptions:", errors)
+                    print("Launcher exit code:", proc.poll(), "Browser errors:", errors)
                     print("Visible:",page.locator("body").inner_text()[:3000])
                     raise
                 finally:

@@ -1,15 +1,19 @@
 """Exercise the user-facing session protocol on small, independent cell tables."""
 import base64
+from contextlib import ExitStack
 import csv
+from http.client import HTTPConnection
 import io
 import json
 from pathlib import Path
+import re
 import tempfile
+import threading
 from types import SimpleNamespace
 import unittest
 import zipfile
 
-from app import Handler
+from app import Handler, ReportServer
 from workspace import Workspace
 
 
@@ -177,6 +181,30 @@ class WorkspaceTests(unittest.TestCase):
 
 
 class LocalSessionTests(unittest.TestCase):
+    def test_startup_asset_burst(self):
+        web = Path(__file__).resolve().parents[1] / "web"
+        assets = re.findall(r'(?:src|href)="([\w.-]+\.(?:js|css))"', (web / "index.html").read_text(encoding="utf8"))
+        self.assertIn("app.js", assets)
+        self.assertIn("style.css", assets)
+        with ReportServer(("127.0.0.1", 0), Handler) as server, ExitStack() as stack:
+            server.host = f"127.0.0.1:{server.server_port}"
+            server.prefix = "/startup/"
+            # Queue the initial page's requests before accepting any of them.
+            requests = []
+            for name in assets:
+                client = HTTPConnection(*server.server_address, timeout=5)
+                stack.callback(client.close)
+                client.request("GET", server.prefix + name)
+                requests.append((name, client))
+            worker = threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True)
+            worker.start()
+            stack.callback(worker.join)
+            stack.callback(server.shutdown)
+            for name, client in requests:
+                with self.subTest(asset=name), client.getresponse() as response:
+                    self.assertEqual(response.status, 200)
+                    self.assertEqual(response.read(), (web / name).read_bytes())
+
     def test_local_request_policy(self):
         # Unit-test the request policy directly, without opening any sockets.
         server = SimpleNamespace(host="127.0.0.1:12345", prefix="/session-example/")

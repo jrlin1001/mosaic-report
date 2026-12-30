@@ -11,7 +11,7 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "2.4.0"
+VERSION = "2.5.0"
 PACKAGE = f"Mosaic-Report-{VERSION}-Win64"
 
 

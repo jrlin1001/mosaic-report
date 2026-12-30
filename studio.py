@@ -13,6 +13,7 @@ from workspace import VERSION, jsonbytes
 import cell_prepare
 import cell_review
 import cohort_pdf
+import publication
 from cohort import _fingerprint
 from figures import _LOCK
 
@@ -62,7 +63,8 @@ def _layout(rows):
         if len(caption)>140 or len(list(cohort_pdf._wrap(caption,532,8)))>2:
             raise ValueError("Shorten each report caption to two lines or less.")
         if key in out:raise ValueError("Each section can appear only once.")
-        out[key]=dict(caption=caption,visible=bool(row.get("visible",True)))
+        out[key]=dict(caption=caption,visible=bool(row.get("visible",True)),
+                      auto=bool(row.get("auto","visible" not in row)))
     return out
 
 
@@ -92,7 +94,8 @@ def attach(ws, req, report, coded, ids, kind):
 
 def record_layout(report,recipe):
     if report.get("_outline"):
-        recipe["layout"]=[{k:r[k] for k in ("key","visible","caption")} for r in report["_outline"]]
+        recipe["layout"]=[{k:r[k] for k in ("key","visible","caption","auto") if k in r}
+                          for r in report["_outline"]]
     if report.get("_added"):
         recipe["saved_analyses"]=len(report["_added"])
 
@@ -183,11 +186,13 @@ def profile(ws,req):
         blocks,warnings=profile_report.build(section,working,coded)
         report=dict(_profile=[(b["key"],b["title"],b["pages"]) for b in blocks],
                     _name="Slide profile" if recipe["kind"]=="slide" else "Region comparison",
-                    primary="One section",warnings=warnings)
+                    primary="One section",warnings=warnings,_simulated=getattr(section,"simulation",False))
         attach(ws,req,report,coded,[sid],recipe["kind"])
+        publication.prepare(req,report,coded,recipe)
         ws.progress=dict(text="Rendering pages…",done=2,total=3)
         pages=cohort_pdf.render(report,folder,recipe["figures"])
     record_layout(report,recipe)
+    publication.export(report,coded)
     total=int(section.df.QC_Pass.eq(1).sum()) if recipe["qc"] else len(section.df)
     run=secrets.token_hex(4)
     stamp=datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -209,6 +214,7 @@ def profile(ws,req):
                pages=[ws.download(p)["download"] for p in pages],report=ws.download(folder/"report.pdf"),
                settings=ws.download(coded/"recipe.json"),data=ws.archive(coded,"profile-"+run+".zip"))
     if recipe["figures"]:entry["figures"]=ws.archive(folder/"figures","figures-"+run+".zip")
+    publication.register(ws,entry,report,coded)
     ws.profiles[run]=_snapshot(ws,[sid])
     ws.progress=dict(text="Report ready",done=3,total=3)
     return entry
@@ -228,20 +234,25 @@ def revise(ws,req):
     if req.get("added") and recipe["kind"]=="cells" and not _fresh(ws,prev["snapshot"]):
         raise ValueError("Refresh the cohort after an input change before adding analyses.")
     attach(ws,req,report,coded,prev["ids"],recipe["kind"])
+    recipe["version"]=VERSION
+    publication.prepare(req,report,coded,recipe)
     pages=cohort_pdf.render(report,folder,recipe["figures"])
     record_layout(report,recipe)
+    publication.export(report,coded)
     run_id=secrets.token_hex(4)
     stamp=datetime.now(timezone.utc).isoformat(timespec="seconds")
     info=json.loads((coded/"run.json").read_text(encoding="utf-8"))
     info.update(run=run_id,created=stamp,revised_from=entry["id"])
     (coded/"run.json").write_bytes(jsonbytes(info))
     (coded/"recipe.json").write_bytes(jsonbytes(recipe))
-    tables=[t for t in entry["tables"] if not t["label"].startswith("Added analysis")]
+    tables=[t for t in entry["tables"] if not t["label"].startswith("Added analysis")
+            and t["name"] not in publication.TABLES]
     updated=dict(entry,id=run_id,created=stamp,recipe=recipe,report=ws.download(folder/"report.pdf"),
                  outline=report["_outline"],added=report["_added"],tables=tables+extra_tables(ws,coded),
                  pages=[ws.download(p)["download"] for p in pages],settings=ws.download(coded/"recipe.json"),
                  data=ws.archive(coded,"coded-"+run_id+".zip"))
     if recipe["figures"]:updated["figures"]=ws.archive(folder/"figures","figures-"+run_id+".zip")
+    publication.register(ws,updated,report,coded)
     ws.cohort.history[run_id]=dict(prev,entry=updated,recipe=recipe,coded=coded)
     return updated
 

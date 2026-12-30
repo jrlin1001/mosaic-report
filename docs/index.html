@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Use Mosaic Report 2.4.0 on Windows to compare regions across slides, extend a saved cohort and verify reports with the Mini and Standard studies.">
-<title>Mosaic Report 2.4 · From cells to a report</title>
+<meta name="description" content="Build a scientific PDF with Mosaic Report 2.5. Choose a template, check each finding against the source table and compare regions in the Mini and Standard cohorts.">
+<title>Mosaic Report 2.5 · From cells to a report</title>
 <style>
 :root{--ink:#112f46;--text:#304f63;--quiet:#516b79;--line:#d3e0e6;--mint:#e7f6f1;--teal:#006b60;--blue:#2659a0;--pale:#f2f6f8}
 *{box-sizing:border-box}html{scroll-padding-top:16px}body{margin:0;color:var(--text);background:#fff;font:16px/1.58 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -71,17 +71,17 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </head>
 <body id="top">
 <header><div class="wrap">
-<a class="brand" href="#top"><svg viewBox="0 0 25 25" aria-hidden="true"><rect width="11" height="11" rx="2" fill="#edf6ff"/><rect x="14" width="11" height="11" rx="2" fill="#5ed4b7"/><rect y="14" width="11" height="11" rx="2" fill="#7eafe3"/><rect x="14" y="14" width="11" height="11" rx="2" fill="#f1a453"/></svg>Mosaic Report <small>2.4.0</small></a>
-<div class="row"><a href="https://github.com/jrlin1001/mosaic-report">GitHub</a><a href="https://github.com/jrlin1001/mosaic-report/blob/main/docs/Release-2.4.0.md">Release notes</a></div>
+<a class="brand" href="#top"><svg viewBox="0 0 25 25" aria-hidden="true"><rect width="11" height="11" rx="2" fill="#edf6ff"/><rect x="14" width="11" height="11" rx="2" fill="#5ed4b7"/><rect y="14" width="11" height="11" rx="2" fill="#7eafe3"/><rect x="14" y="14" width="11" height="11" rx="2" fill="#f1a453"/></svg>Mosaic Report <small>2.5.0</small></a>
+<div class="row"><a href="https://github.com/jrlin1001/mosaic-report">GitHub</a><a href="https://github.com/jrlin1001/mosaic-report/blob/feature/report-2.5/docs/Release-2.5.0.md">What’s new in 2.5</a></div>
 </div></header>
 <main class="wrap">
 <div class="hero">
 <div>
 <span class="tag">Guided tutorial &nbsp; / &nbsp; Synthetic cohorts</span>
 <h1>From single cells to a report</h1>
-<p class="lede">Save a Mini report, compare matching regions across patients and add a new batch. Use Standard to see how equal whole-slide averages can hide different spatial patterns.</p>
-<div class="row"><a class="button" href="https://github.com/jrlin1001/mosaic-report/releases">Windows downloads</a><a href="#mini">Start with Mini ↓</a></div>
-<p class="note">Choose v2.4.0 for this guide · Windows x64 · Research use</p>
+<p class="lede">Choose a template, check the figures and trace each finding to a measurement. Compare regions in the Standard cohort to see what a whole-slide average can hide.</p>
+<div class="row"><a class="button" href="https://github.com/jrlin1001/mosaic-report/archive/refs/heads/feature/report-2.5.zip">Download 2.5 source</a><a href="#mini">Start with Mini ↓</a></div>
+<p class="note">v2.5 development guide · Local processing · Research use</p>
 </div>
 <figure>
 <svg viewBox="0 0 440 269" role="img" aria-labelledby="cd8-title cd8-desc">
@@ -109,19 +109,19 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </figure>
 </div>
 <nav aria-label="Tutorial sections">
-<a href="#start">Start</a><a href="#mini">Mini</a><a href="#projects">Projects</a><a href="#standard">Standard</a><a href="#regions">Regions</a><a href="#update">Add a batch</a><a href="#modes">Exemplar-001</a><a href="#import">Your data</a><a href="#analysis">Add an analysis</a><a href="#export">Edit &amp; export</a><a href="#help">Troubleshooting</a>
+<a href="#start">Start</a><a href="#mini">Mini</a><a href="#projects">Projects</a><a href="#standard">Standard</a><a href="#regions">Regions</a><a href="#update">Add a batch</a><a href="#modes">Exemplar-001</a><a href="#import">Your data</a><a href="#analysis">Add an analysis</a><a href="#templates">Templates</a><a href="#export">Edit &amp; export</a><a href="#help">Troubleshooting</a>
 </nav>
 
 <section id="start" class="duo">
 <div><span class="tag">01 &nbsp; Launch</span><h2>Launch the app</h2>
 <ol>
-<li>On the <a href="https://github.com/jrlin1001/mosaic-report/releases">releases page</a>, find <strong>v2.4.0</strong> and download <code>Mosaic-Report-2.4.0-Win64.zip</code> under <strong>Assets</strong>. Extract the entire ZIP to a writable folder such as <code>C:\Mosaic</code>. Leave the <code>runtime</code> folder beside <code>MosaicReport.exe</code>.</li>
-<li>Run <strong>MosaicReport.exe</strong> and keep the launcher open. The app opens locally in your browser. Look for <strong>Mosaic Report · 2.4</strong> above the report choices. Python is included.</li>
+<li>Extract the <a href="https://github.com/jrlin1001/mosaic-report/archive/refs/heads/feature/report-2.5.zip">v2.5 source ZIP</a> and follow the <a href="https://github.com/jrlin1001/mosaic-report/blob/feature/report-2.5/README.md#run-from-source">Python 3.12 instructions</a>. Run <code>python app.py</code> from the project directory.</li>
+<li>For a local Windows build, follow the <a href="https://github.com/jrlin1001/mosaic-report/blob/feature/report-2.5/docs/Windows-local.md">Windows instructions</a>. Extract the tested ZIP in full and run <strong>MosaicReport.exe</strong>. Keep the console open and check for <strong>Mosaic Report · 2.5</strong>.</li>
 <li>Open <strong>Report</strong>. Select <strong>Single slide</strong> and choose <strong>Try Mini</strong>. The guided exercise runs separately from your loaded cells.</li>
 </ol>
-<details class="checksum"><summary>Verify your Windows download</summary>
-<p>Download the matching <code>.zip.sha256</code> file from the same release. In PowerShell, open the folder containing both downloads. Run the command below and compare the Hash column with the first value in the checksum file.</p>
-<p><code>Get-FileHash .\Mosaic-Report-2.4.0-Win64.zip -Algorithm SHA256</code></p>
+<details class="checksum"><summary>Verify a published Windows package</summary>
+<p>When v2.5.0 is available under <a href="https://github.com/jrlin1001/mosaic-report/releases">Releases</a>, download the ZIP and the matching <code>.zip.sha256</code> file. In PowerShell, open the folder containing both downloads. Run the command below and compare the Hash column with the first value in the checksum file.</p>
+<p><code>Get-FileHash .\Mosaic-Report-2.5.0-Win64.zip -Algorithm SHA256</code></p>
 <p>If the values differ, download both files again before launching. The Windows launcher is unsigned.</p></details></div>
 <div class="panel"><h3>Which study should I use?</h3>
 <p><a href="#mini"><strong>Mini</strong></a> runs offline with 7,500 cells from four simulated patients. Learn the controls and check your first report.</p>
@@ -182,7 +182,7 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 <span class="tag">04 &nbsp; Standard &nbsp; / &nbsp; Optional download</span><h2>Find the pattern hidden in a whole slide</h2>
 <div class="row"><strong>Report → Download Standard</strong><span class="note">24 simulated patients · 44 specimens · 52 sections</span></div>
 <div class="duo">
-<div><p>Exit Mini and select <strong>Download Standard</strong> in Report. The app generates and verifies <code>Mosaic-Standard.zip</code> locally. You can also get this file under <strong>Assets</strong> in the <a href="https://github.com/jrlin1001/mosaic-report/releases">v2.4.0 release</a>. Keep the ZIP intact, then select <strong>Report → Open Standard ZIP</strong> and choose the downloaded file. Of 384,000 cells, 364,800 pass QC.</p>
+<div><p>Exit Mini and select <strong>Download Standard</strong> in Report. The app generates and verifies <code>Mosaic-Standard.zip</code> locally. You can also get this file under <strong>Assets</strong> in the <a href="https://github.com/jrlin1001/mosaic-report/releases">v2.5.0 release</a>. Keep the ZIP intact, then select <strong>Report → Open Standard ZIP</strong> and choose the downloaded file. Of 384,000 cells, 364,800 pass QC.</p>
 <ol>
 <li>Repeat <strong>Single slide</strong> and <strong>Compare ROIs</strong>. Look for 506 CD8a-positive cells among 7,600 eligible cells and a union of 6,319 cells across the ROIs.</li>
 <li>In <strong>Cohort</strong>, generate and check <strong>Baseline · center</strong>, then <strong>Baseline · margin</strong>. In <code>results.csv</code>, find <code>gate:CD8ap</code>. Compare <code>InsideROI</code> with <code>Whole</code>.</li>
@@ -468,6 +468,22 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </div>
 </section>
 
+<section id="templates" class="duo">
+<div><span class="tag">07B &nbsp; Report design &nbsp; / &nbsp; 2.5</span>
+<h2>Choose a template and review findings</h2>
+<ol>
+<li>Save your current project. In <strong>Try Mini → Try an editable cohort</strong>, choose <strong>Compare regions across slides</strong>. Confirm that Mini can replace the loaded cells.</li>
+<li>Choose <strong>Cohort overview</strong> under <strong>Report template</strong> and <strong>Scientific report</strong> under <strong>PDF format</strong>. Generate the report.</li>
+<li>Open <strong>Edit outline &amp; findings</strong>. In <strong>Review findings</strong>, use <strong>Download source CSV</strong>. The first data row after the header is row 1. Check the tissue region, group order and patient counts. Use <strong>View section</strong> if the supporting figure is included.</li>
+<li>Type a short revision or hide one statement. Choose <strong>Update report</strong>. Review the PDF and compare the original and revised wording in <code>findings.csv</code>. Keep identifiers out of captions and edits.</li>
+</ol></div>
+<div class="panel"><h3>Choose the right length</h3>
+<p><strong>Executive summary</strong> selects up to two pages. <strong>Scientific report</strong> selects up to ten. <strong>Comprehensive report</strong> retains all available pages. Manual selections and analyses added with <strong>Add to report</strong> can extend the first two formats.</p>
+<p>Try <strong>Immune microenvironment</strong> with IFM and spatial LDA enabled. The template gives those analyses priority. It uses the measurements already computed for this report.</p>
+<p>Selection follows the study design and available evidence. A small p value does not move a result up the list. Check <code>report_sections.csv</code> for the page numbers, omissions and selection reasons.</p>
+<p>Save the current version before changing template or choosing <strong>Reselect automatically</strong>. Automatic selection starts a fresh outline and a new draft of the findings.</p></div>
+</section>
+
 <section id="export">
 <span class="tag">08 &nbsp; Finish the draft</span><h2>Edit, verify and export</h2>
 <div class="duo">
@@ -503,11 +519,11 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 <details><summary>I changed my data and an added result is out of date.</summary><p>Reopen the correct section, rerun the analysis, remove or exclude the older result and add the updated one. If the cohort changed, review its assignments again. Reusing a recipe may require reattaching models and adding saved analyses again.</p></details>
 <details><summary>The app cannot run a spatial method.</summary><p>Check <strong>Data → Edit</strong> for X and Y coordinates and a positive calibration. For pixels, enter micrometers per pixel. For coordinates already in micrometers, select that unit. Check training roles, vocabulary and any missing marker values.</p></details>
 <details><summary>How do I save and close the session?</summary><p>Choose <a href="#projects">Project → Save</a>. Check the download completed before selecting <strong>? → Stop local session</strong>. Keep your original files separately. In the next session, use <strong>Project → Open…</strong> to restore your draft and saved reports.</p></details>
-<details><summary>Which files can I reopen?</summary><p>Choose the intact <code>.mosaic-report</code> download under <strong>Project → Open…</strong>. Version 2.4 supports project format v1 up to 2 GiB compressed and 8 GiB unpacked. A PDF or coded tables ZIP contains report outputs only. For saved settings from 2.0 or 2.1, load the original data and choose <strong>Load recipe</strong>.</p></details>
+<details><summary>Which files can I reopen?</summary><p>Choose the intact <code>.mosaic-report</code> download under <strong>Project → Open…</strong>. Version 2.5 supports project format v1 up to 2 GiB compressed and 8 GiB unpacked. A PDF or coded tables ZIP contains report outputs only. For saved settings from 2.0 or 2.1, load the original data and choose <strong>Load recipe</strong>.</p></details>
 <details><summary>How can I change the guided study settings?</summary><p>Save your project, download the <strong>Input ZIP</strong> and choose <strong>Exit tutorial</strong>. Use <strong>Import Mosaic Data</strong> in a fresh session to open the ZIP as a regular batch. Ground-truth checks apply to the guided reports only.</p></details>
 <details><summary>What can I share?</summary><p>The report uses codes for sensitive labels. Captions are exported as typed. Review all labels, small groups, figures, and cell locations before sharing. Keep detailed tables, raw exports, models and any mapping key private. Coded data can still be linkable.</p></details>
 </section>
 </main>
-<footer><div class="wrap"><span>Mosaic Report 2.4 · Research use only</span><div class="row"><a href="https://github.com/jrlin1001/mosaic-report/issues">Report an issue</a><a href="#top">Back to top ↑</a></div></div></footer>
+<footer><div class="wrap"><span>Mosaic Report 2.5 · Research use only</span><div class="row"><a href="https://github.com/jrlin1001/mosaic-report/issues">Report an issue</a><a href="#top">Back to top ↑</a></div></div></footer>
 </body>
 </html>

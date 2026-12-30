@@ -4,6 +4,7 @@ from hashlib import sha256
 import io
 import json
 import os
+import time
 from pathlib import Path
 import zipfile
 
@@ -24,10 +25,19 @@ def check_tutorial(page, standard, *, save=None, restore=None):
         if error.count():
             raise AssertionError(error.first.inner_text())
 
+    last_download = 0.0
     def fetch(selector):
+        # Reopening ten precomputed reports can hit Chromium's burst limit.
+        # Pace real clicks, still require every file and compare its contents.
+        nonlocal last_download
+        remaining = .16 - (time.monotonic() - last_download)
+        if remaining > 0:
+            time.sleep(remaining)
         with page.expect_download(timeout=240000) as item:
             page.locator(selector).click()
-        return item.value.path().read_bytes()
+        data = item.value.path().read_bytes()
+        last_download = time.monotonic()
+        return data
 
     def screenshot(name):
         if os.environ.get("MOSAIC_SCREENSHOTS"):
@@ -90,7 +100,16 @@ def check_tutorial(page, standard, *, save=None, restore=None):
                 for name in z.namelist():
                     snapshots[size, case, "tables", name] = sha256(z.read(name)).digest()
                 recipe = json.loads(z.read("recipe.json"))
-                assert recipe["version"] == "2.4.0" and recipe["qc"]
+                assert recipe["version"] == "2.5.0" and recipe["qc"]
+                assert recipe["publication"]["format"] == "scientific"
+                assert recipe["layout"][0]["key"] == "findings"
+                assert z.read("findings.csv") == fetch('[data-csv="findings.csv"]')
+                assert z.read("report_sections.csv") == fetch('[data-csv="report_sections.csv"]')
+                for finding in csv.DictReader(io.StringIO(z.read("findings.csv").decode("utf-8-sig"))):
+                    evidence = list(csv.DictReader(io.StringIO(z.read(finding["source"]).decode("utf-8-sig"))))
+                    source = evidence[int(finding["row"]) - 1]
+                    assert finding["feature"] == source.get("feature", source.get("marker"))
+                    assert float(finding["a"]) == float(source.get("a", source.get("value")))
                 assert z.read("measurements.csv") == fetch('[data-csv="measurements.csv"]')
                 if case in ("slide", "roi"):
                     assert recipe["kind"] == case and recipe["saved_analyses"] == 3

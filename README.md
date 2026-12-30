@@ -1,18 +1,21 @@
-# Mosaic Report 2.4
+# Mosaic Report 2.5
 
-**[Open the illustrated 2.4 tutorial](docs/TUTORIAL.md)** · [Compare regions](docs/TUTORIAL.md#compare-regions-across-slides) · [Add a batch](docs/TUTORIAL.md#add-a-batch-to-a-saved-cohort) · [Windows releases](https://github.com/jrlin1001/mosaic-report/releases)
+**[Open the illustrated 2.5 tutorial](docs/TUTORIAL.md)** · [Compare regions](docs/TUTORIAL.md#compare-regions-across-slides) · [Add a batch](docs/TUTORIAL.md#add-a-batch-to-a-saved-cohort) · [Windows releases](https://github.com/jrlin1001/mosaic-report/releases)
 
 Mosaic Report turns single-cell tables from multiplexed tissue imaging into illustrated PDFs and downloadable CSVs. Run it locally with a CSV, a collection of sections, or [Mosaic Data](https://github.com/jrlin1001/mosaic-data) exports containing gates, ROIs and QC. Maps use cell centroids. Use Mosaic Data for image review and annotation.
 
-## Get started with 2.4
+## Get started with 2.5
 
-The [GitHub tutorial](docs/TUTORIAL.md) matches this source tree. If [GitHub Pages](https://jrlin1001.github.io/mosaic-report/) shows an earlier version, use the GitHub tutorial or open `docs/index.html` in the [source ZIP](https://github.com/jrlin1001/mosaic-report/archive/refs/heads/main.zip) after extracting it.
+This development branch adds report templates, figure selection and editable findings. [Download the source ZIP](https://github.com/jrlin1001/mosaic-report/archive/refs/heads/feature/report-2.5.zip), extract it and [run the app with Python 3.12](#run-from-source) or [build and test a local Windows ZIP](docs/Windows-local.md). For the matching offline guide, open `docs/index.html`. [Read the development notes](docs/Release-2.5.0.md).
 
-- **Windows x64** — Look for **v2.4.0** under [Releases](https://github.com/jrlin1001/mosaic-report/releases). Download `Mosaic-Report-2.4.0-Win64.zip` and compare `Get-FileHash .\Mosaic-Report-2.4.0-Win64.zip -Algorithm SHA256` with the matching `.sha256` file. The unsigned launcher includes Python.
-- **From source** — If v2.4.0 is missing from Releases, [run the source with Python 3.12](#run-from-source) or [build and test the Windows ZIP locally](docs/Windows-local.md). An older release will lack the new exercises.
-- **Release checks** — [View the Windows and browser tests](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) and [read the 2.4 changes](docs/Release-2.4.0.md).
+### Assemble a report
 
-Extract the entire Windows ZIP and run **MosaicReport.exe**. Keep the console open. Choose **Report → Try Mini** to start the built-in tutorial. The exercises run locally in a separate workspace and leave your loaded cells intact.
+1. Save any open project. Select **Report → Try Mini → Try an editable cohort → Compare regions across slides**. This replaces the current cell workspace.
+2. Choose **Cohort overview** and **Scientific report**, then generate a report. Choose **Executive summary** for up to two automatic pages, **Scientific report** for up to ten, or **Comprehensive report** for all pages. Your manual selections and added analyses can extend a short report.
+3. Open **Edit outline & findings**. Verify the source CSV and row for each statement. Change the text, restore the original or hide a finding. Use the arrows and checkboxes to arrange figures. Select **Update report**.
+4. Download the PDF and **Coded tables**. Inspect `findings.csv` for evidence and edits, and `report_sections.csv` for page ranges and selection decisions. Check all wording and identifiers before sharing.
+
+[Try the template exercise](docs/TUTORIAL.md#choose-a-template-and-review-findings). The guided Mini and Standard exercises keep their predefined designs for comparison with ground truth.
 
 ## Compare regions and grow a cohort
 
@@ -158,9 +161,9 @@ These three import checks cover whole sections in the selected analysis, before 
 
 ### Add a batch to a study
 
-In the same local session, choose **Choose another cohort** and load the original and added sections together. Use consistent patient IDs and label each source and batch. Load the earlier recipe, review the comparison labels and select the prior run under **Output**. To keep scores comparable, attach the previous **fitted.npz** for spatial LDA and use **Saved reference** with the earlier IFM **reference.json**. Enable the source comparison to see both the original and expanded cohorts.
+Open the saved cell-based cohort and choose **Add a batch**. Review patient links, duplicate sections, gates, regions and visit labels. Confirm the proposed additions and check the update summary against the earlier report. The original report stays in the history. Review regenerated findings before sharing the new version.
 
-Existing labels keep their codes within the session. The earlier run stays available in the history. The new coded ZIP includes **changes.csv** when results change. The app blocks comparisons when a previous source or batch disappears, or when topic, IFM or graph definitions no longer match. For summaries with only topic fractions, omit topics from the run comparison if the underlying model cannot be verified.
+For a manual comparison, load both sets of sections together under **Choose another cohort**, reuse the earlier recipe and frozen models, and select the prior run under **Output**. The coded ZIP includes **changes.csv** when results change. For summary tables, omit topic comparisons if the original fitted model cannot be verified.
 
 ### Accepted inputs
 

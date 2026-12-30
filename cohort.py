@@ -14,6 +14,7 @@ import cell_prepare
 import cell_review
 import mosaic_audit
 import report_csv
+import publication
 from workspace import blob, jsonbytes, Section, VERSION
 
 FAMILIES = ("gate","double","mean","topic","ifm","pair","graph")
@@ -414,10 +415,13 @@ class Reports:
         if "_update" in req:
             import update_report
             update_report.audit(self, req, previous, report, coded, recipe)
+        report["_simulated"] = study["kind"]=="demo" or study["simulation"]
         base=dict(report)
         studio.attach(ws,req,report,coded,ids,study["kind"])
+        publication.prepare(req,report,coded,recipe)
         pages=render(report,folder,figures=cfg["figures"])
         studio.record_layout(report,recipe)
+        publication.export(report,coded)
         step(4,"Assembling coded exports…")
         run_id=secrets.token_hex(4)
         stamp=datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -441,6 +445,7 @@ class Reports:
         if cfg["figures"]:
             entry["figures"]=ws.archive(folder/"figures",f"figures-{run_id}.zip")
         entry.update(outline=report.get("_outline",[]),added=report.get("_added",[]))
+        publication.register(ws,entry,report,coded)
         if report.get("update"):
             entry["update"] = report["update"]["summary"]
         self.history[run_id]=dict(coded=coded,results=results,recipe=recipe,basis=basis,labels=study["maps"],

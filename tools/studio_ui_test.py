@@ -61,8 +61,8 @@ def check_studio(page):
     click('outlineEdit')
     wait_for('#caption0')
     page.locator('#caption0').fill('Review of one technical field')
-    page.locator('#show1').uncheck()
-    page.locator('[data-i="2"][data-move="-1"]').click()
+    page.locator('#show2').uncheck()
+    page.locator('[data-i="3"][data-move="-1"]').click()
     assert page.locator('#coPDF').is_disabled()
     shot('editor')
     click('outlineUpdate')
@@ -70,8 +70,8 @@ def check_studio(page):
     preview()
     with table_zip() as z:
         layout=json.loads(z.read("recipe.json"))["layout"]
-        assert layout[0]["caption"]=="Review of one technical field"
-        assert not layout[2]['visible'] and layout[2]['key']=='markers'
+        assert layout[0]["key"] == "findings" and layout[0]["caption"]=="Review of one technical field"
+        assert not layout[3]['visible'] and layout[3]['key']=='markers'
     print('PASS single slide, analysis attachments, PDF, outline order, captions and exclusion')
     click('outlineAdd')
     click('goExplore')
@@ -87,7 +87,7 @@ def check_studio(page):
         recipe=json.loads(z.read("recipe.json"))
         assert recipe["saved_analyses"]==4
         assert recipe["layout"][0]["caption"]=="Review of one technical field"
-        assert not recipe["layout"][2]["visible"]
+        assert not recipe["layout"][3]["visible"]
     print('PASS add an embedding to an existing preview and keep the edited outline')
     click('coNew')
     click('mode-roi')

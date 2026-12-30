@@ -40,12 +40,13 @@ def check_guide():
     guide = Tutorial()
     guide.feed(html)
     guide.close()
-    sections = {"mini", "standard", "projects", "regions", "update", "modes", "export"}
+    sections = {"mini", "standard", "projects", "regions", "update", "modes", "templates", "export"}
     anchors = {link[1:] for link in guide.links if link.startswith("#")}
     if not sections <= anchors <= guide.ids:
         raise ValueError(f"Check missing navigation {sections - anchors} and targets {anchors - guide.ids}")
-    for label in ("Mosaic Report 2.4", "Mosaic-Report-2.4.0-Win64.zip", "Mosaic-Standard.zip",
-                  "Check ground truth", "Add to report", "Practice adding a batch", "update_results.csv"):
+    for label in ("Mosaic Report 2.5", "Mosaic-Report-2.5.0-Win64.zip", "Mosaic-Standard.zip",
+                  "Check ground truth", "Add to report", "Practice adding a batch", "update_results.csv",
+                  "Review findings", "findings.csv", "report_sections.csv"):
         if label not in html:
             raise ValueError(f"Missing tutorial text {label!r}")
     print("PASS tutorial sections, release filenames and internal links")

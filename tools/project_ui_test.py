@@ -66,8 +66,8 @@ def save_draft(page, path):
     measurements, _ = editable_tables(page)
     page.click("#outlineEdit")
     page.fill("#caption0", CAPTION)
-    page.uncheck("#show1")
-    page.click('[data-i="2"][data-move="-1"]')
+    page.uncheck("#show2")
+    page.click('[data-i="3"][data-move="-1"]')
     assert page.is_disabled("#coPDF")
     save_project(page, path)
     return measurements
@@ -76,7 +76,7 @@ def save_draft(page, path):
 def check_draft(page, path, measurements):
     open_project(page, path)
     assert page.input_value("#caption0") == CAPTION
-    assert not page.is_checked("#show2")
+    assert not page.is_checked("#show3")
     assert page.is_disabled("#coPDF") and page.is_disabled("#coDataZip")
     assert page.evaluate("window.reportAdditions.length") == 1
     assert page.locator("[data-run]").count() == 1
@@ -86,8 +86,8 @@ def check_draft(page, path, measurements):
     updated, recipe = editable_tables(page)
     assert updated == measurements
     layout = recipe["layout"]
-    assert layout[0]["caption"] == "Updated after reopening"
-    assert layout[2]["key"] == "markers" and not layout[2]["visible"]
+    assert layout[0]["key"] == "findings" and layout[0]["caption"] == "Updated after reopening"
+    assert layout[3]["key"] == "markers" and not layout[3]["visible"]
     print("PASS reopened a draft, updated its outline and retained analyses and measurements", flush=True)
     page.click("#project")
     with page.expect_download(timeout=TIMEOUT) as copy:

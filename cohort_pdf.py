@@ -195,9 +195,9 @@ def _overview(report, rows):
         if not ix:
             page.text(_L, y+38, 'Selected measurements', 13, bold=True)
             y = page.paragraph(y+59, 'First eligible measurement in each family, in report order. '
-                               'These examples are exploratory. The following pages show the full comparisons.'
+                               'These examples are exploratory. See results.csv for all comparisons.'
                                if not descriptive else 'First available measurement in each family. Values are means '
-                               'of patient summaries. The following pages detail the measurements.', size=9.6)
+                               'of patient summaries. See results.csv for all measurements.', size=9.6)
             selected = []
             for kind, title in _TITLES.items():
                 candidates = [r for r in rows if _kind(r)==kind and
@@ -588,7 +588,9 @@ def _groups(report):
         subset=[r for r in rows if _kind(r)==kind]
         weights=_weights(report["weights"]) if kind=="topic" and report.get("weights") else ()
         charts=(_interactions if kind in ("graph","pair") else _forests)(report,subset,kind)
-        yield kind,title,chain(weights,charts)
+        # A short report needs patient estimates before model loadings.
+        abbreviated=report.get("_publication", {}).get("format") in ("executive","scientific")
+        yield kind,title,chain(charts,weights) if abbreviated else chain(weights,charts)
     yield "sources","Source comparison",_sensitivity(report)
     if report.get("volcano"):
         yield "volcano","Volcano plots",chain.from_iterable(
@@ -609,6 +611,10 @@ def _pages(report):
     for block in report.get("_analyses",[]):
         parts[block["key"]]=(block["title"],block["pages"])
     if end:parts["methods"]=end
+    if report.get("_publication"):
+        from publication import compose
+        yield from compose(report, parts)
+        return
     layout=report.get("_layout",{})
     order=list(dict.fromkeys([*layout,*parts]))
     # An update may introduce panels that did not exist when the outline
@@ -646,7 +652,11 @@ def render(report, folder, figures=False):
     folder.mkdir(exist_ok=True,parents=True)
     if figures:
         (folder/'figures').mkdir(exist_ok=True)
-    metadata = dict(Title='Mosaic Report | '+report.get('_name','Cohort analysis'), Creator='Mosaic Report')
+    pub = report.get("_publication")
+    title = pub["title"] if pub else report.get('_name','Cohort analysis')
+    metadata = dict(Title='Mosaic Report | '+title, Creator='Mosaic Report')
+    if pub:
+        metadata['Subject'] = pub["format"].title() + ' report for research use'
     today = datetime.now(timezone.utc).strftime('%Y-%m-%d UTC')
     style = {'pdf.fonttype':42, 'font.family':'DejaVu Sans', 'text.parse_math':False,
              'axes.unicode_minus':True, 'savefig.facecolor':'white'}
@@ -654,7 +664,7 @@ def render(report, folder, figures=False):
     with _LOCK, mpl.rc_context(style), PdfPages(folder/'report.pdf',metadata=metadata) as pdf:
         for i,page in enumerate(_pages(report),1):
             try:
-                if figures and (page.fig.axes or report.get("_profile")):
+                if figures and (pub or page.fig.axes or report.get("_profile")):
                     base = folder/'figures'/f'plate-{i:02}'
                     page.fig.savefig(base.with_suffix('.pdf'),metadata=metadata)
                     page.fig.savefig(base.with_suffix('.png'),dpi=300)

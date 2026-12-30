@@ -4,6 +4,7 @@ from hashlib import sha256
 import io
 import json
 import os
+import time
 from pathlib import Path
 import zipfile
 
@@ -24,10 +25,19 @@ def check_tutorial(page, standard, *, save=None, restore=None):
         if error.count():
             raise AssertionError(error.first.inner_text())
 
+    last_download = 0.0
     def fetch(selector):
+        # Reopening ten precomputed reports can hit Chromium's burst limit.
+        # Pace real clicks, still require every file and compare its contents.
+        nonlocal last_download
+        remaining = .16 - (time.monotonic() - last_download)
+        if remaining > 0:
+            time.sleep(remaining)
         with page.expect_download(timeout=240000) as item:
             page.locator(selector).click()
-        return item.value.path().read_bytes()
+        data = item.value.path().read_bytes()
+        last_download = time.monotonic()
+        return data
 
     def screenshot(name):
         if os.environ.get("MOSAIC_SCREENSHOTS"):

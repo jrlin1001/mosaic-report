@@ -7,6 +7,33 @@ permissions:
   contents: read
 
 jobs:
+  reports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MPLBACKEND: Agg
+      MOSAIC_STUDIO_ONLY: "1"
+      MOSAIC_SCREENSHOTS: report-screens
+      MOSAIC_CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install --only-binary=:all: -r requirements.txt playwright
+      - name: Check report editor, exports and guide in Chrome
+        run: python tools/ui_test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Report-previews
+          path: report-screens/
+          if-no-files-found: ignore
+          retention-days: 7
+
   windows:
     runs-on: windows-latest
     timeout-minutes: 40

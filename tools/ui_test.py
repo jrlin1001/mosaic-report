@@ -53,7 +53,13 @@ def run(exe):
                     brand = page.locator("header .brand")
                     assert brand.is_visible() and brand.text_content().strip() == "Mosaic Report"
                     wait()
-                    page.locator("#coDemo").wait_for()
+                    page.locator("#mode-cohort").wait_for()
+                    assert page.locator("#coDemo").is_hidden()
+                    if os.environ.get("MOSAIC_STUDIO_ONLY")=="1":
+                        from studio_ui_test import check_studio
+                        check_studio(page)
+                        assert not errors,errors
+                        return
                     click("mode-cohort")
                     click("coDemo")
                     page.locator("#coRun").wait_for()

@@ -1,25 +1,28 @@
-# Mosaic Report
+# Mosaic Report 2.0
 
-[Legacy Windows v0.1.0](https://github.com/jrlin1001/mosaic-report/releases/download/v0.1.0/Mosaic-Analyze-0.1.0-Win64.zip) · [Release and checksum](https://github.com/jrlin1001/mosaic-report/releases/tag/v0.1.0) · [Build and tests](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml)
+[Download for Windows x64](https://github.com/jrlin1001/mosaic-report/releases/download/v2.0.0/Mosaic-Report-2.0.0-Win64.zip) · [Release notes and checksum](https://github.com/jrlin1001/mosaic-report/releases/tag/v2.0.0) · [Tutorial](docs/TUTORIAL.md) · [Build and tests](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml)
 
-Mosaic Report (`mosaic-report`) compares patient cohorts, analyzes spatial patterns and exports scientific figures from multiplex imaging studies. It runs locally with [Mosaic Data](https://github.com/jrlin1001/mosaic-data) tables. The maps use numeric cell centroids. The application contains no image viewer, image review, mask segmentation, channel controls or cell gallery.
+Mosaic Report turns single-cell tables from multiplexed tissue imaging into illustrated PDFs and downloadable CSVs. Run it locally with a CSV, a collection of sections, or [Mosaic Data](https://github.com/jrlin1001/mosaic-data) exports containing gates, ROIs and QC. Maps use cell centroids. Use Mosaic Data for image review and annotation.
 
-The project was previously called Mosaic-analyze. Existing tables, manifests and H5AD metadata remain compatible. The published v0.1.0 ZIP still uses the original **MosaicAnalyze.exe** launcher. The instructions below describe the development build.
+Extract the entire ZIP and launch **MosaicReport.exe**. Open **Report** and choose a question. The bundled MCMICRO Exemplar-001 cells let you try all three modes with **Use loaded cells**.
 
-<details>
-<summary>Explore view in the original v0.1.0 release</summary>
+| Report | Question | Check with Exemplar-001 |
+| --- | --- | --- |
+| **Single slide** | Which markers and cell classes are present in this section? | With QC off, 2,198 of 10,991 cells pass the example CD45 gate. |
+| **Compare ROIs** | How do regions differ within the same section? | Four overlapping ROIs contain 1,492 distinct cells. The first two differ by 72.2 percentage points for CD45. |
+| **Cohort** | How do sections contribute to a patient, group or paired visit? | The original and two copies produce three sections and one patient. Use descriptive reporting. |
 
-![Exemplar-001 with CD45-positive cells and contours linked to a UMAP by CellID](docs/explore.png)
+## Include an analysis
 
-</details>
+Choose **Add to report** beside a plot or result in Explore, Populations, Compare, Spatial, Analyze, Immune scores or Figures. To start from a preview, click **+ Add analysis**. A saved result retains its original section, filters and settings. Use a matching section for slide and ROI reports. Return to **Report**, choose **Edit outline** and reorder, caption or hide sections. Choose **Update report** to refresh the preview and downloads. You can also collect analyses before generating the first preview.
 
-## Windows development build · 1.2.0
+Download the PDF, individual CSVs or the **Coded tables** ZIP. Optional figure exports include PDF, PNG and JPG. Check captions, marker names and every file before sharing. Captions are included as entered. Hiding a core PDF section can leave its source tables in the ZIP.
 
-The [Windows standalone workflow](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) attaches a tested build to each successful run. Sign in to GitHub, open the latest successful run and download **Mosaic-Report-1.2.0-Win64** under Artifacts. Extract the artifact and then the Win64 ZIP inside. The workflow checks the extracted executable in Chrome and uploads the build and checksum. The legacy release above remains v0.1.0. Use the workflow artifact for the reporting features.
+The draft is local to the session. Save the recipe, source data and any fitted models separately. Recreate added analyses when repeating a report from a recipe. The [illustrated tutorial](docs/index.html) is bundled in the app and opens from **Tutorial**.
 
 ## From a single-cell table to a cohort report
 
-Start in **Report**. The full workflow runs in Mosaic Report. Use Mosaic Data first if you want to check cells on images, draw regions, or review gating and QC interactively.
+Start in **Report → Cohort**. The full workflow runs in Mosaic Report. Use Mosaic Data first if you want to check cells on images, draw regions, or review gating and QC interactively.
 
 ```mermaid
 flowchart TD
@@ -94,8 +97,8 @@ These three import checks cover whole sections in the selected analysis, before 
 
 ## Generate a cohort report
 
-1. Open **Report → Try prepared IFM and LDA → Generate report** to run a simulated cohort with 12 independent patients, two sources, explicit regions, IFM1 and IFM2, spatial LDA and graph interactions. Inspect any page with the page selector. This example is separate from the three identical Exemplar fields in Explore.
-2. For a real study, choose **Report → Choose files** for slide summaries. For cell data, choose **Report → Import cells** or **Data → Prepare report** for loaded tables. The prepared IFM and LDA example leaves the current cell workspace intact.
+1. Open **Report → Cohort → Try prepared IFM and LDA → Generate report** to run a simulated cohort with 12 independent patients, two sources, explicit regions, IFM1 and IFM2, spatial LDA and graph interactions. Inspect any page with the page selector. This example is separate from the three identical Exemplar fields in Explore.
+2. For a real study, choose **Report → Cohort → Choose files** for slide summaries. For cell data, choose **Report → Cohort → Import cells** or **Data → Prepare report** for loaded tables. The prepared IFM and LDA example leaves the current cell workspace intact.
 3. Choose two independent groups, paired visits, or descriptive summaries. Confirm the order of A and B. Select the primary source and optionally compare individual sources and the pooled set. Set a minimum eligible cell count, sections to average within each patient and regions to include. Test the same comparison after changing the repeat rule to check sensitivity.
 4. Select **Generate report**. Review scope and counts, caveats, aligned forest plots, patient dots, co-expression, topics, interactions, optional immune scores and methods. Available modules and table length determine the page count. Enable volcano plots or separate figures before generating the report. Figures export as vector PDF and 300 dpi PNG and JPG plates.
 5. Save **PDF**, **Recipe**, and where appropriate **Coded tables**. Each run stays separate until the server closes. The ZIP contains aggregate results, coded patient and section measurements, model outputs where available, checksums and run settings. The recipe stores decisions, not the data. Reopen the inputs and use **Load recipe** to rerun. Recheck coded group and source assignments, especially if the set of labels changes. Use the previous-run selector for numerical changes within a session.
@@ -156,7 +159,7 @@ These are research image feature models from [Lin et al., Nature Cancer 2023, Fi
 
 1. Extract the **entire ZIP** to a short writable path such as `C:\Mosaic`. Keep the runtime folder beside **MosaicReport.exe**. The x64 launcher is unsigned and includes Python, numerical libraries and the demo. You need a modern browser. No separate Python installation is required.
 2. Open **MosaicReport.exe** and keep the console open. The app launches a temporary session at a unique address on 127.0.0.1. If the browser stays closed, open the address printed in the console.
-3. Try **Report → Try prepared IFM and LDA → Generate report**. For the original cell workflow, in **Explore**, click **CD45pECADp**. Both the cell map and UMAP highlight 510 cells. Drag a rectangle or lasso to change the selection. Shift adds and Alt subtracts. The sidebar population and QC filters change the displayed scope. Highlighting cells leaves the denominator unchanged.
+3. Try **Report → Cohort → Try prepared IFM and LDA → Generate report**. For the original cell workflow, in **Explore**, click **CD45pECADp**. Both the cell map and UMAP highlight 510 cells. Drag a rectangle or lasso to change the selection. Shift adds and Alt subtracts. The sidebar population and QC filters change the displayed scope. Highlighting cells leaves the denominator unchanged.
 4. In **Spatial**, click **Run analysis**. The demo uses one training section and two application sections. Inspect areas, clusters, distances and topics in the map selector. Select **Save model** to reuse the fitted LDA model.
 5. Select **+ Figure** on a plot. Add another plot, then open **Figures** to set dimensions, preview the layout and export it. Use **Export data → Entire batch** for the tables, models and analysis settings.
 6. Save your outputs before quitting. Use **? → Stop local session**, or press Ctrl+C in the console. Closing the tab alone leaves the local server running. The app keeps working data in memory and temporary storage for this session. Input files are never edited.
@@ -165,7 +168,7 @@ These are research image feature models from [Lin et al., Nature Cancer 2023, Fi
 
 | Tab | Tasks |
 | --- | --- |
-| Report | Open a cohort, configure comparisons, run analysis, review previous results and save a PDF. |
+| Report | Build a slide, ROI or cohort report, add analyses, edit the outline, preview the PDF and download tables. |
 | Data | Import files, folders or a batch manifest. Map IDs and coordinates, edit sample metadata, join additional columns by ID, import ROI geometry and run QC. |
 | Explore | Link two histograms, scatter, density, embedding or spatial plots to a cell table. Zoom, pan, brush, lasso, save a population or export the selected rows. **Analyze** opens embedding, clustering and interaction tools. |
 | Populations | Preview and apply 1D and 2D gates, use per-slide thresholds, combine sets with AND, OR or EXCEPT, assign phenotypes and annotate clusters. Rule-based sets follow gate changes. Saved ID selections remain fixed. |

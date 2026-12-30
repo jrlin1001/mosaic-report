@@ -109,4 +109,13 @@ def check_studio(page):
     print("PASS Exemplar cohort, three copies, 32973 cells, one patient and descriptive results")
     response=page.request.get(page.url.rstrip('/')+'/tutorial')
     assert response.ok and 'Add to report' in response.text()
-    print("PASS offline tutorial")
+    guide=page.context.new_page()
+    guide.goto(response.url)
+    assert guide.locator("h1").inner_text()=="From single cells to a report"
+    for width in (1366,390):
+        guide.set_viewport_size({"width":width,"height":900})
+        assert guide.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        if os.environ.get("MOSAIC_SCREENSHOTS"):
+            guide.screenshot(path=Path(os.environ["MOSAIC_SCREENSHOTS"])/f"tutorial-{width}.png")
+    guide.close()
+    print("PASS offline tutorial, desktop and mobile")

@@ -14,7 +14,7 @@ import tables as cells
 from spatial import run_spatial
 
 BASE = Path(__file__).resolve().parent
-VERSION = "2.4.0"
+VERSION = "2.5.0"
 META = ("dataset", "slideName", "section", "patient", "sample", "timepoint", "cohort", "x", "y", "units", "role", "um_per_unit", "source", "batch", "response")
 KEY = META[:3]
 

@@ -252,4 +252,8 @@ def run(exe, scenario=None):
 if __name__=="__main__":
     options=argparse.ArgumentParser()
     options.add_argument("--exe")
-    run(options.parse_args().exe)
+    executable = options.parse_args().exe
+    run(executable)
+    if not os.environ.get("MOSAIC_TUTORIAL_ZIP"):
+        from publication_ui_test import exercise
+        run(executable, exercise)

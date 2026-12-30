@@ -36,6 +36,20 @@ class Reports(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.w=Workspace(Path(temp.name))
 
+    def test_single_gates_and_joint_calls_in_csv_and_mat(self):
+        gates = ["Trop2p", "EpCAMp", "pERKp", "pS6p", "Trop2pEpCAMp", "CD3epCD8ap", "Ap_Bp"]
+        csv = ("slideName,patient_id,GroupCount," + ",".join("mean_" + k for k in gates)
+               + "\nSlide1,P1,20," + ",".join(["0.25"] * len(gates)) + "\n").encode()
+        buf = BytesIO()
+        savemat(buf, dict(slideName="Slide1", patient_id="P1", region="Whole",
+                          GroupCount=20, feature=np.array(gates, dtype=object),
+                          fraction=np.full(len(gates), .25)))
+        for name, data in [("Whole.csv", csv), ("Cohort.mat", buf.getvalue())]:
+            with self.subTest(name=name):
+                values = read_summaries([(name, data, "")])["rows"][0]["values"]
+                self.assertEqual(set(values), {"gate:" + k for k in gates[:4]} |
+                                 {"double:" + k for k in gates[4:]})
+
     def test_partition(self):
         files=[("Whole.csv",study(),""),("OtherRegion.csv",study(60),""),("TumorRegion.csv",study(40),"")]
         self.assertEqual(len(read_summaries(files)["rows"]),15)

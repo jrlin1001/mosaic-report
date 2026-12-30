@@ -1,18 +1,27 @@
-# Mosaic Report 2.4
+# Mosaic Report 2.5
 
-**[Open the illustrated 2.4 tutorial](docs/TUTORIAL.md)** · [Compare regions](docs/TUTORIAL.md#compare-regions-across-slides) · [Add a batch](docs/TUTORIAL.md#add-a-batch-to-a-saved-cohort) · [Windows releases](https://github.com/jrlin1001/mosaic-report/releases)
+[Windows x64 ZIP](https://github.com/jrlin1001/mosaic-report/releases/download/v2.5.0/Mosaic-Report-2.5.0-Win64.zip) · [SHA-256](https://github.com/jrlin1001/mosaic-report/releases/download/v2.5.0/Mosaic-Report-2.5.0-Win64.zip.sha256) · [Illustrated tutorial](https://jrlin1001.github.io/mosaic-report/) · [Offline guide](https://github.com/jrlin1001/mosaic-report/releases/download/v2.5.0/Mosaic-Report-Tutorial.html)
 
 Mosaic Report turns single-cell tables from multiplexed tissue imaging into illustrated PDFs and downloadable CSVs. Run it locally with a CSV, a collection of sections, or [Mosaic Data](https://github.com/jrlin1001/mosaic-data) exports containing gates, ROIs and QC. Maps use cell centroids. Use Mosaic Data for image review and annotation.
 
-## Get started with 2.4
+## Get started with 2.5
 
-The [GitHub tutorial](docs/TUTORIAL.md) matches this source tree. If [GitHub Pages](https://jrlin1001.github.io/mosaic-report/) shows an earlier version, use the GitHub tutorial or open `docs/index.html` in the [source ZIP](https://github.com/jrlin1001/mosaic-report/archive/refs/heads/main.zip) after extracting it.
+Choose a template to select figures automatically and draft up to three findings from your measurements. [See what changed](docs/Release-2.5.0.md).
 
-- **Windows x64** — Look for **v2.4.0** under [Releases](https://github.com/jrlin1001/mosaic-report/releases). Download `Mosaic-Report-2.4.0-Win64.zip` and compare `Get-FileHash .\Mosaic-Report-2.4.0-Win64.zip -Algorithm SHA256` with the matching `.sha256` file. The unsigned launcher includes Python.
-- **From source** — If v2.4.0 is missing from Releases, [run the source with Python 3.12](#run-from-source) or [build and test the Windows ZIP locally](docs/Windows-local.md). An older release will lack the new exercises.
-- **Release checks** — [View the Windows and browser tests](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) and [read the 2.4 changes](docs/Release-2.4.0.md).
+1. Download the [Windows package](https://github.com/jrlin1001/mosaic-report/releases/download/v2.5.0/Mosaic-Report-2.5.0-Win64.zip) and [checksum](https://github.com/jrlin1001/mosaic-report/releases/download/v2.5.0/Mosaic-Report-2.5.0-Win64.zip.sha256). In PowerShell, run `Get-FileHash .\Mosaic-Report-2.5.0-Win64.zip -Algorithm SHA256` and match the result to the checksum.
+2. Extract the entire Windows ZIP to a writable folder. Start **MosaicReport.exe** and keep the console open. The unsigned launcher includes Python and opens the app locally in your browser.
+3. Select **Report → Try Mini** to use the built-in study, or download the [Standard cohort](https://github.com/jrlin1001/mosaic-report/releases/download/v2.5.0/Mosaic-Standard.zip) and choose **Open Standard ZIP**. Leave the study ZIP intact.
 
-Extract the entire Windows ZIP and run **MosaicReport.exe**. Keep the console open. Choose **Report → Try Mini** to start the built-in tutorial. The exercises run locally in a separate workspace and leave your loaded cells intact.
+For other systems, [run from source](#run-from-source). To reproduce the Windows package, follow the [build and test instructions](docs/Windows-local.md).
+
+### Assemble a report
+
+1. Save any open project. Select **Report → Try Mini → Try an editable cohort → Compare regions across slides**. This replaces the current cell workspace.
+2. Choose **Cohort overview** and **Scientific report**, then generate a report. Choose **Executive summary** for up to two automatic pages, **Scientific report** for up to ten, or **Comprehensive report** for all pages. Your manual selections and added analyses can extend a short report.
+3. Open **Edit outline & findings**. Verify the source CSV and row for each statement. Change the text, restore the original or hide a finding. Use the arrows and checkboxes to arrange figures. Select **Update report**.
+4. Download the PDF and **Coded tables**. Inspect `findings.csv` for evidence and edits, and `report_sections.csv` for page ranges and selection decisions. Check all wording and identifiers before sharing.
+
+[Try the template exercise](docs/TUTORIAL.md#choose-a-template-and-review-findings). The guided Mini and Standard exercises keep their predefined designs for comparison with ground truth.
 
 ## Compare regions and grow a cohort
 
@@ -67,7 +76,7 @@ The main workspace includes MCMICRO Exemplar-001 cells. In a new session, choose
 
 ## Include an analysis
 
-Choose **Add to report** beside a plot or result in Explore, Populations, Compare, Spatial, Analyze, Immune scores or Figures. To start from a preview, click **+ Add analysis**. A saved result retains its original section, filters and settings. Use a matching section for slide and ROI reports. Return to **Report**, choose **Edit outline** and reorder, caption or hide sections. Choose **Update report** to refresh the preview and downloads. You can also collect analyses before generating the first preview.
+Choose **Add to report** beside a plot or result in Explore, Populations, Compare, Spatial, Analyze, Immune scores or Figures. To start from a preview, click **+ Add analysis**. A saved result retains its original section, filters and settings. Use a matching section for slide and ROI reports. Return to **Report**, choose **Edit outline & findings** and reorder, caption or hide sections. Choose **Update report** to refresh the preview and downloads. You can also collect analyses before generating the first preview.
 
 Download the PDF, individual CSVs or the **Coded tables** ZIP. Optional figure exports include PDF, PNG and JPG. Check captions, marker names and every file before sharing. Captions are included as entered. Hiding a core PDF section can leave its source tables in the ZIP.
 
@@ -158,12 +167,13 @@ These three import checks cover whole sections in the selected analysis, before 
 
 ### Add a batch to a study
 
-In the same local session, choose **Choose another cohort** and load the original and added sections together. Use consistent patient IDs and label each source and batch. Load the earlier recipe, review the comparison labels and select the prior run under **Output**. To keep scores comparable, attach the previous **fitted.npz** for spatial LDA and use **Saved reference** with the earlier IFM **reference.json**. Enable the source comparison to see both the original and expanded cohorts.
+Open the saved cell-based cohort and choose **Add a batch**. Review patient links, duplicate sections, gates, regions and visit labels. Confirm the proposed additions and check the update summary against the earlier report. The original report stays in the history. Review regenerated findings before sharing the new version.
 
-Existing labels keep their codes within the session. The earlier run stays available in the history. The new coded ZIP includes **changes.csv** when results change. The app blocks comparisons when a previous source or batch disappears, or when topic, IFM or graph definitions no longer match. For summaries with only topic fractions, omit topics from the run comparison if the underlying model cannot be verified.
+For a manual comparison, load both sets of sections together under **Choose another cohort**, reuse the earlier recipe and frozen models, and select the prior run under **Output**. The coded ZIP includes **changes.csv** when results change. For summary tables, omit topic comparisons if the original fitted model cannot be verified.
 
 ### Accepted inputs
 
+- **Gate names** — Single-marker calls such as `Trop2p`, `EpCAMp` and `pERKp` belong to the single-gate family. For co-expression, include both component gate columns alongside their combined call, or separate the two names with `+` or `_`, as in `Trop2p+EpCAMp`. Legacy CD pairs such as `CD3epCD8ap` are recognized directly. Family assignment affects adjustment for multiple testing. Rerun older analyses if these assignments changed.
 - Use the same patient key across files and sources. **Whole.csv** needs one row per slide, with **slideName**, **patient_id** (or **patient** or **patient_provider_label**), **GroupCount** and measurements. Use **Response** or **cohort** to define groups. Optional columns include sample, source, batch, timepoint and section. A missing sample ID defaults to the slide name. Patient and slide IDs are required.
 - Add **InsideROI.csv** and **OutsideROI.csv**, or set the **scope** column to Whole, InsideROI or OutsideROI. Empty regions are omitted. Counts and count-weighted fractions must reconstruct whole tissue when both regions are supplied. Missing regions remain unavailable. Report measurements include mean_CD3ep, mean_CD3epCD8ap, mean_topic1 and similar fractions in [0,1]. Imported mean_IFM1 and mean_IFM2 must be complete 0–4 scores. Summary rows cannot recover cell positions, refit LDA or compute new immune scores.
 - A coded input ZIP can contain the three CSVs and **Cohort.mat**. Only these four names are read. The results ZIP is a separate output format. Portable MATLAB v5 summaries use string vectors slideName, patient_id, Response, feature (without mean_ prefix) and region, GroupCount [slide, region] and fraction [slide, feature, region]. Optional **arrayClusterScore** is [reference, query, slide] with **labelp** in matching marker order. Optional topicWeights [marker, topic] uses topicMarkers. Pair-only MAT files require matching whole-slide CSVs. Use a trusted numerical export, not an entire v7.3 workspace. No MATLAB script is executed.

@@ -40,9 +40,9 @@
    markers:study.mosaic?.sections?gates:gates.slice(0,32),
    roi:study.mosaic?.rois?.[0]?.value||first(['ROI','ROI_ID']),qc:study.mosaic?.qc===study.sections,graph:syn,
    phenotype:first(['Phenotype','Cluster','phenotype']),distance:30,permutations:99,
-   lda:syn,topics:syn?4:16,window:syn?100:200,lda_markers:copies?fields.filter(c=>/^Group\d+$/.test(c)):gates.filter(k=>!/.+p[A-Z].*p$/.test(k)),
+   lda:syn,topics:syn?4:16,window:syn?100:200,lda_markers:copies?fields.filter(c=>/^Group\d+$/.test(c)):gates.filter(k=>!study.joint_gates?.includes(k)),
    ifm:syn,ifm_config:{model:'both',regions:'column',column:first(['IFM_Region','CT_IM','Compartment','Region']),ct:'1',im:'2',method:'median',markers:{}},
-   volcano:false,figures:false};
+   volcano:false,figures:false,publication:studio.defaults('cohort')};
   if(state.cfg.a===state.cfg.b)state.cfg.b=values.find(x=>x!==state.cfg.a);
  }
  async function inspect(kind,files=[],prepare=false,{rawExample=false}={}){
@@ -90,7 +90,7 @@
   const importing=raw=>mosaicImport(()=>visit(raw),raw,studio.mode()!=='cohort');
   bind('coBatch',()=>importing(false));
   bind('coData',()=>importing(true));
-  bind('coDemo',()=>{studio.reset();return inspect('demo')});
+  bind('coDemo',()=>{if(!studio.canReplaceDraft())return;studio.reset();return inspect('demo')});
   studio.selectMode(studio.mode());
   bind('coExampleCSV',async()=>download(await api({action:'cell_example_csv'})));
   bind('coWalk',async()=>{
@@ -156,6 +156,7 @@
    group('coGraphFields','Interaction settings','<div class="three">'+sel('coPheno','Phenotype',regionCols,q.phenotype)+input('coDistance','Maximum edge (µm)',q.distance,'number')+input('coPerm','Permutations',q.permutations,'number')+'</div><p class="small">Delaunay contacts and shuffled labels stay within each section and region.</p>');
   host.innerHTML='<div class="bar">'+title('Design the comparison',types[s.kind]+' · Counts before filtering')+'<div class="row">'+btn('coTemplate','Load recipe')+btn('coRun','Generate report','primary')+'</div></div>'+
    '<input type="file" id="coJSON" accept=".json" hidden>'+metrics(s)+native+
+   '<div class="panel pub-form" id="publicationControls"></div>'+
    (s.review?'<div class="row">'+btn('coRevisit','Review cells and cutoffs','flat')+'<span class="small">'+s.review.repeats+' patients with repeated sections · '+s.review.paired+' with multiple visits</span></div>':'')+
    (state.holdout?'<div class="tip row"><span>Generate this initial report, then choose Add a batch and select the held-out ZIP.</span>'+btn('practiceZIP','Held-out ZIP','mini')+'</div>':'')+
    (rules.length?'<div class="small">Report gates · '+rules.map(r=>esc(r.marker+' '+r.op+' '+r.threshold)).join(' · ')+'</div>':'')+
@@ -174,7 +175,8 @@
    '<div class="row right">'+btn('coBack','Change input','flat')+btn('coBottom','Generate report','primary')+'</div>';
   if($('practiceZIP'))bind('practiceZIP',()=>download(state.holdout));
   readRegions=$('regionPanel')?window.regionEditor($('regionPanel'),s,q):null;
-  studio.list();arms();change('coMode',arms);
+  studio.list();arms();studio.configurePublication(q);
+  change('coMode',()=>{arms();studio.configurePublication(q)});
   if(!summary){
    const toggle=()=>{
     $('coStandard').hidden=val('coIFMModel')==='custom';$('coCustom').hidden=!$('coStandard').hidden;
@@ -188,9 +190,9 @@
   $('coJSON').onchange=async()=>{
    try{
     let cfg=JSON.parse(await $('coJSON').files[0].text());
-    if(!['1.0.0','1.1.0','1.2.0','2.0.0','2.1.0','2.2.0','2.3.0','2.4.0'].includes(cfg.version)||cfg.kind!==s.kind||!Array.isArray(cfg.scopes)||!Array.isArray(cfg.families))throw Error('Select a compatible v1 or v2 recipe from this input type.');
+    if(!['1.0.0','1.1.0','1.2.0','2.0.0','2.1.0','2.2.0','2.3.0','2.4.0','2.5.0'].includes(cfg.version)||cfg.kind!==s.kind||!Array.isArray(cfg.scopes)||!Array.isArray(cfg.families))throw Error('Select a compatible v1 or v2 recipe from this input type.');
     const orig=state.cfg;
-    try{state.cfg={...orig,preparation:null,regional:null,...cfg,regionalDraft:null,regionAliases:{},reviewRegions:!!cfg.regional};state.model=null;goStep(2)}catch(e){state.cfg=orig;goStep(2);throw Error('This recipe could not be loaded.')}
+    try{state.cfg={...orig,preparation:null,regional:null,publication:null,layout:[],...cfg,reselect:false,regionalDraft:null,regionAliases:{},reviewRegions:!!cfg.regional};state.model=null;goStep(2)}catch(e){state.cfg=orig;goStep(2);throw Error('This recipe could not be loaded.')}
     toast('Check group and ROI codes, roles and models. Re-add any saved analyses.')
    }catch(e){fail(e)}
   };
@@ -201,6 +203,7 @@
   const cfg={mode:val('coMode'),a:val('coA'),b:val('coB'),timepoint:val('coVisit'),repeat:val('coRepeat'),
    primary:val('coSource'),sensitivity:checked('coSensitivity'),min_cells:num('coMin'),scopes:checkedValues('scopes'),
    volcano:checked('coVolcano'),figures:checked('coFigures')};
+  if(q.publication)cfg.publication={template:q.publication.template,format:q.publication.format};
   state.prior=val('coPrev');
   if(s.kind==='summary')cfg.families=checkedValues('families');
   else{
@@ -225,9 +228,10 @@
    }
   }
   if(back){Object.assign(q,cfg);if(!saveOnly)goStep(1);return}
+  if(!studio.canReplaceDraft())return;
   await busy('Generating cohort report…',async()=>{
    const entry=await api({action:'cohort_run',settings:cfg,token:s.token,previous:state.prior,
-    ...(s.kind==='cells'?studio.payload():{}),layout:studio.cleanLayout(q),
+    ...(s.kind==='cells'?studio.payload():{}),layout:studio.cleanLayout(q),reselect:!!q.reselect,
     lda_model:cfg.lda?state.model?.data:null});
    q.regional=cfg.regional||null;
    if(q.regional)entry.regionAliases=q.regionAliases||{};
@@ -237,7 +241,7 @@
  }
  function selectRun(entry){
   state.history.unshift(entry);state.selected=entry.id;state.token=entry.id;state.page=0;
-  if(!entry.request)state.cfg={...state.cfg,...entry.recipe};
+  if(!entry.request)state.cfg={...state.cfg,publication:null,...entry.recipe,reselect:false};
   studio.reset(entry.added)
  }
  function finish(entry){selectRun(entry);goStep(3)}
@@ -300,7 +304,7 @@
   studio.outline(host,r,bind,finish,turn);
   $('coEdit').hidden=!r.request&&state.token!==r.id;
   bind('coEdit',()=>r.request?studio.open(r.section,()=>goStep(4),structuredClone(r.recipe)):goStep(2));
-  bind('coNew',()=>{studio.reset();state.study=null;state.token=null;goStep(0)})
+  bind('coNew',()=>{if(!studio.canReplaceDraft())return;studio.reset();state.study=null;state.token=null;goStep(0)})
  }
  // Tutorial runs live in an isolated workspace. Keep their files, labels and
  // history separate from the user's data and draft.
@@ -333,6 +337,7 @@
   })
  }
  async function practice(holdout){
+  if(!studio.canReplaceDraft())return;
   if(!confirm('Replace the cell workspace with these simulated sections and leave the guided tutorial? Save the current project first to keep your data and tutorial progress.'))return;
   await busy('Preparing the editable cohort…',async()=>{
    const loaded=await api({action:'demo_copy',token:demo.study.token,holdout});
@@ -452,7 +457,7 @@
   $('rail').innerHTML='<div class="cap">Report workflow</div><div class="co-steps">'+
    (studio.mode()==='cohort'?stepNames.map((t,i)=>[i,t]):[[0,'Start'],[4,'Measurements'],[3,'Report & tables']]).map(([i,t],n)=>'<button class="railItem '+(state.step===i?'active':'')+'" data-step="'+i+'" '+(i===4&&(!studio.current()||studio.current().q.mode!==studio.mode())||i===1&&!state.study?.review||i===2&&!state.study||i===3&&!run()?'disabled':'')+'><b>'+(n+1)+'</b>'+esc(i===0?'Start':t)+'</button>').join('')+'</div><hr>'+
    '<div class="cap">Session runs</div>'+(h.length?h.map(r=>'<button class="railItem '+(r===run()&&state.step===3?'active':'')+'" data-run="'+esc(r.id)+'"><span>'+esc(types[r.recipe.kind])+'<br><small>'+esc(r.id)+' · '+r.pages.length+' pages</small></span></button>').join(''):'<p class="small">Completed reports appear here. Save the project to keep them.</p>')+
-   '<hr><p class="tiny">Mosaic Report 2.4.0<br>Local analysis · Research use</p>';
+   '<hr><p class="tiny">Mosaic Report 2.5.0<br>Local analysis · Research use</p>';
   $('rail').querySelectorAll('[data-step]').forEach(el=>el.onclick=async()=>{
    const i=Number(el.dataset.step);
    if(i===state.step)return;
@@ -464,7 +469,14 @@
     goStep(i);
    }catch(e){fail(e)}
   });
-  $('rail').querySelectorAll('[data-run]').forEach(el=>el.onclick=()=>{state.selected=el.dataset.run;state.page=0;studio.restore(run());goStep(3)});
+  $('rail').querySelectorAll('[data-run]').forEach(el=>el.onclick=()=>{
+   if(state.selected===el.dataset.run){
+    if(state.step!==3){studio.setMode(run().request?run().recipe.kind:'cohort');goStep(3)}
+    return
+   }
+   if(!studio.canReplaceDraft())return;
+   state.selected=el.dataset.run;state.page=0;studio.restore(run());goStep(3)
+  });
  }
  window.projectReports={
   hasWork:()=>!!(state.step||state.study||state.history.length||studio.current()||studio.added()||demo),

@@ -100,7 +100,16 @@ def check_tutorial(page, standard, *, save=None, restore=None):
                 for name in z.namelist():
                     snapshots[size, case, "tables", name] = sha256(z.read(name)).digest()
                 recipe = json.loads(z.read("recipe.json"))
-                assert recipe["version"] == "2.4.0" and recipe["qc"]
+                assert recipe["version"] == "2.5.0" and recipe["qc"]
+                assert recipe["publication"]["format"] == "scientific"
+                assert recipe["layout"][0]["key"] == "findings"
+                assert z.read("findings.csv") == fetch('[data-csv="findings.csv"]')
+                assert z.read("report_sections.csv") == fetch('[data-csv="report_sections.csv"]')
+                for finding in csv.DictReader(io.StringIO(z.read("findings.csv").decode("utf-8-sig"))):
+                    evidence = list(csv.DictReader(io.StringIO(z.read(finding["source"]).decode("utf-8-sig"))))
+                    source = evidence[int(finding["row"]) - 1]
+                    assert finding["feature"] == source.get("feature", source.get("marker"))
+                    assert float(finding["a"]) == float(source.get("a", source.get("value")))
                 assert z.read("measurements.csv") == fetch('[data-csv="measurements.csv"]')
                 if case in ("slide", "roi"):
                     assert recipe["kind"] == case and recipe["saved_analyses"] == 3

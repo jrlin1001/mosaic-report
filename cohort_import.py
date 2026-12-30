@@ -29,6 +29,20 @@ def check_name(name):
     return name
 
 
+def joint_gate(key, columns=()):
+    """Recognize two gates, without splitting marker names like Trop2p or EpCAMp."""
+    if not key.endswith("p"):
+        return False
+    # Some legacy summaries only export the joint CD call. Other panels
+    # can use a separator or supply the constituent gate columns.
+    if re.fullmatch(r"CD[0-9]+[a-zA-Z]*pCD[0-9]+[a-zA-Z]*p", key):
+        return True
+    if re.fullmatch(r".+p[_+]+[A-Za-z0-9].*p", key):
+        return True
+    return any(key[:i] in columns and key[i:] in columns
+               for i in range(2, len(key)-1) if key[i-1] == "p")
+
+
 def feature(col):
     if not col.startswith("mean_"):
         return None
@@ -40,7 +54,7 @@ def feature(col):
         return "ifm:" + key.upper()
     if not key.endswith("p") or UNSAFE.search(key):
         return None
-    return ("double:" if re.search(r"p[A-Z0-9].*p$", key) else "gate:") + check_name(key)
+    return ("double:" if joint_gate(key) else "gate:") + check_name(key)
 
 
 def file_scope(name):
@@ -218,6 +232,14 @@ def read_summaries(files):
             if any(abs(v-other["values"].get(k, -1)) > 2e-5 for k,v in r["values"].items()):
                 raise ValueError("MAT and CSV values are inconsistent.")
     rows = rows or saved
+    # Use the same family in all tissue scopes, including sparse exports
+    # that only contain the component columns in the whole slide.
+    names = {k.split(":", 1)[1] for row in rows for k in row["values"]
+             if k.startswith(("gate:", "double:"))}
+    pairs_by_name = {"gate:" + k: "double:" + k for k in names if joint_gate(k, names)}
+    if pairs_by_name:
+        for row in rows:
+            row["values"] = {pairs_by_name.get(k, k): v for k, v in row["values"].items()}
     partial = validate(rows)
     methods = ["Slide summaries use recorded fractions. Inside and outside counts and weighted fractions are checked when both are present."]
     if pairs:

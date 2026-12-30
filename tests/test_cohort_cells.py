@@ -33,6 +33,21 @@ class ReportCells(unittest.TestCase):
                         lda=True, lda_markers=["CD3ep", "SMAp", "CD8ap"], topics=3, window=100,
                         ifm=True, graph=True, phenotype="Phenotype", distance=40, permutations=9)
 
+    def test_gate_names_with_internal_p_and_joint_calls(self):
+        s = self.cells[0]
+        singles = ["Trop2p", "EpCAMp", "pERKp", "pS6p", "Hsp70p"]
+        for name in singles:
+            s.df[name] = s.df.CD3ep
+        s.df["Trop2pEpCAMp"] = s.df.Trop2p * s.df.EpCAMp
+        data = from_cells([s], dict(markers=singles+["Trop2pEpCAMp"]), self.folder)
+        self.assertEqual(set(data["rows"][0]["values"]),
+                         {"gate:" + n for n in singles} | {"double:Trop2pEpCAMp"})
+        w = Workspace(self.folder)
+        w.sections[s.meta["id"]] = s
+        info = w.dispatch(dict(action="cohort_inspect", kind="cells"))
+        self.assertIn("Trop2pEpCAMp", info["joint_gates"])
+        self.assertFalse(set(singles).intersection(info["joint_gates"]))
+
     def test_whole_and_roi_audits_no_mutation(self):
         original = self.cells[0].df.copy()
         result = from_cells(self.cells, self.cfg, self.folder)

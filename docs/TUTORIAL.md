@@ -1,12 +1,12 @@
-# Mosaic Report 2.4 · From single cells to a report
+# Mosaic Report 2.5 · From single cells to a report
 
-[Mini](#run-the-built-in-mini-tutorial) · [Save and reopen](#save-and-reopen-the-mini-report) · [Standard](#explore-the-downloadable-standard-cohort) · [Compare regions](#compare-regions-across-slides) · [Add a batch](#add-a-batch-to-a-saved-cohort) · [Export](#edit-and-export)
+[Mini](#run-the-built-in-mini-tutorial) · [Save and reopen](#save-and-reopen-the-mini-report) · [Standard](#explore-the-downloadable-standard-cohort) · [Compare regions](#compare-regions-across-slides) · [Add a batch](#add-a-batch-to-a-saved-cohort) · [Templates](#choose-a-template-and-review-findings) · [Export](#edit-and-export)
 
 Start with four simulated patients in Mini. Next, use Standard to investigate why two groups with equal whole-slide averages have different regional patterns. Finally, add a second batch and check that the original measurements are preserved.
 
-**Open the app.** Look for `Mosaic-Report-2.4.0-Win64.zip` in [Windows releases](https://github.com/jrlin1001/mosaic-report/releases). [Verify the checksum](../README.md#get-started-with-24), extract the entire ZIP and launch **MosaicReport.exe**. Keep the console open. If the 2.4 package is unavailable, [run from source](../README.md#run-from-source) or [build it locally on Windows](Windows-local.md). The app opens in your browser and processes data locally.
+**Open the app.** Download the [Windows x64 ZIP](https://github.com/jrlin1001/mosaic-report/releases/download/v2.5.0/Mosaic-Report-2.5.0-Win64.zip) and [verify its checksum](../README.md#get-started-with-25). Extract the entire Windows ZIP to a writable folder. Start **MosaicReport.exe** and keep the console open. The unsigned launcher includes Python and opens the app locally in your browser. You can also [run from source](../README.md#run-from-source).
 
-**Read offline.** Download and extract the [source ZIP](https://github.com/jrlin1001/mosaic-report/archive/refs/heads/main.zip) and open `docs/index.html` in your browser. No installation is needed to read the illustrated exercises.
+**Read offline.** Save the [standalone HTML guide](https://github.com/jrlin1001/mosaic-report/releases/download/v2.5.0/Mosaic-Report-Tutorial.html) and open it in a browser, or use **Tutorial** in the app.
 
 ## Run the built-in Mini tutorial
 
@@ -151,9 +151,34 @@ In a preview, choose **+ Add analysis**. Start with **Explore**, select the orig
 
 Use the matching section for slide and ROI reports. Select **Current section** for a multi-section analysis when available. Use a compatible cohort for full-batch results. Added results retain their original filters. If the underlying cells, gates or regions change, rerun the analysis and replace the older result.
 
+## Choose a template and review findings
+
+Use an editable study to try different designs. The guided ground-truth exercises have fixed settings.
+
+1. Save your work. Open **Report → Try Mini → Try an editable cohort → Compare regions across slides**. Confirm replacement of your loaded cells.
+2. Choose **Cohort overview** under **Report template**. Keep **Scientific report** under **PDF format** and generate the report.
+3. Open **Edit outline & findings**. Under **Review findings**, select **Download source CSV** for the first statement. Count row 1 from the first record below the header. Match the feature, tissue region, arm order, eligible patient counts and values. Use **View section** to inspect an included figure.
+4. Try editing one statement and hiding another. Choose **Update report**. The PDF marks author edits. Compare the original and revised text in `findings.csv`. Use **Reset** to restore the calculated text.
+5. Save the project and try **Executive summary**. Check `report_sections.csv` for included pages and why other figures were omitted. A template change or **Reselect automatically** resets the automatic selection and finding edits. Recheck the new version. Earlier generated reports stay in the history.
+
+| Study | Available templates |
+| --- | --- |
+| Single section | Single slide |
+| Several regions within one section | ROI comparison |
+| Any cohort | Cohort overview, Immune microenvironment |
+| Two independent groups | Treatment response |
+| Paired visits | Longitudinal study |
+| Any mode | Custom |
+
+**Executive summary** selects up to two pages, **Scientific report** up to ten and **Comprehensive report** all available pages. Added analyses and manual inclusions can extend the automatic limits. Use the outline to include more pages of a section, move a section or change its caption.
+
+The app drafts up to three statements from coded measurements in a fixed order. It uses the study design and available features without ranking results by significance. For immune reports, enable IFM and spatial LDA during analysis. Choosing a template changes the presentation of available results. It does not fit a model. A new batch regenerates the findings, so review them again.
+
+Use simulated Standard data to check the sign of the regional difference. At baseline, the CD8a-positive fraction in A minus B differs by about +7.97 percentage points in the tumor center and −7.97 at the margin. Both whole-slide means round to 6.80%. Describe the locations and groups explicitly. To verify this result, find the tumor center in `findings.csv`, then open the indicated record of `regional_results.csv`. Check that `feature` is `gate:CD8ap`, `na` and `nb` are both 12, and `effect` rounds to +7.97. Calculate differences from unrounded means. These simulated measurements do not establish a treatment effect.
+
 ## Edit and export
 
-1. Open **Edit outline**. Use the arrows to reorder sections, uncheck sections to hide them and add short captions. Choose **Update report**.
+1. Open **Edit outline & findings** (or **Edit outline** for a report without findings). Use the arrows to reorder sections, uncheck sections to hide them and add short captions. Choose **Update report**.
 2. Review the preview and confirm denominators, region order, comparison direction and caveats. Select **Save PDF** and download individual CSVs or the **Coded tables** ZIP. For separate PDF, PNG and JPG figures, enable figure export before generating the report.
 3. Review captions and labels before sharing. Captions appear as entered. Hiding a core section can leave its tables in the ZIP.
 4. Choose **Project → Save** to keep the current draft and run history. Wait for the file to download before choosing **? → Stop local session**.
@@ -170,7 +195,7 @@ Saved PDFs and CSVs reopen unchanged. When you revise a report, previously added
 
 **If the preview says “Inputs changed”**, the report still shows results from the earlier inputs. Check your settings, rerun affected analyses, replace the old results in the outline and rebuild the report. Save the updated project. Mosaic Report does not watch source files on disk. Import a revised CSV again to use its new values.
 
-For a project that fails to open, check for a completed `.mosaic-report` download. Leave the file intact. Version 2.4 accepts project format v1, up to 2 GiB compressed and 8 GiB unpacked. Use **Open Standard ZIP** for the original demo ZIP and **Load recipe** for saved settings from versions 2.0 and 2.1.
+For a project that fails to open, check for a completed `.mosaic-report` download. Leave the file intact. Version 2.5 accepts project format v1, up to 2 GiB compressed and 8 GiB unpacked. Use **Open Standard ZIP** for the original demo ZIP and **Load recipe** for saved settings from versions 2.0 and 2.1.
 
 ## Use your own data
 

@@ -67,6 +67,14 @@ def check(ws, entry, size):
         with (folder / name).open(encoding="utf-8-sig", newline="") as fp:
             return list(csv.DictReader(fp))
     rows = table("regional_results.csv")
+    statements = table("findings.csv")
+    assert len(statements) == 3 and {r["scope"] for r in statements} == set(REGIONS)
+    for r in statements:
+        assert r["source"] == "regional_results.csv"
+        source = rows[int(r["row"]) - 1]
+        assert source["feature"] == r["feature"] == "gate:CD8ap"
+        assert r["scope"] == source["scope"] and r["effect"] == source["effect"]
+    assert table("report_sections.csv")[0]["section"] == "findings"
     trace = send(ws, "cohort_trace", run=entry["id"])
     for scope in REGIONS:
         r, = [x for x in rows if x["scope"] == scope and x["feature"] == "gate:CD8ap"]
@@ -103,6 +111,7 @@ def exercise(size, standard, out=None):
         info = send(ws, "cohort_inspect", kind="cells")
         assert info["patients"] == original and info["simulation"]
         cfg = loaded["tutorial_settings"]
+        cfg["publication"] = dict(template="overview", format="scientific")
         cfg["timepoint"] = next(t["value"] for t in info["labels"]["timepoint"] if t["label"] == "T0")
         cfg["regional"] = dict(focus="CD8ap", mappings=[
             dict(code=o["code"], category=o["category"]) for o in info["regional"]["options"]

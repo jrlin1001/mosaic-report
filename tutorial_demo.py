@@ -144,7 +144,8 @@ class Tutorial:
         compare = scenario == "roi"
         regions = [choices[n] for n in ROIS] if compare else []
         settings = dict(mode=scenario, markers=MARKERS, focus="CD8ap", qc=True,
-                        phenotype="Phenotype", regions=regions)
+                        phenotype="Phenotype", regions=regions,
+                        publication=dict(template=scenario, format="scientific"))
         note = ("ROI 1 center, 2 margin, 3 lymphoid, 4 vessel. Memberships may overlap."
                 if compare else "First baseline section. Compare CD8a with the spatial topics.")
         layout = _captions(overview=f"Simulated {self.size} data. {note}",
@@ -168,9 +169,11 @@ class Tutorial:
                    roi=study["rois"]["ROI_" + region], lda=True, topics=4, window=150,
                    lda_markers=FEATURES, ifm=True, ifm_config=self.ifm)
         if scenario == "paired":
+            cfg["publication"] = dict(template="longitudinal", format="scientific")
             cfg.update(mode="paired", a=visits["T1"], b=visits["T0"])
             contrast = "T1 minus T0, complete pairs."
         else:
+            cfg["publication"] = dict(template="overview", format="scientific")
             cfg.update(mode="groups", timepoint=visits["T0"], a=groups["A"], b=groups["B"])
             contrast = "T0, group A minus B."
         label = ("Simulated Mini. Ignore p-values and intervals." if self.size == "Mini"

@@ -21,7 +21,7 @@ import pandas as pd
 
 import advanced
 import batch
-from cohort_import import check_name
+from cohort_import import check_name, joint_gate
 import immunoscore
 import spatial
 
@@ -110,9 +110,7 @@ def _classify(work, markers, excluded, continuous=()):
             s.usable.add(marker)
     labels = {}
     for m in markers:
-        joint = re.fullmatch(r'.+p[_+]*[A-Z0-9].*p', m) or any(
-            m[:i] in all_columns and m[i:] in all_columns
-            for i in range(1, len(m)) if m[i - 1] == 'p' and m.endswith('p'))
+        joint = joint_gate(m, all_columns)
         kind = ("double" if joint else "gate") if m in binary else "mean"
         labels[m] = f"{kind}:{m}"
     return labels

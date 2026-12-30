@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Build a slide, ROI or cohort report from single-cell measurements. Check results against ground truth with Mini and Standard, then explore MCMICRO Exemplar-001.">
-<title>Mosaic Report 2.1 · From cells to a report</title>
+<meta name="description" content="Build a slide, ROI or cohort report from single-cell measurements. Save and reopen your project, then check results against ground truth with Mini and Standard.">
+<title>Mosaic Report 2.2 · From cells to a report</title>
 <style>
 :root{--ink:#112f46;--text:#304f63;--quiet:#516b79;--line:#d3e0e6;--mint:#e7f6f1;--teal:#006b60;--blue:#2659a0;--pale:#f2f6f8}
 *{box-sizing:border-box}html{scroll-padding-top:16px}body{margin:0;color:var(--text);background:#fff;font:16px/1.58 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -27,7 +27,17 @@ nav a{text-decoration:none}nav a:hover{text-decoration:underline}
 .exmap{margin:0 0 28px;align-items:center}.exmap figure{padding:12px 16px 18px;border-radius:12px;background:var(--pale)}
 #standard .outputs th{min-width:0}#standard .outputs :is(td,th):not(:first-child){text-align:right}
 #standard .outputs tr:last-child>*{border-bottom:none}
-#standard .callout,#mini .callout{margin-top:24px}
+#standard .callout,#mini .callout,#projects .callout{margin-top:24px}
+#projects .duo>*{min-width:0}
+.project-example{overflow-wrap:anywhere}
+.project-example .dialog{border:1px solid var(--line);background:white;border-radius:8px;padding:14px 16px}
+.project-example .field{display:block;border:1px solid #a5b9c4;padding:6px 10px;border-radius:5px;color:var(--ink);margin:4px 0 12px}
+.project-example .row{gap:7px}
+.project-example .row span{padding:5px 11px;border:1px solid var(--line);border-radius:6px;font-size:.86rem;font-weight:600}
+.project-example .row span:first-child{background:var(--teal);color:white;border-color:var(--teal)}
+.project-example .file{color:var(--ink);margin:12px 0;border-bottom:1px solid var(--line);padding-bottom:12px}
+.project-example .file b{color:var(--teal);margin-right:8px}
+.project-example figcaption{margin-top:6px}
 #standard .module{margin-bottom:0}#standard ol{margin-top:16px}
 #standard .row{margin:0 0 18px}
 section{padding:42px 0;border-bottom:1px solid var(--line)}
@@ -61,16 +71,16 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </head>
 <body id="top">
 <header><div class="wrap">
-<a class="brand" href="#top"><svg viewBox="0 0 25 25" aria-hidden="true"><rect width="11" height="11" rx="2" fill="#edf6ff"/><rect x="14" width="11" height="11" rx="2" fill="#5ed4b7"/><rect y="14" width="11" height="11" rx="2" fill="#7eafe3"/><rect x="14" y="14" width="11" height="11" rx="2" fill="#f1a453"/></svg>Mosaic Report <small>2.1</small></a>
-<div class="row"><a href="https://github.com/jrlin1001/mosaic-report">GitHub</a><a href="https://github.com/jrlin1001/mosaic-report/releases/tag/v2.1.0">Release notes</a></div>
+<a class="brand" href="#top"><svg viewBox="0 0 25 25" aria-hidden="true"><rect width="11" height="11" rx="2" fill="#edf6ff"/><rect x="14" width="11" height="11" rx="2" fill="#5ed4b7"/><rect y="14" width="11" height="11" rx="2" fill="#7eafe3"/><rect x="14" y="14" width="11" height="11" rx="2" fill="#f1a453"/></svg>Mosaic Report <small>2.2</small></a>
+<div class="row"><a href="https://github.com/jrlin1001/mosaic-report">GitHub</a><a href="https://github.com/jrlin1001/mosaic-report/releases/tag/v2.2.0">Release notes</a></div>
 </div></header>
 <main class="wrap">
 <div class="hero">
 <div>
 <span class="tag">Guided tutorial &nbsp; / &nbsp; Synthetic cohorts</span>
 <h1>From single cells to a report</h1>
-<p class="lede">Can two groups have the same CD8a positivity but different spatial patterns? Start with Mini, then compare tumor centers and margins in Standard.</p>
-<div class="row"><a class="button" href="https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Report-2.1.0-Win64.zip">Download for Windows x64</a><a href="#mini">Start with Mini ↓</a></div>
+<p class="lede">Save your first Mini report and reopen it in a new session. Then use Standard to see how equal whole-slide averages can hide different spatial patterns.</p>
+<div class="row"><a class="button" href="https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Report-2.2.0-Win64.zip">Download for Windows x64</a><a href="#mini">Start with Mini ↓</a></div>
 <p class="note">Mini included · Local analysis · Research use</p>
 </div>
 <figure>
@@ -99,7 +109,7 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </figure>
 </div>
 <nav aria-label="Tutorial sections">
-<a href="#start">Start</a><a href="#mini">Mini</a><a href="#standard">Standard</a><a href="#modes">Exemplar-001</a><a href="#import">Your data</a><a href="#analysis">Add an analysis</a><a href="#export">Edit &amp; export</a><a href="#help">Troubleshooting</a>
+<a href="#start">Start</a><a href="#mini">Mini</a><a href="#projects">Projects</a><a href="#standard">Standard</a><a href="#modes">Exemplar-001</a><a href="#import">Your data</a><a href="#analysis">Add an analysis</a><a href="#export">Edit &amp; export</a><a href="#help">Troubleshooting</a>
 </nav>
 
 <section id="start" class="duo">
@@ -131,18 +141,49 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 <p>Some cells belong to several regions. The union counts each cell once. The other 149 eligible cells lie outside all four regions.</p>
 <p>In the cohort comparison, the app averages the section percentages for each patient before averaging patients. A repeat section gives its patient no extra weight.</p>
 </div></div>
-<div class="callout"><p><strong>Keep a copy.</strong> Use <strong>Save PDF</strong>, <strong>Download CSVs</strong> or <strong>Coded tables</strong> for the analysis files. To change the settings yourself, save the <strong>Input ZIP</strong>, choose <strong>Exit tutorial</strong> and open the ZIP through <strong>Import Mosaic Data</strong>. Save your current work before replacing loaded cells.</p></div>
+<div class="callout"><p><strong>Keep Mini open.</strong> Leave the checked cohort report on screen for the next exercise. You can save the PDF and tables separately at any time.</p></div>
+</section>
+
+<section id="projects">
+<span class="tag">03 &nbsp; Projects &nbsp; / &nbsp; New in 2.2</span><h2>Save a project and pick up where you left off</h2>
+<div class="duo">
+<ol>
+<li>In the Mini cohort preview, select <strong>Next</strong>. Note the page number. Open <strong>Project</strong> in the app header, enter <code>Mini-center</code> as the <strong>Project name</strong> and choose <strong>Save</strong>.</li>
+<li>Find <code>Mini-center.mosaic-report</code> in your browser downloads. After the download finishes, choose <strong>? → Stop local session</strong>.</li>
+<li>Launch <strong>MosaicReport.exe</strong> again. Choose <strong>Project → Open…</strong>, select the saved file and confirm. Look for the same preview page and check results.</li>
+<li>Select <strong>Check ground truth</strong> again. Confirm the +7.96 percentage point difference, then download the <strong>Validation CSV</strong> or <strong>Save PDF</strong>.</li>
+<li>Switch to <strong>Baseline · margin</strong> and generate the report. Use <strong>Project → Save as…</strong> to save a second version named <code>Mini-margin</code>.</li>
+</ol>
+<figure class="panel project-example">
+<span class="tag">Example &nbsp; / &nbsp; Save the center comparison</span>
+<div class="dialog" aria-hidden="true">
+<h3>Project</h3><small>Project name</small><span class="field">Mini-center</span>
+<div class="row"><span>Save</span><span>Save as…</span><span>Open…</span><span>New</span></div>
+</div>
+<div class="file"><b aria-hidden="true">↓</b><code>Mini-center.mosaic-report</code></div>
+<span class="tag">After reopening &nbsp; / &nbsp; Mini · Cohort</span>
+<strong>Baseline · center</strong>
+<div class="stat"><b>+7.96</b><span>percentage points</span></div>
+<figcaption>CD8a positivity in group A minus group B. The comparison, preview page and completed checks travel with the project.</figcaption>
+</figure>
+</div>
+<div class="callout">
+<p>Saved PDFs and CSVs reopen unchanged. When you revise a report, previously added analysis pages use a 200 dpi snapshot. You can still change captions and page order.</p>
+<p><strong>Keep projects private.</strong> The file is an unencrypted archive and can include identifiers, labels and cells from your own workspace even while a demo is open. Open only trusted projects.</p>
+<p>Save before using <strong>Open…</strong> or <strong>New</strong>. Both replace your workspace. Each save downloads a file, so look for the latest copy if your browser adds a number to its name.</p>
+</div>
 </section>
 
 <section id="standard">
-<span class="tag">03 &nbsp; Standard &nbsp; / &nbsp; Optional download</span><h2>Find the pattern hidden in a whole slide</h2>
-<div class="row"><a class="button" href="https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Standard.zip">Download Standard</a><span class="note">24 simulated patients · 44 specimens · 52 sections</span></div>
+<span class="tag">04 &nbsp; Standard &nbsp; / &nbsp; Optional download</span><h2>Find the pattern hidden in a whole slide</h2>
+<div class="row"><a class="button" href="https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Standard.zip">Download Standard</a><span class="note">24 simulated patients · 44 specimens · 52 sections</span></div>
 <div class="duo">
 <div><p>Keep the ZIP intact. Exit Mini, then select <strong>Report → Open Standard ZIP</strong> and choose the downloaded file. Of 384,000 cells, 364,800 pass QC.</p>
 <ol>
 <li>Repeat <strong>Single slide</strong> and <strong>Compare ROIs</strong>. Look for 506 CD8a-positive cells among 7,600 eligible cells and a union of 6,319 cells across the ROIs.</li>
 <li>In <strong>Cohort</strong>, generate and check <strong>Baseline · center</strong>, then <strong>Baseline · margin</strong>. In <code>results.csv</code>, find <code>gate:CD8ap</code>. Compare <code>InsideROI</code> with <code>Whole</code>.</li>
 <li>Choose <strong>Paired visits · center</strong>. The comparison now uses each patient’s follow-up minus their own baseline. Four patients lack a follow-up visit, leaving 20 complete pairs.</li>
+<li>Generate and check the paired report. Save it as <code>Standard-paired</code>. In a fresh session, use <strong>Project → Open…</strong> with the <code>.mosaic-report</code> file. Verify the +1.99 percentage point change without importing Standard again.</li>
 </ol></div>
 <div class="panel">
 <h3>Expected CD8a differences</h3><p>Each baseline comparison uses 12 patients in group A and 12 in group B.</p>
@@ -167,7 +208,7 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </section>
 
 <section id="modes">
-<span class="tag">04 &nbsp; MCMICRO Exemplar-001</span><h2>Choose your own report settings</h2>
+<span class="tag">05 &nbsp; MCMICRO Exemplar-001</span><h2>Choose your own report settings</h2>
 <div class="duo exmap"><div><p>The initial cell workspace contains one Exemplar-001 field and two technical copies, each with its own section ID. Choose <strong>Exit tutorial</strong> if you are still in Mini or Standard.</p>
 <p>The <a href="https://github.com/jrlin1001/mosaic-data/tree/v1.7.0/demo">Mosaic Data example</a> includes quantified cells, marker calls, UMAP coordinates, cluster labels and four demonstration ROIs. Image files are optional for upstream review in <a href="https://github.com/jrlin1001/mosaic-data">Mosaic Data</a>.</p>
 <p>CD45 and ECAD use raw cutoffs of ≥ 1,500 for this exercise. The pixel size is 0.65 µm. Check both settings for your own assay.</p></div><figure>
@@ -271,7 +312,7 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </article>
 </section>
 <section id="import">
-<span class="tag">05 &nbsp; Replace the example</span><h2>Bring your own data</h2>
+<span class="tag">06 &nbsp; Replace the example</span><h2>Bring your own data</h2>
 <p class="intro">Select the report type first. Save anything you want to keep before replacing the demo. The app reads data locally. It does not require a tissue image to generate a report.</p>
 <div class="duo">
 <div><h3>Single-cell tables</h3>
@@ -296,7 +337,7 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </section>
 
 <section id="analysis">
-<span class="tag">06 &nbsp; Build the story</span><h2>Add an analysis to the report</h2>
+<span class="tag">07 &nbsp; Build the story</span><h2>Add an analysis to the report</h2>
 <div class="duo steps">
 <ol>
 <li>Generate the basic report from loaded cells. In the preview choose <strong>+ Add analysis</strong>, then open a tool. You can also open a tool directly from the top bar.</li>
@@ -335,13 +376,14 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </section>
 
 <section id="export">
-<span class="tag">07 &nbsp; Finish the draft</span><h2>Edit, verify and export</h2>
+<span class="tag">08 &nbsp; Finish the draft</span><h2>Edit, verify and export</h2>
 <div class="duo">
 <div>
 <ol>
 <li>In the preview, select <strong>Edit outline</strong>. Move sections with the arrows, uncheck sections to hide them and add short captions. Choose <strong>Update report</strong> after editing.</li>
 <li>Inspect counts, warnings, labels and plots in the refreshed preview. For a group difference, verify the direction of A minus B. Percentage differences use percentage points.</li>
-<li>Choose <strong>Save PDF</strong>. Save any individual CSVs or the <strong>Coded tables</strong> ZIP. Save the recipe with the source inputs and fitted models needed for a later run.</li>
+<li>Choose <strong>Save PDF</strong>. Save any individual CSVs or the <strong>Coded tables</strong> ZIP. Review the files for sensitive information before sharing.</li>
+<li>Use <strong>Project → Save</strong> to keep the cells, gates, ROIs, QC, settings, draft, added analyses, report history, CSVs and available model files together. To reuse just the settings, keep a recipe with the source data and any fitted models.</li>
 <li>For print figures, enable the PDF, PNG and JPG option before generating. Use the resulting <strong>Figures</strong> download. The Figures workspace also supports custom dimensions and publication layouts.</li>
 </ol></div>
 <div class="panel">
@@ -360,13 +402,16 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </section>
 <section id="help">
 <span class="tag">Reference</span><h2>Troubleshooting</h2>
-<details><summary>Standard will not open or a ground-truth check fails.</summary><p>Use the original Standard ZIP from the 2.1.0 release. Do not extract or repack it. Choose <strong>Open Standard ZIP</strong> in Report. Select the intended comparison, generate a fresh report and repeat the check. Save the validation CSV if any rows still differ.</p></details>
+<details><summary>Standard will not open or a ground-truth check fails.</summary><p>Use the original Standard ZIP from the 2.2.0 release. Do not extract or repack it. Choose <strong>Open Standard ZIP</strong> in Report. Select the intended comparison, generate a fresh report and repeat the check. Save the validation CSV if any rows still differ.</p></details>
+<details><summary>Why does my preview say “Inputs changed”?</summary><p>The preview shows saved results. Review the new inputs, rerun affected analyses and rebuild the report before sharing. Save your updated project. The app does not monitor external CSV files. Import a revised file to use its new values.</p></details>
 <details><summary>I changed my data and an added result is out of date.</summary><p>Reopen the correct section, rerun the analysis, remove or exclude the older result and add the updated one. If the cohort changed, review its assignments again. Reusing a recipe may require reattaching models and adding saved analyses again.</p></details>
 <details><summary>The app cannot run a spatial method.</summary><p>Check <strong>Data → Edit</strong> for X and Y coordinates and a positive calibration. For pixels, enter micrometers per pixel. For coordinates already in micrometers, select that unit. Check training roles, vocabulary and any missing marker values.</p></details>
-<details><summary>How do I save and close the session?</summary><p>Save the PDF, tables, recipe and any full working data you need. Keep original files separately. The draft and its run history are temporary. To close, use <strong>? → Stop local session</strong>. A batch export retains measurements and outputs, but does not reopen an entire editing session.</p></details>
+<details><summary>How do I save and close the session?</summary><p>Choose <a href="#projects">Project → Save</a>. Check the download completed before selecting <strong>? → Stop local session</strong>. Keep your original files separately. In the next session, use <strong>Project → Open…</strong> to restore your draft and saved reports.</p></details>
+<details><summary>Which files can I reopen?</summary><p>Choose the intact <code>.mosaic-report</code> download under <strong>Project → Open…</strong>. Version 2.2 supports project format v1 up to 2 GiB compressed and 8 GiB unpacked. A PDF or coded tables ZIP contains report outputs only. For saved settings from 2.0 or 2.1, load the original data and choose <strong>Load recipe</strong>.</p></details>
+<details><summary>How can I change the guided study settings?</summary><p>Save your project, download the <strong>Input ZIP</strong> and choose <strong>Exit tutorial</strong>. Use <strong>Import Mosaic Data</strong> in a fresh session to open the ZIP as a regular batch. Ground-truth checks apply to the guided reports only.</p></details>
 <details><summary>What can I share?</summary><p>The report uses codes for sensitive labels. Captions are exported as typed. Review all labels, small groups, figures, and cell locations before sharing. Keep detailed tables, raw exports, models and any mapping key private. Coded data can still be linkable.</p></details>
 </section>
 </main>
-<footer><div class="wrap"><span>Mosaic Report 2.1 · Research use only</span><div class="row"><a href="https://github.com/jrlin1001/mosaic-report/issues">Report an issue</a><a href="#top">Back to top ↑</a></div></div></footer>
+<footer><div class="wrap"><span>Mosaic Report 2.2 · Research use only</span><div class="row"><a href="https://github.com/jrlin1001/mosaic-report/issues">Report an issue</a><a href="#top">Back to top ↑</a></div></div></footer>
 </body>
 </html>

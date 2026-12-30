@@ -91,6 +91,7 @@ class Tutorial:
         self.study = _Workspace(folder / "study", parent)
         self.profile = _Workspace(folder / "profile", parent)
         self.entries = {}
+        self.validated = set()
         self.added = None
         model = BASE / "demo" / size
         self.model = base64.b64encode((model / "fitted.npz").read_bytes()).decode("ascii")
@@ -208,6 +209,7 @@ class Tutorial:
                 for row in result["checks"]:
                     writer.writerow([self.size, scenario, run, row["label"], row["expected"],
                                      row["observed"], "PASS" if row["passed"] else "FAIL"])
+            self.validated.add(scenario)
             return dict(result, download=source.download(output))
         raise ValueError("Generate this tutorial report before checking its results.")
 

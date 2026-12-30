@@ -22,12 +22,12 @@ window.studio=(()=>{
   return true
  };
  function home(){
-  return '<div class="bar studio-top"><div><div class="cap">Mosaic Report · 2.1</div><h1>What would you like to report?</h1></div><a class="guide" href="tutorial" target="_blank" rel="noopener">Tutorial ↗</a></div>'+
+  return '<div class="bar studio-top"><div><div class="cap">Mosaic Report · 2.2</div><h1>What would you like to report?</h1></div><a class="guide" href="tutorial" target="_blank" rel="noopener">Tutorial ↗</a></div>'+
    '<div class="mode-cards" role="group" aria-label="Report type">'+modes.map(([k,t,d,icon])=>
     '<button type="button" id="mode-'+k+'" data-mode="'+k+'" aria-pressed="'+(k===mode)+'"><svg viewBox="0 0 36 34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">'+icon+'</svg><strong>'+t+'</strong><span>'+d+'</span></button>').join('')+'</div>'+
    '<div class="panel demo-start bar"><div><h2>Guided tutorial</h2><p class="small">Generate a report from simulated cells and check it against ground truth. Your own data stay separate.</p></div>'+
    '<div class="row"><div>'+btn('demoMini','Try Mini','primary')+'<small>Built in · 4 patients</small></div>'+
-   '<div><div class="row"><a class="guide" id="demoDownload" target="_blank" rel="noopener noreferrer" href="https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Standard.zip">Download Standard</a>'+
+   '<div><div class="row"><a class="guide" id="demoDownload" target="_blank" rel="noopener noreferrer" href="https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Standard.zip">Download Standard</a>'+
    btn('demoStandard','Open Standard ZIP')+'</div><small>24 patients · 384,000 cells · 18 MB</small></div></div>'+
    '<input hidden type="file" id="demoFile" accept=".zip" aria-label="Standard demo ZIP"></div>'+
    '<div class="panel stack"><div class="bar"><div><h2>Start from cells</h2><p class="small">Import a CSV, TSV, folder or ZIP. Mosaic Data exports can include gates, QC and ROI files.</p></div>'+
@@ -43,7 +43,7 @@ window.studio=(()=>{
  function list(){
   const box=$('addedList');if(!box)return;
   box.innerHTML=items.length?'<div class="panel stack"><h2>Added analyses · '+items.length+'</h2><div class="small">These retain their original cells, filters and gates. Check that they match this report.</div>'+
-   items.map((a,i)=>'<div class="split"><a href="file/'+a.preview+'" target="_blank" rel="noopener">'+esc(a.title)+'</a><button data-takeout="'+i+'" class="flat mini">Remove</button></div>').join('')+'</div>':'';
+   items.map((a,i)=>'<div class="split"><a href="file/'+esc(a.preview)+'" target="_blank" rel="noopener">'+esc(a.title)+'</a><button data-takeout="'+i+'" class="flat mini">Remove</button></div>').join('')+'</div>':'';
   box.querySelectorAll('[data-takeout]').forEach(b=>b.onclick=()=>{items.splice(+b.dataset.takeout,1);badge();list()})
  }
  const payload=()=>({added:items.map(a=>a.id)});
@@ -97,6 +97,7 @@ window.studio=(()=>{
    }
    const ordered=[...q.regions,...info.choices.filter(o=>!q.regions.includes(o.index)).map(o=>o.index)];
    box.innerHTML=ordered.map((id,i)=>{
+    if(!Number.isInteger(id)||!info.choices[id])throw Error('Invalid region selection.');
     const o=info.choices[id],on=q.regions.includes(id);
     return '<div class="roi-line">'+check('pr'+id,(on?'ROI '+(i+1)+' · ':'')+o.name,on)+'<small>'+fmt(o.n)+' cells</small>'+
      (on?moves(i,q.regions.length):'<span></span>')+'</div>'
@@ -125,7 +126,7 @@ window.studio=(()=>{
   bind('profileLoad',()=>$('profileFile').click());
   change('profileFile',async()=>{
    const v=JSON.parse(await $('profileFile').files[0].text());
-   if(!['2.0.0','2.1.0'].includes(v.version)||v.kind!==q.mode||v.mode!==q.mode||!Array.isArray(v.regions)||!Array.isArray(v.markers)||!Array.isArray(v.preparation?.gates)||
+   if(!['2.0.0','2.1.0','2.2.0'].includes(v.version)||v.kind!==q.mode||v.mode!==q.mode||!Array.isArray(v.regions)||!Array.isArray(v.markers)||!Array.isArray(v.preparation?.gates)||
     v.regions.some(i=>!Number.isInteger(i)||!info.choices[i])||new Set(v.regions).size!==v.regions.length||
     v.markers.some(n=>!r.markers.some(m=>m.name===n)&&!v.preparation.gates.some(g=>g.marker+'p'===n)))throw Error('Choose a compatible recipe for this mode and panel.');
    draft.q=v;next();toast('Check the numbered regions, gate thresholds and captions. Add any saved analyses again.')
@@ -182,7 +183,8 @@ window.studio=(()=>{
     const layout=rows.map(({key,caption,visible})=>({key,caption,visible}));
     if(!layout.some(x=>x.visible))throw Error('Select a section to include.');
     await busy('Updating the report…',async()=>{
-     const req={...(run.request||{action:'report_revise',run:run.id}),layout,...payload()};
+     const req=run.request?{...run.request,action:'profile_run',layout,...payload()}:
+      {action:'report_revise',run:run.id,layout,...payload()};
      const e=await api(req);
      if(run.request)e.request=req;
      reset(e.added);finish(e)
@@ -191,6 +193,17 @@ window.studio=(()=>{
   }
   draw(ed.dirty);
  }
- return {home,selectMode,setMode,open,profile,outline,list,payload,reset,cleanLayout,
+ function snapshot(){
+  return {mode,draft,editor,archive:Array.from(archive.values()),added:items.map(a=>a.id)}
+ }
+ function reopen(saved={}){
+  archive.clear();
+  for(const a of saved.archive||[])archive.set(a.id,a);
+  reset(saved.added);
+  mode=modes.some(([k])=>k===saved.mode)?saved.mode:'slide';
+  draft=saved.draft||null;
+  editor=saved.editor||null
+ }
+ return {snapshot,reopen,home,selectMode,setMode,open,profile,outline,list,payload,reset,cleanLayout,
   mode:()=>mode,current:()=>draft,added:()=>items.length,restore:r=>{reset(r.added);mode=r.request?r.recipe.kind:'cohort'}}
 })();

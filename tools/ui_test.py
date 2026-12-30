@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(exe):
+def run(exe, scenario=None):
     command = [str(Path(exe).resolve())] if exe else [sys.executable, str(ROOT / "app.py")]
     with tempfile.TemporaryDirectory() as tmp:
         proc = subprocess.Popen([*command, "--no-browser"], cwd=tmp, stdout=subprocess.PIPE,
@@ -56,6 +56,10 @@ def run(exe):
                     wait()
                     page.locator("#mode-cohort").wait_for()
                     assert page.locator("#coDemo").is_hidden()
+                    if scenario is not None:
+                        result = scenario(page)
+                        assert not errors, errors
+                        return result
                     if os.environ.get("MOSAIC_TUTORIAL_ZIP"):
                         from tutorial_ui_test import check_tutorial
                         check_tutorial(page, Path(os.environ["MOSAIC_TUTORIAL_ZIP"]).resolve())

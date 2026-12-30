@@ -1,5 +1,6 @@
 """Use the real report controls, frozen references, exports and independent checker."""
 import csv
+from hashlib import sha256
 import io
 import json
 import os
@@ -9,19 +10,22 @@ import zipfile
 from ui_checks import wait_for_ui
 
 
-def check_tutorial(page, standard):
+def check_tutorial(page, standard, *, save=None, restore=None):
+    """Generate fresh lessons, or exercise every stored lesson without regenerating it."""
+    snapshots = {}
+
     def click(key):
         page.locator("#" + key).click()
 
     def wait(selector):
-        page.locator(selector + ", #coError:visible").first.wait_for(state="visible", timeout=240000)
-        error = page.locator("#coError:visible")
-        if error.count():
-            raise AssertionError(error.inner_text())
+        page.locator(selector + ", #coError:visible, #problem:visible").first.wait_for(state="visible", timeout=240000)
         page.locator("#progress").wait_for(state="hidden", timeout=240000)
+        error = page.locator("#coError:visible, #problem:visible")
+        if error.count():
+            raise AssertionError(error.first.inner_text())
 
     def fetch(selector):
-        with page.expect_download(timeout=30000) as item:
+        with page.expect_download(timeout=240000) as item:
             page.locator(selector).click()
         return item.value.path().read_bytes()
 
@@ -33,18 +37,25 @@ def check_tutorial(page, standard):
 
     wait("#demoMini")
     link = page.locator("#demoDownload").get_attribute("href")
-    assert link == "https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Standard.zip"
+    assert link == "https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Standard.zip"
     initial = page.evaluate("M.sections.map(s => s.id)")
     assert initial
     screenshot("home")
     for size in ["Mini", "Standard"]:
-        if size == "Mini":
+        if restore:
+            restore(page, size)
+            wait("#demoResult")
+            assert page.locator("#demo-slide").get_attribute("aria-pressed") == "true"
+            assert page.locator("#demoPage").input_value() == "1"
+            click("demoPrev")
+        elif size == "Mini":
             click("demoMini")
         else:
             page.locator("#demoFile").set_input_files(str(standard))
-        wait("#demoRun")
+        wait("#demoCheck" if restore else "#demoRun")
         assert size in page.locator("#workspace h1").locator("..").inner_text()
         source = fetch("#demoInput")
+        snapshots[size, "input"] = sha256(source).digest()
         if size == "Standard":
             assert source == standard.read_bytes()
         with zipfile.ZipFile(io.BytesIO(source)) as z:
@@ -53,22 +64,30 @@ def check_tutorial(page, standard):
         for case in ("slide", "roi", "center", "margin", "paired"):
             if case in ("slide", "roi", "center"):
                 click("demo-cohort" if case == "center" else "demo-" + case)
-            else:
+            if case in ("center", "margin", "paired"):
                 page.select_option("#demoContrast", case)
-            wait("#demoRun")
-            click("demoRun")
+            if restore:
+                wait("#demoResult")
+                assert page.locator("#demoResult").get_attribute("data-passed") == "true"
+                previous = fetch("#demoCSV")
+            else:
+                wait("#demoRun")
+                click("demoRun")
             wait("#demoCheck")
-            wait_for_ui(page, "document.querySelector('#demoPreview')?.naturalWidth > 500")
+            wait_for_ui(page, "document.querySelector('#demoPreview')?.naturalWidth > 500", timeout=240000)
             click("demoNext")
             assert page.locator("#demoPage").input_value() == "1"
             click("demoPrev")
             assert page.locator("#demoPage").input_value() == "0"
             pdf = fetch("#demoPDF")
             assert pdf.startswith(b"%PDF-") and len(pdf) > 10000
+            snapshots[size, case, "pdf"] = sha256(pdf).digest()
             with zipfile.ZipFile(io.BytesIO(fetch("#demoZip"))) as z:
                 assert z.testzip() is None
+                for name in z.namelist():
+                    snapshots[size, case, "tables", name] = sha256(z.read(name)).digest()
                 recipe = json.loads(z.read("recipe.json"))
-                assert recipe["version"] == "2.1.0" and recipe["qc"]
+                assert recipe["version"] == "2.2.0" and recipe["qc"]
                 assert z.read("measurements.csv") == fetch('[data-csv="measurements.csv"]')
                 if case in ("slide", "roi"):
                     assert recipe["kind"] == case and recipe["saved_analyses"] == 3
@@ -84,7 +103,11 @@ def check_tutorial(page, standard):
             wait("#demoResult")
             result = page.locator("#demoResult")
             assert result.get_attribute("data-passed") == "true", result.inner_text()
-            data = fetch("#demoCSV").decode("utf-8-sig")
+            validation = fetch("#demoCSV")
+            if restore:
+                assert previous == validation, (size, case, "validation changed after rechecking")
+            snapshots[size, case, "validation"] = sha256(validation).digest()
+            data = validation.decode("utf-8-sig")
             checks = list(csv.DictReader(io.StringIO(data)))
             assert len(checks) >= 8 and all(r["Simulation"] == size and r["Report"] == case
                                              and r["Result"] == "PASS" for r in checks)
@@ -93,7 +116,14 @@ def check_tutorial(page, standard):
             print("PASS", size, case, len(checks), "checks, previews, PDF, tables and validation CSV", flush=True)
         click("demo-slide")
         wait("#demoResult")
+        if save:
+            click("demoNext")
+            save(page, size)
         click("demoExit")
         wait("#demoMini")
-        assert page.evaluate("M.sections.map(s=>s.id)") == initial
+        sections = page.evaluate("M.sections.map(s=>s.id)")
+        snapshots[size, "workspace"] = sections
+        if not restore:
+            assert sections == initial
     print("PASS exit both tutorials without changing the cell workspace", flush=True)
+    return snapshots

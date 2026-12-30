@@ -1,6 +1,6 @@
-# Mosaic Report 2.1 · From single cells to a report
+# Mosaic Report 2.2 · From single cells to a report
 
-[Windows x64 ZIP](https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Report-2.1.0-Win64.zip) · [Release and checksum](https://github.com/jrlin1001/mosaic-report/releases/tag/v2.1.0) · [Offline illustrated tutorial](https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Report-Tutorial.html)
+[Windows x64 ZIP](https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Report-2.2.0-Win64.zip) · [Release and checksum](https://github.com/jrlin1001/mosaic-report/releases/tag/v2.2.0) · [Offline illustrated tutorial](https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Report-Tutorial.html)
 
 Extract the entire ZIP to a writable folder and launch **MosaicReport.exe**. Keep the console open. The app opens in your browser and processes data locally. Select **Tutorial** in Report for the illustrated guide.
 
@@ -11,13 +11,25 @@ Open **Report → Single slide → Try Mini**. Mini runs offline and keeps its d
 1. Select **Generate report**. In the first section, 65 of the 950 eligible cells are CD8a-positive (6.84%). Look for **CD8ap** in the marker profile.
 2. Click **Check ground truth**. Compare expected values with the observed report values and save the **Validation CSV**. Repeat this step after generating each report.
 3. Choose **Compare ROIs** and generate again. The tumor center has 47 CD8a-positive cells out of 380. The margin has 14 out of 380. The difference is +8.68 percentage points. The four regions overlap. Their union contains 801 distinct cells after QC.
-4. Choose **Cohort → Baseline · center**. The group A minus B difference in the center is +7.96 percentage points. Mini has only two patients per group. Use these estimates to check the calculations and ignore the p-values and intervals.
+4. Choose **Cohort → Baseline · center**. Generate the report and check ground truth. The group A minus B difference in the center is +7.96 percentage points. Mini has only two patients per group. Use these estimates to check the calculations and ignore the p-values and intervals.
 
-Select **Save PDF**, **Download CSVs** or **Coded tables** for the analysis outputs. To edit the settings, save the **Input ZIP** and choose **Exit tutorial**. Use **Import Mosaic Data** in a fresh session. The fixed ground-truth checks apply to the guided reports only.
+## Save and reopen the Mini report
+
+1. Leave the checked **Mini · Cohort** report open. Choose **Next** in the preview and note the page number.
+2. In the header, open **Project**. Enter `Mini-center` as the **Project name**, then choose **Save**. Find `Mini-center.mosaic-report` in your browser downloads and wait for the download to finish.
+3. Choose **? → Stop local session**. Launch **MosaicReport.exe** again. Select **Project → Open…**, choose the saved file and confirm.
+4. Look for **Baseline · center**, the same preview page and the saved check results. Select **Check ground truth** again. The CD8a difference should still be +7.96 percentage points. Try **Validation CSV** or **Save PDF** without generating a new report.
+5. Change the comparison to **Baseline · margin** and generate the report. Use **Project → Save as…** and enter `Mini-margin` to keep both versions.
+
+Always save before using **Open…** or **New**. Both replace the current workspace. Each save downloads a file, so check which copy is newest. A browser may add a number to a repeated filename.
+
+**Keep the project private.** It is an unencrypted archive that can contain original identifiers, labels and cells from your own workspace even while a demo is active. Open projects only from trusted sources.
+
+To try your own analysis settings on the synthetic cells, save the **Input ZIP** and choose **Exit tutorial**. Use **Import Mosaic Data** in a fresh session. The fixed ground-truth checks apply to the guided reports only.
 
 ## Explore the downloadable Standard cohort
 
-[Download Standard](https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Standard.zip) and keep the ZIP intact. Exit Mini, then select **Report → Open Standard ZIP**. The study contains 24 simulated patients, 44 specimens and 52 sections. Of 384,000 cells, 364,800 pass QC.
+[Download Standard](https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Standard.zip) and keep the ZIP intact. Exit Mini, then select **Report → Open Standard ZIP**. The study contains 24 simulated patients, 44 specimens and 52 sections. Of 384,000 cells, 364,800 pass QC.
 
 Repeat the three exercises using **Generate report** and **Check ground truth**. The first section has 506 CD8a-positive cells among 7,600 eligible cells. The four ROIs contain 6,319 distinct eligible cells. In **Cohort**, select **Baseline · center**, then **Baseline · margin**. In **results.csv**, find **gate:CD8ap** and compare **Whole** with **InsideROI**.
 
@@ -28,6 +40,8 @@ Repeat the three exercises using **Generate report** and **Check ground truth**.
 | Margin | 4.01% | 11.98% | −7.97 |
 
 The app averages repeated sections within each patient, then averages patients. The differences use unrounded values. Select **Paired visits · center** for follow-up minus baseline. Only 20 patients have both visits. Their mean center positivity rises from 8.04% to 10.03%, a +1.99 percentage point change.
+
+To practice reopening a larger project, save this checked report as `Standard-paired`. In a fresh session, use **Project → Open…** with the `.mosaic-report` file. Verify the 20 complete pairs and their +1.99 percentage point change. You can resume without loading the original Standard ZIP.
 
 ### How to interpret validation
 
@@ -88,7 +102,21 @@ Use the matching section for slide and ROI reports. Select **Current section** f
 1. Open **Edit outline**. Use the arrows to reorder sections, uncheck sections to hide them and add short captions. Choose **Update report**.
 2. Review the preview and confirm denominators, region order, comparison direction and caveats. Select **Save PDF** and download individual CSVs or the **Coded tables** ZIP. For separate PDF, PNG and JPG figures, enable figure export before generating the report.
 3. Review captions and labels before sharing. Captions appear as entered. Hiding a core section can leave its tables in the ZIP.
-4. Keep original inputs and any fitted models with the recipe. A recipe can require adding the analyses again. The draft and its history last for this local session. Use **? → Stop local session** when finished.
+4. Choose **Project → Save** to keep the current draft and run history. Wait for the file to download before choosing **? → Stop local session**.
+
+### Which file should I keep?
+
+| Goal | Save | How to use it |
+| --- | --- | --- |
+| Continue editing | `.mosaic-report` | **Project → Open…** restores the loaded data, gates, ROIs, QC, report settings, draft, added analyses, previous reports, CSVs and available model files. |
+| Repeat settings on a new batch | **Recipe** | Load inputs and use **Load recipe**. Keep the original data and models separately. Recheck labels and add analyses again as needed. |
+| Review or share results | **Save PDF**, **Download CSVs** or **Coded tables** | Review the files for sensitive information. A hidden PDF section can still have tables in the ZIP. |
+
+Saved PDFs and CSVs reopen unchanged. When you revise a report, previously added analysis pages use a 200 dpi snapshot. You can still change captions and page order.
+
+**If the preview says “Inputs changed”**, the report still shows results from the earlier inputs. Check your settings, rerun affected analyses, replace the old results in the outline and rebuild the report. Save the updated project. Mosaic Report does not watch source files on disk. Import a revised CSV again to use its new values.
+
+For a project that fails to open, check for a completed `.mosaic-report` download. Leave the file intact. Version 2.2 accepts project format v1, up to 2 GiB compressed and 8 GiB unpacked. Use **Open Standard ZIP** for the original demo ZIP and **Load recipe** for saved settings from versions 2.0 and 2.1.
 
 ## Use your own data
 

@@ -209,6 +209,7 @@ def profile(ws,req):
                pages=[ws.download(p)["download"] for p in pages],report=ws.download(folder/"report.pdf"),
                settings=ws.download(coded/"recipe.json"),data=ws.archive(coded,"profile-"+run+".zip"))
     if recipe["figures"]:entry["figures"]=ws.archive(folder/"figures","figures-"+run+".zip")
+    ws.profiles[run]=_snapshot(ws,[sid])
     ws.progress=dict(text="Report ready",done=3,total=3)
     return entry
 

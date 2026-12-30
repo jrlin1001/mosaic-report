@@ -55,7 +55,7 @@ function setRows(){
  M.rows=M.cols.CellID.map((_,i)=>i).filter(i=>(!scope||M.cols[scope]?.[i]===1)&&(!qcFilter||M.cols.QC_Status?.[i]===qcFilter));
  M.revision++;M.selected=new Set();selectionLabel='';tableLimit=80
 }
-async function sync(state,id,reset=false){
+async function sync(state,id,reset=false,beforeRender=null){
  if(Object.hasOwn(state,'advanced'))M.advanced=state.advanced;
  if(reset||Object.hasOwn(state,'advanced'))M.patientResults=null;
  if(reset||!state.sections.length||state.ifm===null||M.sections.some(x=>!state.sections.some(y=>y.id===x.id)))M.ifm=null;
@@ -69,6 +69,7 @@ async function sync(state,id,reset=false){
   if(!M.cols[scope])scope='';if(!M.cols.QC_Status)qcFilter='';
   setRows()
  }else{M.cols={};M.rows=[];M.selected=new Set();activeTab='Data'}
+ if(beforeRender)beforeRender();
  closeModal();render();if(state.note)toast(state.note)
 }
 async function action(payload,text='Updating data…'){
@@ -92,8 +93,8 @@ function rail(){
  if(!s){side.innerHTML='<h3>No tables loaded</h3>';return}
  const bins=binaries(),calls=bins.filter(k=>!k.startsWith('ROI')&&!k.startsWith('QC_')&&k!=='tied'&&!/^Group\d/.test(k)),rois=bins.filter(k=>k.startsWith('ROI_'));
  let list=(names)=>names.map(c=>'<button class="railItem '+(c===selectionLabel?'picked':'')+'" data-call="'+esc(c)+'"><span>'+esc(c.replace(/^ROI_/,''))+'</span><span>'+fmt(M.rows.reduce((n,i)=>n+(M.cols[c][i]===1),0))+'</span></button>').join('');
- side.innerHTML='<div class="split"><div class="cap">Sections · '+M.sections.length+'</div>'+btn('railAdd','+ Import','mini flat')+'</div><div class="list">'+M.sections.map(m=>'<button data-sec="'+m.id+'" class="railItem '+(s.id===m.id?'active':'')+'"><span>'+esc(m.slideName)+'<br><small>'+esc(m.dataset)+' / '+esc(m.section)+'</small></span><span>'+fmt(m.n)+'</span></button>').join('')+'</div>'+
- btn('manage','Manage datasets','full flat')+'<hr><div class="cap">Analysis scope</div><div class="stack">'+sel('scope','Population',[['','All cells'],...bins],scope)+(M.cols.QC_Status?sel('qcFilter','Quality',[['','All QC statuses'],'Pass','Review','Fail'],qcFilter):'')+'</div><hr><div class="cap">Populations</div><div class="list">'+list([...new Set([...s.populations,...calls])])+'</div>'+btn('popNav','+ New population','full flat')+(rois.length?'<hr><div class="cap">Regions</div><div class="list">'+list(rois)+'</div>':'')+'<hr>'+btn('qcOpen','Quality control','full')+'<div class="tiny" style="margin:14px 5px">Local session · v2.0.0<br>'+fmt(M.rows.length)+' of '+fmt(s.n)+' cells in scope</div>';
+ side.innerHTML='<div class="split"><div class="cap">Sections · '+M.sections.length+'</div>'+btn('railAdd','+ Import','mini flat')+'</div><div class="list">'+M.sections.map(m=>'<button data-sec="'+esc(m.id)+'" class="railItem '+(s.id===m.id?'active':'')+'"><span>'+esc(m.slideName)+'<br><small>'+esc(m.dataset)+' / '+esc(m.section)+'</small></span><span>'+fmt(m.n)+'</span></button>').join('')+'</div>'+
+ btn('manage','Manage datasets','full flat')+'<hr><div class="cap">Analysis scope</div><div class="stack">'+sel('scope','Population',[['','All cells'],...bins],scope)+(M.cols.QC_Status?sel('qcFilter','Quality',[['','All QC statuses'],'Pass','Review','Fail'],qcFilter):'')+'</div><hr><div class="cap">Populations</div><div class="list">'+list([...new Set([...s.populations,...calls])])+'</div>'+btn('popNav','+ New population','full flat')+(rois.length?'<hr><div class="cap">Regions</div><div class="list">'+list(rois)+'</div>':'')+'<hr>'+btn('qcOpen','Quality control','full')+'<div class="tiny" style="margin:14px 5px">Local session · v2.2.0<br>'+fmt(M.rows.length)+' of '+fmt(s.n)+' cells in scope</div>';
  side.scrollTop=prev;
  side.querySelectorAll('[data-sec]').forEach(b=>b.onclick=guard(()=>busy('Opening table…',()=>sync({sections:M.sections,reports:report},b.dataset.sec))));
  side.querySelectorAll('[data-call]').forEach(b=>b.onclick=()=>{let k=b.dataset.call;select(M.rows.filter(i=>M.cols[k][i]===1),k)});
@@ -105,7 +106,11 @@ function render(){
  pageSerial++;views=[];M.hovered=null;
  $('tabs').innerHTML=tabs.map(t=>'<button data-tab="'+t+'" '+(!M.meta&&t!=='Data'&&t!=='Report'?'disabled':'')+' class="'+(t===activeTab?'on':'')+'">'+t+(t==='Figures'&&panels.length?' ('+panels.length+')':'')+'</button>').join('');
  $('tabs').firstElementChild.dataset.count=window.reportAdditions?.length||'';
- $('tabs').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>go(tabs[i]));$('export').disabled=!M.meta;
+ $('tabs').querySelectorAll('button').forEach((b,i)=>b.onclick=guard(async()=>{
+  if(activeTab==='Report')await projectReports.remember();
+  go(tabs[i])
+ }));
+ $('export').disabled=!M.meta;
  const host=$('workspace');host.innerHTML='';
  const reporting=activeTab==='Report';document.body.classList.toggle('reporting',reporting);$('export').hidden=reporting;
  if(reporting){window.renderCohort(host);return}

@@ -109,14 +109,14 @@ function spatialTab(host) {
       $('spOrder').oninput=()=>{selected.splice(0,selected.length,...val('spOrder').split(/\r?\n/).map(x=>x.trim()).filter(Boolean));refresh()};
       call('spUseCalls',()=>set(candidate));call('spClear',()=>set([]));refresh();
     }
-    call('spApply',()=>{
+    call('spApply',async()=>{
       const next=read(keys[name]);
       if (name==='neighbors' && !!next.source!==!!next.target) throw Error('Select both a source and a target, or leave both blank.');
       if(lda){
         if(!selected.length || new Set(selected).size!==selected.length) throw Error('Choose distinct LDA feature columns.');
         const model=val('spFit')==='apply'?($('spModelFile').files[0]||f.model):null;
         if (val('spFit')==='apply' && !model) throw Error('Choose a fitted .npz model.');
-        f.model=model;next.features=selected;
+        f.model=model instanceof File?await rawFile(model):model;next.features=selected;
       }
       Object.assign(s,next);closeModal();render()
     });
@@ -257,7 +257,7 @@ function spatialTab(host) {
       if(f.filter && included.some(a=>!a.columns.includes(f.filter)))throw Error('The cell filter must be available in all included sections.');
       const settings=structuredClone(s);
       const payload={action:'run',ids_sections:ids,settings,filter:f.filter};
-      if(reuse)payload.model=await rawFile(f.model);
+      if(reuse)payload.model=f.model;
       f.map='';
       await action(payload,'Preparing '+ids.length+' sections…');
       lastRun={ids_sections:ids,settings,filter:f.filter,modelFile:reuse?f.model:null};

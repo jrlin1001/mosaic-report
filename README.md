@@ -1,10 +1,26 @@
-# Mosaic Report 2.1
+# Mosaic Report 2.2
 
-[Download for Windows x64](https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Report-2.1.0-Win64.zip) · [Release notes and checksum](https://github.com/jrlin1001/mosaic-report/releases/tag/v2.1.0) · [Illustrated tutorial](https://jrlin1001.github.io/mosaic-report/) · [Step-by-step guide](docs/TUTORIAL.md) · [Build and tests](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml)
+[Download for Windows x64](https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Report-2.2.0-Win64.zip) · [Release notes and checksum](https://github.com/jrlin1001/mosaic-report/releases/tag/v2.2.0) · [Illustrated tutorial](https://jrlin1001.github.io/mosaic-report/) · [Step-by-step guide](docs/TUTORIAL.md) · [Build and tests](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml)
 
 Mosaic Report turns single-cell tables from multiplexed tissue imaging into illustrated PDFs and downloadable CSVs. Run it locally with a CSV, a collection of sections, or [Mosaic Data](https://github.com/jrlin1001/mosaic-data) exports containing gates, ROIs and QC. Maps use cell centroids. Use Mosaic Data for image review and annotation.
 
 Extract the entire Windows ZIP and run **MosaicReport.exe**. Keep the console open. Choose **Report → Try Mini** to start the built-in tutorial. The exercises run locally in a separate workspace and leave your loaded cells intact.
+
+## Save a project and reopen it later
+
+1. Choose **Project** in the header, enter a **Project name** and click **Save**. Your browser downloads a `.mosaic-report` file. Check that the download finished before closing the app.
+2. To try a different gate or comparison, use **Save as…** to name a separate copy. Each save starts a download. Keep track of the latest file if your browser adds a number to its name.
+3. Launch **MosaicReport.exe** again and choose **Project → Open…**. Select the saved file and confirm. Save any current work before using **Open…** or **New**, since either replaces the workspace.
+
+The project includes the loaded cells, gates, ROIs, QC, report settings, draft, added analyses, saved reports and their output files, including CSVs and fitted models when present. A guided Mini or Standard project also restores the active exercise, preview page and checks. [Try saving and reopening Mini](docs/TUTORIAL.md#save-and-reopen-the-mini-report).
+
+Saved PDFs and CSVs reopen unchanged. When you revise a report, previously added analysis pages use a 200 dpi snapshot. You can still change captions and page order.
+
+**Keep projects private.** A project is an unencrypted archive. It can contain original identifiers, labels and data from your main workspace even when a demo is on screen. Open only trusted projects. Review the PDF and coded tables separately before sharing them.
+
+A project captures the workspace at save time. Editing an external CSV does not update it. To use revised files, import them again. If **Inputs changed** appears, the preview still shows the saved results. Review the inputs, rerun affected analyses and rebuild the report before sharing it.
+
+Project format v1 supports up to 2 GiB compressed and 8 GiB unpacked. You can still load v2.0 and v2.1 recipes with their source data to repeat a run.
 
 ## Check a report against ground truth
 
@@ -13,7 +29,7 @@ Select **Single slide**, **Compare ROIs** or **Cohort**, then choose **Generate 
 | Guided study | Patients | Sections | Cells passing QC | How to open |
 | --- | ---: | ---: | ---: | --- |
 | Mini | 4 | 8 | 7,125 of 7,500 | **Try Mini** works offline. |
-| Standard | 24 | 52 | 364,800 of 384,000 | [Download Standard](https://github.com/jrlin1001/mosaic-report/releases/download/v2.1.0/Mosaic-Standard.zip), then **Open Standard ZIP**. Keep the file intact. |
+| Standard | 24 | 52 | 364,800 of 384,000 | [Download Standard](https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Standard.zip), then **Open Standard ZIP**. Keep the file intact. |
 
 **Try this in Standard.** In Cohort, compare **Baseline · center** and **Baseline · margin**. CD8a positivity averages 6.80% across the whole section in both groups. The difference between groups A and B is +7.97 percentage points in the center and −7.97 at the margin. For **Paired visits · center**, the 20 patients with both visits average a +1.99 point change.
 
@@ -37,7 +53,7 @@ Choose **Add to report** beside a plot or result in Explore, Populations, Compar
 
 Download the PDF, individual CSVs or the **Coded tables** ZIP. Optional figure exports include PDF, PNG and JPG. Check captions, marker names and every file before sharing. Captions are included as entered. Hiding a core PDF section can leave its source tables in the ZIP.
 
-The draft is local to the session. Save the recipe, source data and any fitted models separately. Recreate added analyses when repeating a report from a recipe. The [illustrated tutorial](docs/index.html) is bundled in the app and opens from **Tutorial**.
+Choose **Project → Save** to keep editing the draft later. To reuse just the settings, save a recipe. Keep source data and any fitted models with the recipe and recreate the added analyses when repeating the run. The [illustrated tutorial](docs/index.html) is bundled in the app and opens from **Tutorial**.
 
 ## From a single-cell table to a cohort report
 
@@ -89,7 +105,7 @@ Use **Report → Import Mosaic Data** to open a folder, one or more ZIPs, or mul
 2. In Report, check the detected slide, patient code and group. **Section details** shows file assignments, specimen, visit, batch, spatial calibration and LDA role. If a match is ambiguous, assign the file here. A shared cell ID sequence is insufficient evidence of a match. Compare the source slide and segmentation run before continuing.
 3. Supply missing patient codes in the review grid or include existing metadata. Use the same code for repeated sections. Only use the slide-ID shortcut if every slide represents a different patient. Group names are optional for descriptive reports. Choose **Import and continue**. The app validates the entire batch before replacing or adding sections.
 4. Check the QC switch and ROI selector. All cells stay in the local workspace. The initial report includes only passing cells when all sections have QC. With partial coverage the filter starts off. If enabled, sections without QC are excluded. Multiple ROIs default to a union that counts each cell once. Select one ROI or disable the split as needed. These regions do not define IFM compartments.
-5. Select **Generate report**. Under **Download CSVs** choose any table individually or use **Coded tables** to save them together with settings and models. Export before closing the session.
+5. Select **Generate report**. Under **Download CSVs** choose any table individually or use **Coded tables** to save them together with settings and models. Choose **Project → Save** before closing if you plan to resume the work.
 
 | Native file | Treatment |
 | --- | --- |
@@ -120,7 +136,7 @@ These three import checks cover whole sections in the selected analysis, before 
 2. For a real study, choose **Report → Cohort → Choose files** for slide summaries. For cell data, choose **Report → Cohort → Import cells** or **Data → Prepare report** for loaded tables. The prepared IFM and LDA example leaves the current cell workspace intact.
 3. Choose two independent groups, paired visits, or descriptive summaries. Confirm the order of A and B. Select the primary source and optionally compare individual sources and the pooled set. Set a minimum eligible cell count, sections to average within each patient and regions to include. Test the same comparison after changing the repeat rule to check sensitivity.
 4. Select **Generate report**. Review scope and counts, caveats, aligned forest plots, patient dots, co-expression, topics, interactions, optional immune scores and methods. Available modules and table length determine the page count. Enable volcano plots or separate figures before generating the report. Figures export as vector PDF and 300 dpi PNG and JPG plates.
-5. Save **PDF**, **Recipe**, and where appropriate **Coded tables**. Each run stays separate until the server closes. The ZIP contains aggregate results, coded patient and section measurements, model outputs where available, checksums and run settings. The recipe stores decisions, not the data. Reopen the inputs and use **Load recipe** to rerun. Recheck coded group and source assignments, especially if the set of labels changes. Use the previous-run selector for numerical changes within a session.
+5. Save **PDF**, **Recipe**, and where appropriate **Coded tables**. Use **Project → Save** to retain run history between sessions. The ZIP contains aggregate results, coded patient and section measurements, model outputs where available, checksums and run settings. The recipe stores analysis settings. Reopen the inputs and use **Load recipe** to rerun. Recheck coded group and source assignments, especially if the set of labels changes. Use the previous-run selector for numerical changes within a session.
 
 ### Add a batch to a study
 
@@ -144,7 +160,7 @@ Existing labels keep their codes within the session. The earlier run stays avail
 
 ### Privacy and reproducibility
 
-Report exports replace IDs with random codes valid for the current session. Group, visit, source and batch labels are coded, with R, NR and A–D kept as standard group labels. No lookup key, source filenames, clinical free text, cell coordinates, individual specimen maps or original images are embedded in the report. Marker labels, small groups, anonymous points and detailed measurements may still be recognizable. Review before sharing. Keep the results ZIP private. **Export data** elsewhere in the app is a separate full-data export and preserves source fields. Use Explore for linked coordinate maps.
+Report exports replace IDs with random codes. Project files retain the underlying identifiers. Group, visit, source and batch labels are coded, with R, NR and A–D kept as standard group labels. No lookup key, source filenames, clinical free text, cell coordinates, individual specimen maps or original images are embedded in the report. Marker labels, small groups, anonymous points and detailed measurements may still be recognizable. Review before sharing. Keep the results ZIP private. **Export data** elsewhere in the app is a separate full-data export and preserves source fields. Use Explore for linked coordinate maps.
 
 ### Scientific plots
 
@@ -181,7 +197,7 @@ These are research image feature models from [Lin et al., Nature Cancer 2023, Fi
 3. Try **Report → Cohort → Try prepared IFM and LDA → Generate report**. For the original cell workflow, in **Explore**, click **CD45pECADp**. Both the cell map and UMAP highlight 510 cells. Drag a rectangle or lasso to change the selection. Shift adds and Alt subtracts. The sidebar population and QC filters change the displayed scope. Highlighting cells leaves the denominator unchanged.
 4. In **Spatial**, click **Run analysis**. The demo uses one training section and two application sections. Inspect areas, clusters, distances and topics in the map selector. Select **Save model** to reuse the fitted LDA model.
 5. Select **+ Figure** on a plot. Add another plot, then open **Figures** to set dimensions, preview the layout and export it. Use **Export data → Entire batch** for the tables, models and analysis settings.
-6. Save your outputs before quitting. Use **? → Stop local session**, or press Ctrl+C in the console. Closing the tab alone leaves the local server running. The app keeps working data in memory and temporary storage for this session. Input files are never edited.
+6. Download the outputs you need and choose **Project → Save** to resume later. Use **? → Stop local session**, or press Ctrl+C in the console. Closing the tab alone leaves the local server running. The app keeps working data in memory and temporary storage for this session. Input files are never edited.
 
 ## Workspace
 

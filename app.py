@@ -5,6 +5,7 @@ import argparse
 import gzip
 import json
 import secrets
+import shutil
 import tempfile
 import threading
 import time
@@ -49,7 +50,8 @@ def self_test():
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
     def send(self,data,mime="application/json",code=200,name=None):
-        if not isinstance(data,bytes):data=jsonbytes(data)
+        stream = isinstance(data, Path)
+        if not stream and not isinstance(data,bytes):data=jsonbytes(data)
         self.send_response(code)
         self.send_header("Content-Type",mime)
         self.send_header("Cache-Control","no-store")
@@ -57,12 +59,17 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Referrer-Policy","no-referrer")
         self.send_header("Content-Security-Policy","default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'")
         if name:self.send_header("Content-Disposition",'attachment; filename="'+name+'"')
-        if len(data)>75000 and mime=="application/json" and "gzip" in self.headers.get("Accept-Encoding",""):
+        if not stream and len(data)>75000 and mime=="application/json" and "gzip" in self.headers.get("Accept-Encoding",""):
             data=gzip.compress(data,compresslevel=1)
             self.send_header("Content-Encoding","gzip")
-        self.send_header("Content-Length",str(len(data)))
+        self.send_header("Content-Length",str(data.stat().st_size if stream else len(data)))
         self.end_headers()
-        try:self.wfile.write(data)
+        try:
+            if stream:
+                with data.open("rb") as source:
+                    shutil.copyfileobj(source, self.wfile, length=1024**2)
+            else:
+                self.wfile.write(data)
         except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):pass
 
     def allowed(self):
@@ -78,12 +85,12 @@ class Handler(BaseHTTPRequestHandler):
             if path and path.is_file():
                 if path.suffix==".csv":return self.send(path.read_bytes(),"text/csv; charset=utf-8",name=path.name)
                 if path.suffix==".png":return self.send(path.read_bytes(),"image/png")
-                return self.send(path.read_bytes(),"application/octet-stream",name=path.name)
+                return self.send(path,"application/octet-stream",name=path.name)
         if page=="tutorial":
             return self.send((BASE/"docs"/"index.html").read_bytes(),"text/html; charset=utf-8")
         page=page or "index.html"
         mime={"html":"text/html; charset=utf-8","js":"text/javascript; charset=utf-8","css":"text/css; charset=utf-8"}
-        if page in {"index.html","app.js","compare.js","charts.js","style.css","analysis.js","pop.js","spatial-ui.js","figure-ui.js","immune-ui.js","cohort.js","prepare.js","studio.js","studio.css","cohort.css","mosaic-import.js","csv-downloads.js","csv-downloads.css"}:
+        if page in {"index.html","app.js","compare.js","charts.js","style.css","analysis.js","pop.js","spatial-ui.js","figure-ui.js","immune-ui.js","cohort.js","prepare.js","studio.js","projects.js","studio.css","cohort.css","mosaic-import.js","csv-downloads.js","csv-downloads.css"}:
             return self.send((BASE/"web"/page).read_bytes(),mime[page.rsplit(".",1)[-1]])
         return self.send({},code=404)
 

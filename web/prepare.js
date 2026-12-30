@@ -22,7 +22,7 @@ window.cellPreparation = (host,s,q,bind,advance) => {
  function row(item,i){
   const name=item.name, gate=rules.find(g=>g.marker===name);
   const fixed=item.binary||s.fields.some(f=>f.toLowerCase()===(name+'p').toLowerCase());
-  return '<tr><td>'+check('pick'+i,name,include.has(name))+'</td><td>'+(item.binary?'% positive':'Mean')+'</td><td>'+fmt(item.measured)+' · '+item.complete+'/'+s.sections+'</td><td>'+
+  return '<tr><td>'+check('pick'+i,name,include.has(name))+'</td><td>'+(item.binary?'% positive':'Mean')+'</td><td>'+fmt(item.measured)+' · '+fmt(item.complete)+'/'+fmt(s.sections)+'</td><td>'+
    (fixed?'<span class="small">'+(item.binary?'Existing call':'Gate already supplied')+'</span>':
     '<div class="prep-cut"><select id="op'+i+'" aria-label="'+esc(name)+' comparison">'+opt([['>=','≥'],['>','>']],gate?.op||'>=')+'</select>'+
     '<input id="cut'+i+'" data-marker="'+esc(name)+'" aria-label="'+esc(name)+' raw cutoff" placeholder="Optional" type="number" step="any" value="'+esc(gate?.threshold)+'"></div>')+'</td></tr>';
@@ -42,8 +42,8 @@ window.cellPreparation = (host,s,q,bind,advance) => {
    (items.length?'<div class="tablebox"><table><thead><tr><th>Include</th><th>Statistic</th><th>Cells · complete sections</th><th>Add % positive</th></tr></thead><tbody>'+items.map(row).join('')+'</tbody></table></div>':
    '<p>No marker columns were recognized. Review your mapping or enter other numeric fields in the next step.</p>')+
    '<div class="small" id="prepSummary" aria-live="polite"></div></div>'+
-   '<details class="panel"><summary>Optional modules and requirements</summary><div class="stack"><p>Spatial LDA uses gates or counts. '+review.calibrated+' of '+s.sections+' sections have calibrated coordinates. Cell interactions also need phenotypes ('+review.graph+' sections ready).</p>'+
-   '<p>IFM prototypes require tumor center and invasive margin labels plus binary gates. With the imported gates and default labels, '+review.ifm1.sections+' sections support IFM1 and '+review.ifm2.sections+' support IFM2. You can assign new gates in the next step.</p></div></details>'+
+   '<details class="panel"><summary>Optional modules and requirements</summary><div class="stack"><p>Spatial LDA uses gates or counts. '+fmt(review.calibrated)+' of '+fmt(s.sections)+' sections have calibrated coordinates. Cell interactions also need phenotypes ('+review.graph+' sections ready).</p>'+
+   '<p>IFM prototypes require tumor center and invasive margin labels plus binary gates. With the imported gates and default labels, '+fmt(review.ifm1.sections)+' sections support IFM1 and '+fmt(review.ifm2.sections)+' support IFM2. You can assign new gates in the next step.</p></div></details>'+
    '<div class="row right">'+btn('prepNext','Compare patients →','primary')+'</div>';
  const selected=()=>items.filter((_,i)=>checked('pick'+i)).map(r=>r.name);
  function update(){
@@ -55,7 +55,7 @@ window.cellPreparation = (host,s,q,bind,advance) => {
   items.forEach((_,i)=>{$('pick'+i).checked=id==='prepAll';if(id==='prepNone'&&$('cut'+i))$('cut'+i).value=''});update()
  });
  bind('prepEdit',()=>go('Data'));
- return ()=>{
+ return (saveOnly=false)=>{
   const gates=[];
   items.forEach(({name},i)=>{
    const cut=$('cut'+i);
@@ -71,7 +71,7 @@ window.cellPreparation = (host,s,q,bind,advance) => {
   if(roi!==q.roi||!roi)q.scopes=roi?['Whole','InsideROI','OutsideROI']:['Whole'];
   if(!q.lda||!q.lda_markers.length||gates.some(g=>!old.includes(g.marker+'p'))||old.some(k=>!added.includes(k)))q.lda_markers=vocabulary;
   Object.assign(q,{markers,roi,qc:checked('prepQC'),preparation:{gates}});
-  advance()
+  if(!saveOnly)advance()
  };
 };
 

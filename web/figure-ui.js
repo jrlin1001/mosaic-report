@@ -7,8 +7,9 @@
     volcano:'Volcano plot', forest:'Forest plot', bubble:'Bubble plot',
     topics:'Topic probabilities', words:'Topic word cloud'
   };
-  const prefs = {cols:2, width_mm:180, height_mm:128, dpi:300, font_size:8, letters:true,
+  const figureDefaults = {cols:2, width_mm:180, height_mm:128, dpi:300, font_size:8, letters:true,
     share_axes:true, shared_legend:true, transparent:false, source_data:true, formats:['pdf','png','jpg']};
+  const prefs = {...figureDefaults};
   const outputs = ['pdf','png','jpg'];
   const toggles = {letters:'Panel letters', share_axes:'Match comparable axes',
     shared_legend:'Share matching legends', transparent:'Transparent PDF and PNG',
@@ -21,6 +22,23 @@
   const badge = i => String.fromCharCode(65+i);
   const formatId = f => 'fig'+f.toUpperCase();
   let queue=false, selectedSections=null, adding='map';
+
+  window.projectFigures={
+    snapshot(){
+      if($('figConfig'))remember();
+      return {prefs,queue,selectedSections,adding};
+    },
+    reopen(saved={}){
+      for(const [key,value] of Object.entries(figureDefaults)){
+        const v=saved.prefs?.[key];
+        prefs[key]=key==='formats'&&Array.isArray(v)?outputs.filter(f=>v.includes(f)):
+          !Array.isArray(value)&&typeof v===typeof value?v:value;
+      }
+      queue=saved.queue===true;
+      selectedSections=Array.isArray(saved.selectedSections)?saved.selectedSections:null;
+      adding=Object.hasOwn(kinds,saved.adding)?saved.adding:'map';
+    }
+  };
 
   function remember() {
     for (const [id,k] of Object.entries(sizes)) prefs[k]=num(id);

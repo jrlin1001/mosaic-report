@@ -1,4 +1,5 @@
 """Exercise the raw import, gated patient trace and guided example in the packaged UI."""
+from ui_checks import wait_for_element
 import csv
 import io
 
@@ -8,11 +9,7 @@ def check_cell_path(page):
         page.locator("#"+key).click()
 
     def until(selector):
-        page.wait_for_function("""s=>document.querySelector(s) ||
-            ['coError','problem'].some(id=>document.getElementById(id)?.offsetHeight)""",arg=selector)
-        err = page.locator('#problem:visible,#coError:visible')
-        if err.count():
-            raise AssertionError(err.first.inner_text())
+        wait_for_element(page,selector)
 
     click("coNew")
     with page.expect_download() as file:

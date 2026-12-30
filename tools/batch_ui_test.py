@@ -1,4 +1,5 @@
 """Test direct Mosaic Data imports and coded CSV buttons on the extracted app."""
+from ui_checks import wait_for_element
 import csv
 import io
 import json
@@ -28,11 +29,8 @@ def check_batch(page):
         for name,values in entries.items():z.writestr(name,values)
     def click(key):page.locator('#'+key).click()
     def until(selector):
-        page.wait_for_function("""sel => document.querySelector(sel) ||
-            document.querySelector('#problem:not([hidden]), #coError:not([hidden])')""",
-            arg=selector,timeout=60000)
-        if page.locator('#problem:visible,#coError:visible').count():
-            raise AssertionError(page.locator('#problem:visible,#coError:visible').first.inner_text())
+        wait_for_element(page,selector)
+
     click('coBatch')
     page.locator('#mdFiles').set_input_files([dict(name='example.zip',mimeType='application/zip',buffer=buf.getvalue())])
     until('#mdImport')

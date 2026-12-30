@@ -1,4 +1,5 @@
 """Exercise all v2 report modes and report editing on the packaged Exemplar-001."""
+from ui_checks import wait_for_element, wait_for_ui
 import csv
 import io
 import json
@@ -12,11 +13,7 @@ def check_studio(page):
         page.locator('#'+key).click()
 
     def wait_for(selector):
-        page.wait_for_function("""s=>document.querySelector(s) ||
-            ['coError','problem','notice'].some(id=>document.getElementById(id)?.offsetHeight && id!='notice')""",
-                               arg=selector,timeout=90000)
-        err=page.locator('#problem:visible,#coError:visible')
-        if err.count():raise AssertionError(err.first.inner_text())
+        wait_for_element(page,selector)
 
     def shot(name):
         if os.environ.get("MOSAIC_SCREENSHOTS"):
@@ -26,7 +23,7 @@ def check_studio(page):
 
     def preview():
         wait_for('#coPreview')
-        page.wait_for_function("document.querySelector('#coPreview')?.naturalWidth>500")
+        wait_for_ui(page, "document.querySelector('#coPreview')?.naturalWidth>500")
         with page.expect_download() as download:
             click('coPDF')
         assert download.value.path().read_bytes().startswith(b"%PDF-")
@@ -43,7 +40,7 @@ def check_studio(page):
     click("demo")
     page.locator("#copies").fill('3')
     click("loadDemo")
-    page.wait_for_function("M.sections.length===3 && M.sections.every(s=>s.demo) && !busyDepth")
+    wait_for_ui(page, "M.sections.length===3 && M.sections.every(s=>s.demo) && !busyDepth")
     page.reload()
     wait_for("#coUse")
     shot('start')
@@ -69,7 +66,7 @@ def check_studio(page):
     assert page.locator('#coPDF').is_disabled()
     shot('editor')
     click('outlineUpdate')
-    page.wait_for_function("document.querySelectorAll('[data-run]').length===2 && !busyDepth",timeout=90000)
+    wait_for_ui(page, "document.querySelectorAll('[data-run]').length===2 && !busyDepth",timeout=90000)
     preview()
     with table_zip() as z:
         layout=json.loads(z.read("recipe.json"))["layout"]

@@ -30,7 +30,8 @@ def run(exe):
             assert url, "Launcher exited before serving the UI."
             with sync_playwright() as pw:
                 browser=pw.chromium.launch(executable_path=os.environ.get("MOSAIC_CHROME"),channel="chrome" if sys.platform=="win32" else None, headless=True)
-                page=browser.new_page(viewport={"width":1450, "height":950})
+                context=browser.new_context(viewport={"width":1450, "height":950})
+                page=context.new_page()
                 page.set_default_timeout(55000)
                 errors=[]
                 page.on("pageerror",lambda e: errors.append(str(e)))

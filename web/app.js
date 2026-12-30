@@ -100,7 +100,7 @@ function rail(){
  change('scope',()=>{scope=val('scope');scopeChange()});if($('qcFilter'))change('qcFilter',()=>{qcFilter=val('qcFilter');scopeChange()});
  call('manage',()=>go('Data'));call('railAdd',importDlg);call('qcOpen',qcDlg);call('popNav',()=>go('Populations'))
 }
-function go(tab){activeTab=tab;render()}
+function go(tab){$('notice').hidden=true;activeTab=tab;render()}
 function render(){
  pageSerial++;views=[];M.hovered=null;
  $('tabs').innerHTML=tabs.map(t=>'<button data-tab="'+t+'" '+(!M.meta&&t!=='Data'&&t!=='Report'?'disabled':'')+' class="'+(t===activeTab?'on':'')+'">'+t+(t==='Figures'&&panels.length?' ('+panels.length+')':'')+'</button>').join('');

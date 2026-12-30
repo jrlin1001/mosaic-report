@@ -95,7 +95,7 @@ jobs:
   tutorial:
     environment: github-pages
     runs-on: ubuntu-latest
-    needs: windows
+    needs: [windows, reports]
     permissions:
       contents: read
       pages: write
@@ -111,12 +111,67 @@ jobs:
           set -eu
           repo="repos/$GITHUB_REPOSITORY/pages"
           if ! gh api "$repo" --jq '{html_url,build_type,source}'; then
-            gh api "$repo" -X POST -f 'source[branch]=main' -f 'source[path]=/docs' --jq '{html_url,build_type,source}'
+            if ! gh api "$repo" -X POST -f 'build_type=workflow' --jq '{html_url,build_type}'; then
+              echo "::warning::Site creation unavailable. The tutorial is published as docs/TUTORIAL.md and bundled as docs/index.html."
+              test -s docs/TUTORIAL.md && test -s docs/index.html
+              exit 0
+            fi
           fi
           echo "PAGES_TYPE=$(gh api "$repo" --jq '.build_type')" >> "$GITHUB_ENV"
+          echo "PAGES_URL=$(gh api "$repo" --jq '.html_url')" >> "$GITHUB_ENV"
       - uses: actions/upload-pages-artifact@v3
         if: env.PAGES_TYPE == 'workflow'
         with:
           path: docs
       - uses: actions/deploy-pages@v4
         if: env.PAGES_TYPE == 'workflow'
+
+      - name: Verify the hosted tutorial
+        if: env.PAGES_TYPE != ''
+        run: |
+          for attempt in {1..18}; do
+            if curl --fail --silent --location --max-time 15 "$PAGES_URL" -o /tmp/tutorial.html &&
+              grep -q 'Mosaic Report 2.0' /tmp/tutorial.html && grep -q 'Add to report' /tmp/tutorial.html; then
+              echo "PASS public tutorial $PAGES_URL"
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
+
+  release:
+    if: startsWith(github.event.head_commit.message, 'Publish Mosaic Report v2.0.0')
+    needs: [windows, reports]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Mosaic-Report-2.0.0-Win64
+          path: dist
+      - name: Verify and publish the tested Windows package
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          zip=Mosaic-Report-2.0.0-Win64.zip
+          sha256sum -c "$zip.sha256"
+          cp ../docs/index.html Mosaic-Report-Tutorial.html
+          unzip -p "$zip" 'Mosaic-Report-2.0.0-Win64/docs/index.html' | diff --strip-trailing-cr - Mosaic-Report-Tutorial.html
+          gh release create v2.0.0 --target "$GITHUB_SHA" --title 'Mosaic Report v2.0.0' \
+            --notes-file ../docs/Release-2.0.0.md --latest \
+            "$zip" "$zip.sha256" Mosaic-Report-Tutorial.html
+          gh release view v2.0.0 --json url,targetCommitish,isDraft,isPrerelease,assets > published.json
+          jq '{url,targetCommitish,isDraft,isPrerelease,assets:[.assets[]|{name,size,state}]}' published.json
+          jq -e --arg sha "$GITHUB_SHA" '.targetCommitish == $sha and (.isDraft or .isPrerelease | not) and (.assets|length) == 3 and all(.assets[]; .size > 0 and .state == "uploaded")' published.json
+          mkdir verified
+          gh release download v2.0.0 --dir verified
+          for f in "$zip" "$zip.sha256" Mosaic-Report-Tutorial.html; do cmp "$f" "verified/$f"; done
+          echo "PASS verified published release and all three downloads"

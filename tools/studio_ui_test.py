@@ -73,6 +73,22 @@ def check_studio(page):
         assert layout[0]["caption"]=="Review of one technical field"
         assert not layout[2]['visible'] and layout[2]['key']=='markers'
     print('PASS single slide, analysis attachments, PDF, outline order, captions and exclusion')
+    click('outlineAdd')
+    click('goExplore')
+    click('rReport')
+    wait_for_ui(page, "window.reportAdditions.length === 4 && !busyDepth")
+    page.locator('#tabs [data-tab="Report"]').click()
+    assert page.locator("#coPDF").is_disabled()
+    assert page.locator("[data-csv]").first.is_disabled()
+    click('outlineUpdate')
+    wait_for_ui(page, "document.querySelectorAll('[data-run]').length===3 && !busyDepth")
+    preview()
+    with table_zip() as z:
+        recipe=json.loads(z.read("recipe.json"))
+        assert recipe["saved_analyses"]==4
+        assert recipe["layout"][0]["caption"]=="Review of one technical field"
+        assert not recipe["layout"][2]["visible"]
+    print('PASS add an embedding to an existing preview and keep the edited outline')
     click('coNew')
     click('mode-roi')
     click('coUse')

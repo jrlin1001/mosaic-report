@@ -63,7 +63,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length",str(len(data)))
         self.end_headers()
         try:self.wfile.write(data)
-        except (BrokenPipeError,ConnectionResetError):pass
+        except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):pass
 
     def allowed(self):
         return (self.headers.get("Host")==self.server.host and self.path.startswith(self.server.prefix)

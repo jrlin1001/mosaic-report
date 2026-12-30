@@ -148,7 +148,7 @@ window.studio=(()=>{
   function flag(){
    ed.dirty=true;
    $('outlineUpdate').hidden=false;$('pendingNotice').hidden=false;
-   for(const key of ['coPDF','coSettings','coPlates','coDataZip'])if($(key))$(key).disabled=true
+   for(const b of host.querySelectorAll('#coPDF,#coSettings,#coPlates,#coDataZip,[data-csv]'))b.disabled=true
   }
   function draw(open=true){
    editing.innerHTML='<div class="bar"><div class="row">'+btn('outlineEdit',open?'Close outline':'Edit outline','mini')+

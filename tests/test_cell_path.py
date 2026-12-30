@@ -3,6 +3,7 @@ import csv
 import io
 import json
 import math
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -52,7 +53,17 @@ class CellPath(unittest.TestCase):
             self.assertEqual(len(read("patients")),8*21)
             self.assertEqual(len(read("measurements")),9*21)
             self.assertEqual(json.loads(z.read("recipe.json"))["preparation"]["gates"][0]["op"],">=")
-            self.assertFalse(any(b"P01" in z.read(name) or b"S01" in z.read(name) for name in z.namelist()))
+            # A valid random code can start with P01 or S01. Check the entire
+            # token and every input patient, slide and specimen in all exports.
+            for row in read("measurements"):
+                for field,prefix in (("patient","P"),("slide","S"),("sample","M"),("section","F")):
+                    self.assertRegex(row[field], "^"+prefix+"[0-9a-f]{12}$")
+            with (BASE/"demo"/"Single-cell-study.csv").open() as demo:
+                source_ids={row[k].encode() for row in csv.DictReader(demo)
+                            for k in ("slideName","patient_id","sample")}
+            for name in z.namelist():
+                content=re.sub(rb"\b[PSMF][0-9a-f]{12}\b",b"",z.read(name))
+                self.assertFalse(any(original in content for original in source_ids),name)
         t = self.ws.dispatch(dict(action="cohort_trace",run=entry["id"]))
         self.assertEqual(t["result"]["feature"],"gate:CD8ap")
         self.assertEqual(t["result"]["scope"],"Whole")

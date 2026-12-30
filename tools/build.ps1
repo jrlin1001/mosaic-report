@@ -1,11 +1,11 @@
 # Build a self-contained, unsigned Windows x64 folder with CPython 3.12.10 x64.
 # Run with PowerShell on Windows. The package does not use the user's Python.
 [CmdletBinding()]
-param([string]$Version = '2.2.0')
+param([string]$Version = '2.4.0')
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a numeric version, e.g. 2.2.0.' }
+if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a numeric version, e.g. 2.4.0.' }
 $root = Split-Path -Parent $PSScriptRoot
 $base = "Mosaic-Report-$Version-Win64"
 $dist = Join-Path $root 'dist'
@@ -57,7 +57,10 @@ for part in ("Lib", "DLLs"):
             Copy-Item -LiteralPath $folder -Recurse -Destination $package
         }
     }
-    foreach ($item in @('web/projects.js', 'projects.py', 'docs/index.html', 'demo/Mosaic-Mini.zip', 'demo/tutorial_truth.json', 'demo/Mini/fitted.npz', 'demo/Standard/fitted.npz', 'app.py')) {
+    $generator = Join-Path $package 'tools/synthetic'
+    New-Item -ItemType Directory -Force -Path $generator | Out-Null
+    Copy-Item -LiteralPath 'tools/synthetic/generate.py','tools/synthetic/design.json' -Destination $generator
+    foreach ($item in @('web/projects.js', 'projects.py', 'web/regional.js', 'web/update.js', 'regional.py', 'regional_pdf.py', 'incremental.py', 'update_report.py', 'docs/index.html', 'demo/Mosaic-Mini.zip', 'demo/tutorial_truth.json', 'demo/Mini/fitted.npz', 'demo/Standard/fitted.npz', 'app.py')) {
         if (!(Test-Path -LiteralPath (Join-Path $package $item))) { throw "Missing application asset: $item" }
     }
 

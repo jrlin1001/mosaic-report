@@ -2,16 +2,18 @@
 
 // Files are staged in bounded pieces on the local server. Relative paths serve only
 // to group the exports. The server never opens a path supplied by a manifest.
-window.mosaicImport = (after = null, raw = false, profile = false) => {
+window.mosaicImport = (after = null, raw = false, profile = false, update = null) => {
   const labels={rules:'Gate rules',thresholds:'Gate table',membership:'ROI membership',geometry:'ROI geometry',qc:'QC calls'};
-  const report=Boolean(after)&&!profile;
-  modal(raw?'Import single-cell tables':'Import Mosaic Data', (raw?
+  const report=Boolean(update)||Boolean(after)&&!profile;
+  modal(update?'Add a batch to this cohort':raw?'Import single-cell tables':'Import Mosaic Data',
+    '<div id="mdCurrent" class="stack">'+(update?
+    '<p>Choose the new cell tables, folder or Mosaic Data ZIP. Check the patient links, marker names and duplicates before updating the report.</p>':raw?
     '<p>Choose a combined table or a batch of tables. Use one row per cell and a cell ID unique within each physical section.</p>':
     '<p>Choose a folder, ZIP or files from the same export. Include All cells or Export merged CSV for every section.</p>')+
     '<div class="row">'+btn('mdFolderPick','Choose folder','primary')+btn('mdFilePick','Choose files or ZIP')+'</div>'+
     '<input hidden id="mdFolder" type="file" webkitdirectory multiple><input hidden id="mdFiles" type="file" multiple accept=".zip,.csv,.tsv,.json,.geojson,.xlsx">'+
     '<div class="small">Keep each slide’s exports in its own folder when filenames repeat. A manifest is optional. Cell IDs are matched separately within each section.</div>'+
-    '<div id="mdReview" class="stack"></div>',true);
+    '<div id="mdReview" class="stack"></div></div><div class="stack" id="mdUpdate" hidden></div>',true);
   let token=null, units='';
   $('dialog').addEventListener('close',()=>{
     if(token)api({action:'mosaic_cancel',token}).catch(()=>{});
@@ -69,7 +71,7 @@ window.mosaicImport = (after = null, raw = false, profile = false) => {
         '<details class="md-settings"><summary>Section details'+(keys.length?' · '+keys.filter(k=>r[k]).map(k=>labels[k]).join(', '):'')+'</summary>'+
         '<div class="three">'+input('mdSample'+i,'Specimen',v.sample||'')+input('mdVisit'+i,'Visit',v.timepoint||'')+input('mdBatch'+i,'Batch',v.batch||'')+
         sel('mdUnits'+i,'Coordinate units',[['px','Pixels'],['um','Micrometers']],units||v.units||'px')+input('mdScale'+i,'µm per pixel',v.um_per_unit||'','number','min="0" step="any"')+
-        sel('mdRole'+i,'LDA role',[['train','Train and apply'],['apply','Apply only']],v.role||'train')+
+        (update?'':sel('mdRole'+i,'LDA role',[['train','Train and apply'],['apply','Apply only']],v.role||'train'))+
         keys.map(k=>sel('md'+k+i,labels[k],[['','None'],...plan.choices[k]],r[k])).join('')+
         (plan.choices.thresholds.length?'<div id="mdGateRow'+i+'"></div>':'')+'</div></details></div>';
     };
@@ -81,8 +83,8 @@ window.mosaicImport = (after = null, raw = false, profile = false) => {
       '<div id="mdLoose" class="warning" hidden></div>'+
       (!profile&&list.some(r=>!r.meta.patient)?check('mdBySlide','Use slide IDs for missing patient codes. I confirm one distinct patient per slide.',false):'')+
       '<details '+(raw&&M.sections.some(m=>!m.demo)?'open':'')+'><summary>Batch settings</summary><div class="two">'+input('mdCal','µm per pixel for uncalibrated sections','','number','min="0" step="any"')+
-      check('mdReplace','Replace cell workspace',M.sections.every(m=>m.demo))+'</div></details>'+
-      '<div class="row right">'+(raw?btn('mdRemap','Change mapping','flat'):'')+btn('mdImport',after?'Import and continue':'Import sections','primary')+'</div>';
+      (update?'':check('mdReplace','Replace cell workspace',M.sections.every(m=>m.demo)))+'</div></details>'+
+      '<div class="row right">'+(raw?btn('mdRemap','Change mapping','flat'):'')+btn('mdImport',update?'Review update':after?'Import and continue':'Import sections','primary')+'</div>';
     if(raw)call('mdRemap',async()=>match(await api({action:'mosaic_headers',token})));
     const assignments=()=>{
       const used=new Set(list.flatMap((r,i)=>keys.map(k=>val('md'+k+i))));
@@ -107,13 +109,15 @@ window.mosaicImport = (after = null, raw = false, profile = false) => {
       const rows=list.map((row,i)=>({
         meta:{slideName:val('mdSlide'+i),section:val('mdSection'+i),patient:val('mdPatient'+i),
           response:row.meta.response?val('mdGroup'+i):'',cohort:row.meta.response?row.meta.cohort||'':val('mdGroup'+i),sample:val('mdSample'+i),timepoint:val('mdVisit'+i),
-          batch:val('mdBatch'+i),units:val('mdUnits'+i),um_per_unit:val('mdScale'+i),role:val('mdRole'+i),gate_slide:val('mdGate'+i)||val('mdSlide'+i)},
+          batch:val('mdBatch'+i),units:val('mdUnits'+i),um_per_unit:val('mdScale'+i),role:update?'apply':val('mdRole'+i),gate_slide:val('mdGate'+i)||val('mdSlide'+i)},
         ...Object.fromEntries(keys.map(k=>[k,val('md'+k+i)]))
       }));
       $('problem').hidden=true;
       await busy('Matching cells and checking gating, regions and QC…',async()=>{
-        const state=await api({action:'mosaic_load',token,rows,scale:val('mdCutoffs')||'cycif',report,
-            replace,slide_patient:checked('mdBySlide'),allow_unused:checked('mdSkip'),scale_um:val('mdCal')});
+        const request={token,rows,scale:val('mdCutoffs')||'cycif',report,
+            replace,slide_patient:checked('mdBySlide'),allow_unused:checked('mdSkip'),scale_um:val('mdCal')};
+        if(update)return window.reviewUpdate(request,update,()=>{token=null});
+        const state=await api({action:'mosaic_load',...request});
         token=null;
         if(replace){panels=[];lastRun=null}
         await sync(state,state.active,true);

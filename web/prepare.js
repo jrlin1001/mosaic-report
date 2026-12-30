@@ -29,10 +29,11 @@ window.cellPreparation = (host,s,q,bind,advance) => {
  }
  host.innerHTML='<div class="bar">'+title('Prepare cells','Check the patient links and choose what to measure.')+
    btn('coContinue','Compare patients →','primary')+'</div>'+cellPath(s)+
-   (s.simulation?'<div class="tip"><b>Simulated study</b> · The example uses a cutoff of 500 on six simulated channels. CD8a is also measured as a mean. Slide 1 and slide 2 belong to one patient.</div>':'')+
+   (s.simulation&&!s.mosaic?.sections?'<div class="tip"><b>Simulated study</b> · The example uses a cutoff of 500 on six simulated channels. CD8a is also measured as a mean. Slide 1 and slide 2 belong to one patient.</div>':'')+
    '<div class="panel stack">'+(groups?'<div class="co-picks">'+groups+'</div>':'<p>No groups supplied. Use descriptive summaries or paired visits.</p>')+
    '<div class="two"><div>'+(review.qc?check('prepQC','Require QC_Pass = 1',q.qc)+'<p class="small">'+fmt(review.passed)+' of '+fmt(review.assessed)+' assessed cells pass QC.</p>':'<span class="small">No complete QC flags. All cells enter the analysis.</span>')+
-   '</div>'+(options.length?sel('prepROI','Regional comparison',[['','Whole tissue only'],...options],q.roi):'<span class="small">No ROI supplied. Analysis covers whole sections.</span>')+'</div>'+
+   '</div>'+(options.length?sel('prepROI','Main report ROI',[['','Whole tissue only'],...options],q.roi):'<span class="small">No ROI supplied. Analysis covers whole sections.</span>')+'</div>'+
+   (s.regional?.options?.length?'<p class="small">To compare corresponding regions across slides, select Compare patients and enable Compare regions across slides.</p>':'')+
    (review.warnings.length?'<div class="warning">'+review.warnings.map(esc).join(' ')+'</div>':'')+
    '<details><summary>Check patient assignments locally</summary><div class="tablebox"><table><thead><tr><th>Slide</th><th>Section</th><th>Patient</th><th>Specimen</th><th>Group</th><th>Visit</th></tr></thead><tbody>'+
    M.sections.map(m=>'<tr>'+[m.slideName,m.section,m.patient,m.sample,m.response||m.cohort,m.timepoint].map(v=>'<td>'+esc(v||'—')+'</td>').join('')+'</tr>').join('')+

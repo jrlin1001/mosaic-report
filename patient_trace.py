@@ -81,6 +81,14 @@ def trace(folder, req):
     settings, results, patients, measurements = paths
     recipe = json.loads(settings.read_text(encoding="utf-8-sig"))
     valid = [r for r in _read(results) if int(r["na"]) + int(r["nb"])]
+    count = len(valid)
+    # A regional table carries its own whole-tissue reference. Keep the main
+    # result when it is already present so the selector never duplicates it.
+    regional = [folder / ("regional_" + path.name) for path in paths[1:]]
+    if all(p.is_file() and not p.is_symlink() for p in regional):
+        standard = {tuple(r[k] for k in KEYS) for r in valid}
+        valid.extend(r for r in _read(regional[0])
+                     if int(r["na"]) + int(r["nb"]) and tuple(r[k] for k in KEYS) not in standard)
     if not valid:
         return empty
     choices = [{k: r[k] for k in KEYS} for r in valid]
@@ -89,6 +97,8 @@ def trace(folder, req):
                       if r["set"] == "All" and r["feature"] == "gate:CD8ap"), 0)
     if index >= len(choices):
         raise ValueError("Choose an available result.")
+    if index >= count:
+        _, patients, measurements = regional
     choice, saved = choices[index], valid[index]
     result = dict(choice, family=saved["family"])
     for k in ("na", "nb", "omitted_a", "omitted_b"):

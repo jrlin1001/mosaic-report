@@ -36,8 +36,11 @@ def check_tutorial(page, standard, *, save=None, restore=None):
             page.screenshot(path=root / f"guided-{name}.png")
 
     wait("#demoMini")
-    link = page.locator("#demoDownload").get_attribute("href")
-    assert link == "https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Standard.zip"
+    assert page.locator("#demoDownload").is_enabled()
+    if not restore:
+        with zipfile.ZipFile(io.BytesIO(fetch("#demoDownload"))) as built, zipfile.ZipFile(standard) as fixture:
+            assert sorted(built.namelist()) == sorted(fixture.namelist())
+            assert all(built.read(k) == fixture.read(k) for k in fixture.namelist())
     initial = page.evaluate("M.sections.map(s => s.id)")
     assert initial
     screenshot("home")
@@ -87,7 +90,7 @@ def check_tutorial(page, standard, *, save=None, restore=None):
                 for name in z.namelist():
                     snapshots[size, case, "tables", name] = sha256(z.read(name)).digest()
                 recipe = json.loads(z.read("recipe.json"))
-                assert recipe["version"] == "2.2.0" and recipe["qc"]
+                assert recipe["version"] == "2.4.0" and recipe["qc"]
                 assert z.read("measurements.csv") == fetch('[data-csv="measurements.csv"]')
                 if case in ("slide", "roi"):
                     assert recipe["kind"] == case and recipe["saved_analyses"] == 3

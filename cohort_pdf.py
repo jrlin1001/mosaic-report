@@ -52,9 +52,13 @@ def _scope(name):
     return _SCOPES.get(name, name)
 
 
-def _num(x):
+def _num(x, *, percentage=False):
     if x is None:
         return '–'
+    # A difference between two percentages can retain machine roundoff.
+    # Keep original-scale measurements (and all exported values) untouched.
+    if percentage and abs(x) < 1e-12:
+        return '0.00'
     return f'{x:.2g}' if abs(x) >= 1e3 or 0 < abs(x) < .01 else f'{x:.2f}'
 
 
@@ -203,7 +207,7 @@ def _overview(report, rows):
                 r = candidates[0]
                 units = ('%' if descriptive else ' pp') if kind in _PCT else ''
                 selected.append([title, _feature(r), _scope(r['scope']),
-                                 _num(r['a' if descriptive else 'effect'])+units, _q(r.get('q'))])
+                                 _num(r['a' if descriptive else 'effect'], percentage=kind in _PCT)+units, _q(r.get('q'))])
             if selected:
                 y = page.table(y+8, ['Family','Measurement','Region','Mean' if descriptive else 'Difference','BH q'],
                                [137,142,105,90,58],selected,22)
@@ -372,7 +376,7 @@ def _forests(report, rows, kind):
                             ax.plot([low,high], [i,i], '|-', markersize=4, lw=1.2, color=col)
                         ax.plot([effect],[i],'o',ms=4.4,color=col,clip_on=False)
                     y = top+(i+.5)*dy+3
-                    page.text(x+axisw+6,y,_num(effect),8.4,width=34)
+                    page.text(x+axisw+6,y,_num(effect, percentage=kind in _PCT),8.4,width=34)
                     if numw>50:
                         page.text(x+w-7,y,_q(row.get('q')),8.2,_MUTED,False,'right')
             page.line(_L,bottom,_R,bottom)
@@ -564,7 +568,7 @@ def _volcano(rows, kind):
     ax.set_ylim(bottom=-.07)
     page.text(_L,571,'Smallest adjusted p values',11,bold=True)
     page.table(586,['Measurement','Region','Difference','Raw p','BH q'],[162,122,98,75,75],
-               [[_feature(r),_scope(r['scope']),_num(r['effect']),_q(r['p']),_q(r['q'])]
+               [[_feature(r),_scope(r['scope']),_num(r['effect'], percentage=_kind(r) in _PCT),_q(r['p']),_q(r['q'])]
                 for r in sorted(eligible,key=lambda r:r['q'])[:5]],22)
     yield page
 
@@ -573,7 +577,13 @@ def _groups(report):
     from itertools import chain
     rows=[r for r in report["results"] if r["set"]==report["primary"]]
     yield "overview","Cohort overview",_overview(report,rows)
+    if report.get("update"):
+        import update_report
+        yield "update", "Cohort update", update_report.pages(report)
     yield "qc","Regions and QC",_qc(report)
+    if report.get("regional"):
+        import regional_pdf
+        yield from regional_pdf.groups(report)
     for kind,title in _TITLES.items():
         subset=[r for r in rows if _kind(r)==kind]
         weights=_weights(report["weights"]) if kind=="topic" and report.get("weights") else ()
@@ -601,6 +611,12 @@ def _pages(report):
     if end:parts["methods"]=end
     layout=report.get("_layout",{})
     order=list(dict.fromkeys([*layout,*parts]))
+    # An update may introduce panels that did not exist when the outline
+    # was saved. Keep every explicitly positioned section in its prior order.
+    for key, after in (("update","overview"), ("regional_volcano","regional_heatmap")):
+        if key in parts and key not in layout and after in order:
+            order.remove(key)
+            order.insert(order.index(after)+1, key)
     outline=report["_outline"]=[]
     count=0
     for key in order:

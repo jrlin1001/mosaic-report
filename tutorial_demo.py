@@ -1,11 +1,12 @@
-"""Guided v2.1 reports. Run the normal import, analysis, rendering and export code
-on known inputs in a child workspace, never on the user's open study.
+"""Guided reports keep a separate workspace until the user chooses an editable copy.
 """
 import base64
 from copy import deepcopy
+from pathlib import Path
 import csv
 import hashlib
 import json
+import io
 import secrets
 import shutil
 import zipfile
@@ -224,9 +225,69 @@ class Tutorial:
         parent.tutorial = None
 
 
+def _holdout(session, parent, excluded):
+    """Copy intact native files only for unseen patients, including every visit."""
+    output = parent.newdir() / f"Mosaic-{session.size}-held-out.zip"
+    source = session.folder / f"Mosaic-{session.size}.zip"
+    with zipfile.ZipFile(source) as src, zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as dest:
+        records = csv.DictReader(io.StringIO(src.read("manifest.csv").decode("utf-8-sig")))
+        text = io.StringIO()
+        rows = csv.DictWriter(text, fieldnames=records.fieldnames, lineterminator="\n")
+        rows.writeheader()
+        for record in records:
+            if record["patient_id"] in excluded:
+                rows.writerow(record)
+                for key in ("path", "rules", "membership", "qc"):
+                    path = record[key]
+                    dest.writestr(path, src.read(path))
+        dest.writestr("manifest.csv", text.getvalue())
+    return parent.download(output)
+
+
+def _copy_study(session, parent, split):
+    # The private profile workspace contains derived columns. Transfer the
+    # original study only. Cohort analysis never mutates these input frames.
+    cells = session.study.sections
+    training = {s.meta["patient"] for s in cells.values() if s.meta["role"] == "train"}
+    held = {s.meta["patient"] for s in cells.values()} - training if split else set()
+    sections = {k: s for k, s in cells.items() if s.meta["patient"] not in held}
+    parent.check(sections)
+    batch = _holdout(session, parent, held) if held else None
+    settings = dict(mode="groups", a="A", b="B", timepoint="T0", repeat="equal",
+                    scopes=["Whole"], families=["gate", "ifm", "topic"], roi="",
+                    qc=True, markers=MARKERS, lda=True, topics=4, window=150,
+                    lda_markers=FEATURES, ifm=True, ifm_config=session.ifm)
+    parent.sections = sections
+    parent.analysis = parent.lda = None
+    parent.reports = {}
+    parent.jobs, parent.advanced, parent.ifm = [], [], []
+    parent._analysis_versions = {}
+    if parent.cohort:
+        parent.cohort.study = None
+    session.close(parent)
+    return parent.state(active=next(iter(sections)), holdout=batch,
+                        tutorial_settings=settings, tutorial_lda=session.model)
+
+
 def dispatch(parent, req):
     session = parent.tutorial
     action = req["action"]
+    if action == "demo_download":
+        # Keep the desktop package small. Generate from the pinned simulation
+        # locally and verify uncompressed members before exposing the download.
+        from tempfile import TemporaryDirectory
+        from tools.synthetic.generate import generate
+        path = getattr(parent, "_standard_zip", None)
+        if not path or not path.is_file():
+            parent.progress = dict(text="Preparing 52 simulated sections…", done=0, total=1)
+            path = parent.newdir() / "Mosaic-Standard.zip"
+            with TemporaryDirectory() as tmp:
+                generate(tmp, "Standard")
+                source = Path(tmp) / "native.zip"
+                check_batch("Standard", source)
+                shutil.copyfile(source, path)
+            parent._standard_zip = path
+        return parent.download(path)
     if action == "demo_open":
         size = req.get("size")
         if size not in FIXTURES:
@@ -247,6 +308,8 @@ def dispatch(parent, req):
         return result
     if not session or req.get("token") != session.token:
         raise ValueError("Open the tutorial again to start a new session.")
+    if action == "demo_copy":
+        return _copy_study(session, parent, req.get("holdout") is True)
     if action == "demo_close":
         session.close(parent)
         return {}

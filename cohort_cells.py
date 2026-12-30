@@ -400,6 +400,9 @@ def from_cells(sections, cfg, folder):
                 s.whole = row
             if cfg.get("graph"):
                 _graph(row, s, frame, graph, classes, excluded)
+    if cfg.get("regional"):
+        import regional
+        rows.extend(regional.measure(work, sections, cfg, labels, weights, excluded))
     if cfg.get("ifm"):
         _immune(work, cfg, model_dir, reserved, excluded, methods)
     warnings.extend(f"{reason} ({n})." for reason, n in excluded.items())

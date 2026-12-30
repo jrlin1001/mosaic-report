@@ -42,5 +42,12 @@ def downloads(ws, coded, report):
             for feature, row in zip(weights["markers"], weights["matrix"], strict=True)
         ])
 
+    tables = list(_TABLES)
+    if report.get("regional"):
+        import regional
+        tables.extend(regional.TABLES)
+    if report.get("update"):
+        import update_report
+        tables.extend(update_report.TABLES)
     return [dict(ws.download(coded / name), label=label)
-            for name, label in _TABLES if (coded / name).is_file()]
+            for name, label in tables if (coded / name).is_file()]

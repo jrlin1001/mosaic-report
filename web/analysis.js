@@ -81,7 +81,8 @@ function exportDlg(){
  }
 }
 function help(){
- modal('Mosaic Report · 2.2.0','<p><a href="tutorial" target="_blank" rel="noopener">Open the illustrated tutorial ↗</a></p><p><b>Start in Report.</b> Select Try Mini for a guided example with ground-truth checks. For your own data, choose a single slide, compare regions on one slide or summarize a cohort. Check cell counts, gates and QC before comparing results.</p>'+
+ modal('Mosaic Report · 2.4.0','<p><a href="tutorial" target="_blank" rel="noopener">Open the illustrated tutorial ↗</a></p><p><b>Start in Report.</b> Select Try Mini for a guided example with ground-truth checks. For your own data, choose a single slide, compare regions on one slide or summarize a cohort. Check cell counts, gates and QC before comparing results.</p>'+
+ '<p><b>Compare regions across slides.</b> In Cohort, open Compare patients and match corresponding anatomical regions. To extend a completed cohort, select Add a batch from the report preview and review the patient matches.</p>'+
  '<p><b>Add a result.</b> Choose Add to report beside an analysis, then return to Report to organize the draft. For a custom layout, use + Figure on each plot and add the assembled figure from Figures.</p>'+
  '<p><b>Check the scope.</b> Explore plots use the sidebar filter. Brushing or lassoing highlights cells. Save the selection as a population and set the filter to restrict a plot. Spatial has its own filter. Use Immune scores there for IFM1, IFM2 and custom scores.</p>'+
  '<p><b>Save before closing.</b> Use Project → Save to download a local .mosaic-report file. Use Project → Open to resume later. Keep projects private. For sharing, export a PDF or tables after reviewing labels and small groups.</p><p class="small">All measurements stay on your computer. The example gates and repeated fields demonstrate software behavior. The launcher is unsigned.</p>'+btn('stopServer','Stop local session','warn'));

@@ -279,7 +279,7 @@ class Reader:
         self.doc = json.loads(archive.read("manifest.json"))
         doc = self.doc
         _require(doc["format"] == "Mosaic Report" and doc["schema"] == FORMAT,
-                 "Unsupported project format. Choose a Mosaic Report 2.2 project.")
+                 "Unsupported project format. Choose a Mosaic Report project in format v1.")
         self.assets = doc["assets"]
         _require(set(archive.namelist()) == {"manifest.json"} | {"data/" + _hex(k, 64) for k in self.assets})
         self.used = set()
@@ -317,6 +317,8 @@ class Reader:
         _require(set(vars(sec)) - {"df"} <= set(attrs) <= (set(vars(sec)) - {"df"}) | set(EXTRA))
         for k, v in attrs.items():
             setattr(sec, k, v)
+        if sec.meta.get("dataset") == "MosaicSynthetic":
+            sec.simulation = True
         _require(_fingerprint(sec) == record["fingerprint"], "A saved input table failed its integrity check.")
         return sec
 
@@ -417,6 +419,16 @@ class Reader:
         ws.attachments = {k: self.attachment(k, v) for k, v in doc["attachments"].items()}
         self.files(ws, doc["files"])
         self.cohort(doc["cohort"])
+        # Project format 1 predates region matching. Restore choices only for
+        # the active study, leaving archived recipes and reports untouched.
+        study = ws.cohort.study if ws.cohort else None
+        if study and study["kind"] == "cells" and "regional" not in study:
+            import regional
+            choices = regional.inspect(study, ws.cohort.area_codes, ws.cohort)
+            study["simulation"] = any(getattr(s, "simulation", False) for s in study["sections"])
+            local = ui.get("cohort", {}).get("study")
+            if isinstance(local, dict) and local.get("token") == study["token"]:
+                local.update(regional=choices, simulation=study["simulation"])
         for entry in ui.get("cohort", {}).get("history", []):
             _check_entry(entry, ws.files)
         for entry in ui.get("studio", {}).get("archive", []):

@@ -1,6 +1,8 @@
-# Mosaic Report 2.2 · From single cells to a report
+# Mosaic Report 2.4 · From single cells to a report
 
-[Windows x64 ZIP](https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Report-2.2.0-Win64.zip) · [Release and checksum](https://github.com/jrlin1001/mosaic-report/releases/tag/v2.2.0) · [Offline illustrated tutorial](https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Report-Tutorial.html)
+[Windows builds and checks](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) · [Published releases](https://github.com/jrlin1001/mosaic-report/releases) · [Changes in 2.4](Release-2.4.0.md) · [Illustrated tutorial](https://jrlin1001.github.io/mosaic-report/)
+
+Use version **2.4** for the regional analysis and batch update exercises. Older published builds may predate them. From a source checkout with Python 3.12, run `python -m pip install -r requirements.txt` and then `python app.py`.
 
 Extract the entire ZIP to a writable folder and launch **MosaicReport.exe**. Keep the console open. The app opens in your browser and processes data locally. Select **Tutorial** in Report for the illustrated guide.
 
@@ -29,7 +31,7 @@ To try your own analysis settings on the synthetic cells, save the **Input ZIP**
 
 ## Explore the downloadable Standard cohort
 
-[Download Standard](https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Standard.zip) and keep the ZIP intact. Exit Mini, then select **Report → Open Standard ZIP**. The study contains 24 simulated patients, 44 specimens and 52 sections. Of 384,000 cells, 364,800 pass QC.
+Exit Mini. Choose **Report → Download Standard** to generate `Mosaic-Standard.zip` locally and keep the ZIP intact. Select **Open Standard ZIP**. The study contains 24 simulated patients, 44 specimens and 52 sections. Of 384,000 cells, 364,800 pass QC.
 
 Repeat the three exercises using **Generate report** and **Check ground truth**. The first section has 506 CD8a-positive cells among 7,600 eligible cells. The four ROIs contain 6,319 distinct eligible cells. In **Cohort**, select **Baseline · center**, then **Baseline · margin**. In **results.csv**, find **gate:CD8ap** and compare **Whole** with **InsideROI**.
 
@@ -47,7 +49,47 @@ To practice reopening a larger project, save this checked report as `Standard-pa
 
 - **IFM1 and IFM2** use fixed cutoffs derived from the baseline development specimens in each study. IFM1 uses CD3e and CD8a in both the center and margin. IFM2 uses SMA in the center and CD45, PD-L1 and CD4 at the margin. In the cohort, the app pools eligible cells across a specimen’s sections. Check fractions, cutoffs and votes in **ifm_components.csv**.
 - **Spatial LDA** applies four frozen topics using 150 µm windows. The report checks verify selected outputs from that model. A separate evaluation measured agreement with planted tissue niches on patients excluded from training. Standard recovered 85.4% of niche labels across eight held-out patients, compared with 38.6% expected after shuffling within each section and compartment. Mini recovered 55.6% across two held-out patients and only 10.3% of cells in vascular niches. Use Standard for spatial demonstrations.
-- **If a check fails**, confirm the study and selected comparison, then repeat with the original release ZIP. Save the validation CSV with your report to identify any differing rows. The checks demonstrate software behavior on simulated data and have no clinical interpretation.
+- **If a check fails**, confirm the study and selected comparison, then repeat with a fresh ZIP from **Download Standard**. Save the validation CSV with your report to identify any differing rows. The checks demonstrate software behavior on simulated data and have no clinical interpretation.
+
+## Compare regions across slides
+
+Use **Compare ROIs** to study one section. To compare corresponding anatomy across patients, use **Cohort** with cell-level inputs. Summary tables alone cannot establish cell membership.
+
+1. Save your project. Open **Report → Try Mini** or **Open Standard ZIP**, expand **Try an editable cohort**, then select **Compare regions across slides**. Confirm that the simulated sections can replace the current cell workspace. The guided ground-truth checks stay in the separate tutorial.
+2. Under **Compare patients**, review **Compare regions across slides**. The exercise selects baseline, QC, CD8ap, tumor center and invasive margin. With your own cells, enable the same option and select two or more categories. You can also choose epithelium, stroma, TLS or lymphoid aggregates, perivascular tissue or a custom category.
+3. Review the suggested matches for **All sections**. Choose an individual section to override or exclude an assignment. For example, assign two center masks to **Tumor center** and leave a tissue artifact unassigned. Local custom names stay in the private project. Exports use codes such as **Custom 1**.
+4. Select **Generate report**. In Standard, both groups average 6.80% CD8a positivity across whole tissue. The center comparison favors group A by 7.97 percentage points, while the margin comparison favors B by the same amount. Follow a regional estimate back to the contributing patients and sections in the report preview.
+
+Masks in one category form a union within a section. Different categories can overlap. A shared cell may contribute to each, so avoid summing regional counts. Whole tissue includes eligible unassigned cells. Missing or empty regions do not contribute zeroes. Check the QC selection, minimum measured cells, visit and repeat rules before comparing denominators. Each patient contributes once per arm for a given estimate.
+
+| File | What to check |
+| --- | --- |
+| `regional_mapping.csv` | Which section masks contributed, where regions were missing or empty, and how many cells overlapped |
+| `regional_measurements.csv` | Section measurements and denominators after QC |
+| `regional_patients.csv` | Heatmap row, patient value, region minus whole-tissue value, and fold enrichment when defined |
+| `regional_pairs.csv` | Within-patient gradients for all available region pairs, calculated as the first region minus the second |
+| `regional_heterogeneity.csv` | Range and sample standard deviation across measured regions, excluding whole tissue |
+| `regional_results.csv` | Patient counts, group estimates, effects and uncertainty behind regional comparisons |
+
+Paired plots highlight center and margin when available. The paired differences describe anatomical contrasts, without measuring distance. Volcano plots require an estimable comparison. Regional measurements can include marker means, single and joint gate fractions, and spatial topics. IFM uses its own specimen-level compartments and cutoffs.
+
+## Add a batch to a saved cohort
+
+1. Save your current work. In Mini or Standard, open **Try an editable cohort → Practice adding a batch**. Confirm the replacement. Keep the downloaded held-out ZIP intact. **Held-out ZIP** downloads another copy.
+2. Choose **Generate report** and **Project → Save**. Reopen the saved project with **Project → Open…**. From the starting report, choose **Add a batch → Choose files or ZIP**. Select the held-out ZIP. With your own data, choose the incoming Mosaic Data exports or cell tables and check the section assignments.
+3. Choose **Review update**. Verify patient and specimen links, marker names, new regional labels and model availability. Match only equivalent markers with compatible units and preprocessing. Choose **Review mappings** after a change. Confirm any returning patients or specimens. Correct conflicting assignments using **Back to files**.
+4. Select **Append and update report**. Compare the new report with the original under **Session runs**. Use **Project → Save as…** to keep both runs and their downloads in a new project file.
+
+| Exercise | Patients | Sections | Previously measured values checked |
+| --- | --- | --- | ---: |
+| Mini | 2 + 2 = 4 | 5 + 3 = 8 | 184 |
+| Standard | 16 + 8 = 24 | 32 + 20 = 52 | 1,232 |
+
+These counts use the supplied center and margin exercise. The update reuses 16 gates, IFM1 and IFM2 reference cutoffs and the fitted spatial LDA topics. It skips identical sections and blocks conflicting ones. Inconsistent section-specific gate thresholds need review. Repeat sections may change an existing specimen’s pooled IFM or a returning patient’s estimate. The update checks original measurements and unaffected patients before replacing the active study. A failed review or calculation preserves the earlier report.
+
+**Read the change summary.** Compare eligible counts, effect estimates, confidence intervals and adjusted p-values in `update_results.csv`. Check `update_summary.csv` for counts and `update_patients.csv` for patient-level changes. `update_models.csv` records fitted model checks where applicable. `update_batches.csv` describes patient means within acquisition batches before visit pairing. Patients may occur in multiple batches. These summaries provide no batch correction or causal estimate.
+
+**Before sharing**, regenerate added analysis snapshots that should cover the new cells. Earlier PDFs and CSVs remain fixed. Keep the unencrypted project private and inspect coded outputs for linkable labels or small groups.
 
 ## Try the three modes with MCMICRO Exemplar-001
 
@@ -116,7 +158,7 @@ Saved PDFs and CSVs reopen unchanged. When you revise a report, previously added
 
 **If the preview says “Inputs changed”**, the report still shows results from the earlier inputs. Check your settings, rerun affected analyses, replace the old results in the outline and rebuild the report. Save the updated project. Mosaic Report does not watch source files on disk. Import a revised CSV again to use its new values.
 
-For a project that fails to open, check for a completed `.mosaic-report` download. Leave the file intact. Version 2.2 accepts project format v1, up to 2 GiB compressed and 8 GiB unpacked. Use **Open Standard ZIP** for the original demo ZIP and **Load recipe** for saved settings from versions 2.0 and 2.1.
+For a project that fails to open, check for a completed `.mosaic-report` download. Leave the file intact. Version 2.4 accepts project format v1, up to 2 GiB compressed and 8 GiB unpacked. Use **Open Standard ZIP** for the original demo ZIP and **Load recipe** for saved settings from versions 2.0 and 2.1.
 
 ## Use your own data
 

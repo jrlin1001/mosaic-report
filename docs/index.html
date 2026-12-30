@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Build a slide, ROI or cohort report from single-cell measurements. Save and reopen your project, then check results against ground truth with Mini and Standard.">
-<title>Mosaic Report 2.2 · From cells to a report</title>
+<title>Mosaic Report 2.4 · From cells to a report</title>
 <style>
 :root{--ink:#112f46;--text:#304f63;--quiet:#516b79;--line:#d3e0e6;--mint:#e7f6f1;--teal:#006b60;--blue:#2659a0;--pale:#f2f6f8}
 *{box-sizing:border-box}html{scroll-padding-top:16px}body{margin:0;color:var(--text);background:#fff;font:16px/1.58 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -27,8 +27,8 @@ nav a{text-decoration:none}nav a:hover{text-decoration:underline}
 .exmap{margin:0 0 28px;align-items:center}.exmap figure{padding:12px 16px 18px;border-radius:12px;background:var(--pale)}
 #standard .outputs th{min-width:0}#standard .outputs :is(td,th):not(:first-child){text-align:right}
 #standard .outputs tr:last-child>*{border-bottom:none}
-#standard .callout,#mini .callout,#projects .callout{margin-top:24px}
-#projects .duo>*{min-width:0}
+#update .callout,#standard .callout,#mini .callout,#projects .callout{margin-top:24px}
+#projects .duo>*,#regions .duo>*,#update .duo>*{min-width:0}#update .outputs th{min-width:0}#update .outputs{margin-bottom:16px}#update .outputs :is(td,th):not(:first-child){text-align:right}#update .panel{overflow-x:auto}
 .project-example{overflow-wrap:anywhere}
 .project-example .dialog{border:1px solid var(--line);background:white;border-radius:8px;padding:14px 16px}
 .project-example .field{display:block;border:1px solid #a5b9c4;padding:6px 10px;border-radius:5px;color:var(--ink);margin:4px 0 12px}
@@ -71,16 +71,16 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </head>
 <body id="top">
 <header><div class="wrap">
-<a class="brand" href="#top"><svg viewBox="0 0 25 25" aria-hidden="true"><rect width="11" height="11" rx="2" fill="#edf6ff"/><rect x="14" width="11" height="11" rx="2" fill="#5ed4b7"/><rect y="14" width="11" height="11" rx="2" fill="#7eafe3"/><rect x="14" y="14" width="11" height="11" rx="2" fill="#f1a453"/></svg>Mosaic Report <small>2.2</small></a>
-<div class="row"><a href="https://github.com/jrlin1001/mosaic-report">GitHub</a><a href="https://github.com/jrlin1001/mosaic-report/releases/tag/v2.2.0">Release notes</a></div>
+<a class="brand" href="#top"><svg viewBox="0 0 25 25" aria-hidden="true"><rect width="11" height="11" rx="2" fill="#edf6ff"/><rect x="14" width="11" height="11" rx="2" fill="#5ed4b7"/><rect y="14" width="11" height="11" rx="2" fill="#7eafe3"/><rect x="14" y="14" width="11" height="11" rx="2" fill="#f1a453"/></svg>Mosaic Report <small>2.4</small></a>
+<div class="row"><a href="https://github.com/jrlin1001/mosaic-report">GitHub</a><a href="https://github.com/jrlin1001/mosaic-report/blob/main/docs/Release-2.4.0.md">Release notes</a></div>
 </div></header>
 <main class="wrap">
 <div class="hero">
 <div>
 <span class="tag">Guided tutorial &nbsp; / &nbsp; Synthetic cohorts</span>
 <h1>From single cells to a report</h1>
-<p class="lede">Save your first Mini report and reopen it in a new session. Then use Standard to see how equal whole-slide averages can hide different spatial patterns.</p>
-<div class="row"><a class="button" href="https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Report-2.2.0-Win64.zip">Download for Windows x64</a><a href="#mini">Start with Mini ↓</a></div>
+<p class="lede">Save a Mini report, compare matching regions across patients and add a new batch. Use Standard to see how equal whole-slide averages can hide different spatial patterns.</p>
+<div class="row"><a class="button" href="https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml">Windows builds</a><a href="#mini">Start with Mini ↓</a></div>
 <p class="note">Mini included · Local analysis · Research use</p>
 </div>
 <figure>
@@ -109,13 +109,13 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </figure>
 </div>
 <nav aria-label="Tutorial sections">
-<a href="#start">Start</a><a href="#mini">Mini</a><a href="#projects">Projects</a><a href="#standard">Standard</a><a href="#modes">Exemplar-001</a><a href="#import">Your data</a><a href="#analysis">Add an analysis</a><a href="#export">Edit &amp; export</a><a href="#help">Troubleshooting</a>
+<a href="#start">Start</a><a href="#mini">Mini</a><a href="#projects">Projects</a><a href="#standard">Standard</a><a href="#regions">Regions</a><a href="#update">Add a batch</a><a href="#modes">Exemplar-001</a><a href="#import">Your data</a><a href="#analysis">Add an analysis</a><a href="#export">Edit &amp; export</a><a href="#help">Troubleshooting</a>
 </nav>
 
 <section id="start" class="duo">
 <div><span class="tag">01 &nbsp; Launch</span><h2>Launch the app</h2>
 <ol>
-<li>Download and extract the entire Windows ZIP into a writable folder. Leave the <code>runtime</code> folder beside <code>MosaicReport.exe</code>.</li>
+<li>Use a 2.4 build for these exercises. Extract the entire Windows ZIP into a writable folder. Leave the <code>runtime</code> folder beside <code>MosaicReport.exe</code>.</li>
 <li>Run <strong>MosaicReport.exe</strong>. Keep the launcher open while you work. The interface opens in a browser on your computer.</li>
 <li>Open <strong>Report</strong>. Select <strong>Single slide</strong> and choose <strong>Try Mini</strong>. The guided exercise runs separately from your loaded cells.</li>
 </ol></div>
@@ -176,9 +176,9 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 
 <section id="standard">
 <span class="tag">04 &nbsp; Standard &nbsp; / &nbsp; Optional download</span><h2>Find the pattern hidden in a whole slide</h2>
-<div class="row"><a class="button" href="https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Standard.zip">Download Standard</a><span class="note">24 simulated patients · 44 specimens · 52 sections</span></div>
+<div class="row"><strong>Report → Download Standard</strong><span class="note">24 simulated patients · 44 specimens · 52 sections</span></div>
 <div class="duo">
-<div><p>Keep the ZIP intact. Exit Mini, then select <strong>Report → Open Standard ZIP</strong> and choose the downloaded file. Of 384,000 cells, 364,800 pass QC.</p>
+<div><p>Exit Mini and select <strong>Download Standard</strong> in Report. The app generates and verifies <code>Mosaic-Standard.zip</code> locally. Keep it intact, then select <strong>Report → Open Standard ZIP</strong> and choose the downloaded file. Of 384,000 cells, 364,800 pass QC.</p>
 <ol>
 <li>Repeat <strong>Single slide</strong> and <strong>Compare ROIs</strong>. Look for 506 CD8a-positive cells among 7,600 eligible cells and a union of 6,319 cells across the ROIs.</li>
 <li>In <strong>Cohort</strong>, generate and check <strong>Baseline · center</strong>, then <strong>Baseline · margin</strong>. In <code>results.csv</code>, find <code>gate:CD8ap</code>. Compare <code>InsideROI</code> with <code>Whole</code>.</li>
@@ -205,6 +205,95 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 <p>Across eight held-out Standard patients, 85.4% of eligible cells matched their planted niche. The expected match after shuffling within each section and compartment was 38.6%. Mini reached 55.6% agreement on two held-out patients, with only 10.3% recall for cells in vascular niches.</p></details>
 </div>
 <div class="callout"><p><strong>What a pass means.</strong> The selected report values match the reference calculations for this simulation. The separate niche comparison measures how accurately spatial LDA recovers the planted pattern. Use Mini for practice and Standard for spatial demonstrations. Neither study establishes clinical performance.</p></div>
+</section>
+
+<section id="regions">
+<span class="tag">04A &nbsp; Regional comparisons &nbsp; / &nbsp; 2.3</span>
+<h2>Compare the same anatomy across slides</h2>
+<div class="duo">
+<div><p>For two ROIs in a single section, use <strong>Compare ROIs</strong>. For matched anatomy across patients, use <strong>Cohort</strong> with cell-level data.</p>
+<ol>
+<li>Save your project. In Mini or Standard, expand <strong>Try an editable cohort</strong>. Select <strong>Compare regions across slides</strong> and confirm that the simulated study can replace your loaded cells.</li>
+<li>Under <strong>Compare patients</strong>, review the center and margin assignments. Use <strong>Apply mappings to</strong> to correct exceptions on individual sections. Keep <strong>CD8ap</strong> as the focus marker and generate the report.</li>
+<li>Compare the paired dots, patient heatmap and regional volcano plots. Select <strong>Trace a result from sections to patients</strong> to inspect the sections behind a patient value.</li>
+</ol></div>
+<figure class="panel"><h3>Standard &nbsp; / &nbsp; Baseline CD8a positivity</h3>
+<svg viewBox="0 0 490 275" role="img" aria-labelledby="paired-title paired-desc"><title id="paired-title">CD8a-positive cells by region</title><desc id="paired-desc">Twelve simulated patients per group. Positivity decreases from center to margin in A and increases in B.</desc>
+<path d="M47 229.0H237 M277 229.0H467" fill="none" stroke="#d2e0e6"/>
+<text x="23" y="233.0" font-size="13" fill="#415d6f" text-anchor="middle" font-weight="500">0%</text>
+<path d="M47 179.0H237 M277 179.0H467" fill="none" stroke="#d2e0e6"/>
+<text x="23" y="183.0" font-size="13" fill="#415d6f" text-anchor="middle" font-weight="500">4%</text>
+<path d="M47 129.0H237 M277 129.0H467" fill="none" stroke="#d2e0e6"/>
+<text x="23" y="133.0" font-size="13" fill="#415d6f" text-anchor="middle" font-weight="500">8%</text>
+<path d="M47 79.0H237 M277 79.0H467" fill="none" stroke="#d2e0e6"/>
+<text x="23" y="83.0" font-size="13" fill="#415d6f" text-anchor="middle" font-weight="500">12%</text>
+<text x="142" y="17" font-size="13" fill="#006e67" text-anchor="middle" font-weight="700">Group A  ·  n = 12</text>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="68.4" x2="202.4" y1="87.14" y2="175.96"/><circle cx="68.4" cy="87.14" r="2"/><circle cx="202.4" cy="175.96" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="69.6" x2="203.6" y1="83.85" y2="177.60"/><circle cx="69.6" cy="83.85" r="2"/><circle cx="203.6" cy="177.60" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="70.8" x2="204.8" y1="83.03" y2="180.89"/><circle cx="70.8" cy="83.03" r="2"/><circle cx="204.8" cy="180.89" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="72" x2="206" y1="83.03" y2="174.31"/><circle cx="72" cy="83.03" r="2"/><circle cx="206" cy="174.31" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="73.2" x2="207.2" y1="80.56" y2="179.25"/><circle cx="73.2" cy="80.56" r="2"/><circle cx="207.2" cy="179.25" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="74.4" x2="208.4" y1="79.33" y2="176.16"/><circle cx="74.4" cy="79.33" r="2"/><circle cx="208.4" cy="176.16" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="75.6" x2="209.6" y1="78.30" y2="183.77"/><circle cx="75.6" cy="78.30" r="2"/><circle cx="209.6" cy="183.77" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="76.8" x2="210.8" y1="77.27" y2="179.25"/><circle cx="76.8" cy="77.27" r="2"/><circle cx="210.8" cy="179.25" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="78" x2="212" y1="76.45" y2="173.08"/><circle cx="78" cy="76.45" r="2"/><circle cx="212" cy="173.08" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="79.2" x2="213.2" y1="73.78" y2="178.63"/><circle cx="79.2" cy="73.78" r="2"/><circle cx="213.2" cy="178.63" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="80.4" x2="214.4" y1="73.57" y2="184.59"/><circle cx="80.4" cy="73.57" r="2"/><circle cx="214.4" cy="184.59" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="81.6" x2="215.6" y1="72.34" y2="183.36"/><circle cx="81.6" cy="72.34" r="2"/><circle cx="215.6" cy="183.36" r="2"/></g>
+<text x="75" y="60.1" font-size="13" fill="#006e67" text-anchor="middle" font-weight="700">12.00%</text>
+<text x="75" y="254" font-size="13" fill="#415d6f" text-anchor="middle" font-weight="500">Center</text>
+<path d="M64 79.05h22" stroke="#006e67" stroke-width="3"/>
+<text x="209" y="159.9" font-size="13" fill="#006e67" text-anchor="middle" font-weight="700">4.01%</text>
+<text x="209" y="254" font-size="13" fill="#415d6f" text-anchor="middle" font-weight="500">Margin</text>
+<path d="M198 178.90h22" stroke="#006e67" stroke-width="3"/>
+<text x="372" y="17" font-size="13" fill="#5750a1" text-anchor="middle" font-weight="700">Group B  ·  n = 12</text>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="298.4" x2="432.4" y1="186.24" y2="75.22"/><circle cx="298.4" cy="186.24" r="2"/><circle cx="432.4" cy="75.22" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="299.6" x2="433.6" y1="183.98" y2="77.68"/><circle cx="299.6" cy="183.98" r="2"/><circle cx="433.6" cy="77.68" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="300.8" x2="434.8" y1="183.77" y2="77.27"/><circle cx="300.8" cy="183.77" r="2"/><circle cx="434.8" cy="77.27" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="302" x2="436" y1="182.54" y2="74.39"/><circle cx="302" cy="182.54" r="2"/><circle cx="436" cy="74.39" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="303.2" x2="437.2" y1="180.48" y2="70.28"/><circle cx="303.2" cy="180.48" r="2"/><circle cx="437.2" cy="70.28" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="304.4" x2="438.4" y1="178.01" y2="76.45"/><circle cx="304.4" cy="178.01" r="2"/><circle cx="438.4" cy="76.45" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="305.6" x2="439.6" y1="177.19" y2="80.97"/><circle cx="305.6" cy="177.19" r="2"/><circle cx="439.6" cy="80.97" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="306.8" x2="440.8" y1="176.78" y2="87.55"/><circle cx="306.8" cy="176.78" r="2"/><circle cx="440.8" cy="87.55" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="308" x2="442" y1="174.72" y2="89.61"/><circle cx="308" cy="174.72" r="2"/><circle cx="442" cy="89.61" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="309.2" x2="443.2" y1="174.72" y2="82.62"/><circle cx="309.2" cy="174.72" r="2"/><circle cx="443.2" cy="82.62" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="310.4" x2="444.4" y1="174.31" y2="79.12"/><circle cx="310.4" cy="174.31" r="2"/><circle cx="444.4" cy="79.12" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="311.6" x2="445.6" y1="171.85" y2="79.74"/><circle cx="311.6" cy="171.85" r="2"/><circle cx="445.6" cy="79.74" r="2"/></g>
+<text x="305" y="159.7" font-size="13" fill="#5750a1" text-anchor="middle" font-weight="700">4.02%</text>
+<text x="305" y="254" font-size="13" fill="#415d6f" text-anchor="middle" font-weight="500">Center</text>
+<path d="M294 178.72h22" stroke="#5750a1" stroke-width="3"/>
+<text x="439" y="60.2" font-size="13" fill="#5750a1" text-anchor="middle" font-weight="700">11.98%</text>
+<text x="439" y="254" font-size="13" fill="#415d6f" text-anchor="middle" font-weight="500">Margin</text>
+<path d="M428 79.24h22" stroke="#5750a1" stroke-width="3"/>
+</svg>
+<figcaption>Each line joins the same patient’s two regions. The bars mark group means. Group A has more CD8a-positive cells in the center, while group B has more at the margin. Repeated sections are averaged within patients.</figcaption>
+</figure></div>
+<div class="module">
+<details><summary>How should I match regions?</summary><p>Assign corresponding masks to tumor center, invasive margin, epithelium, stroma, TLS or lymphoid aggregates, perivascular tissue or a custom category. The app combines masks in one category within a section. Different categories can overlap. A shared cell can contribute to each. Avoid summing regional counts. Missing and empty regions stay missing. Check <code>regional_mapping.csv</code> for coverage.</p></details>
+<details><summary>What do the regional CSVs measure?</summary><p>Use <code>regional_measurements.csv</code> for section denominators and <code>regional_patients.csv</code> for heatmap values and enrichment relative to whole tissue. Each patient contributes once per arm for each estimate. <code>regional_pairs.csv</code> gives within-patient differences for all measured region pairs. <code>regional_heterogeneity.csv</code> gives the range and sample standard deviation across regions. <code>regional_results.csv</code> contains group comparisons. IFM remains a specimen score.</p></details>
+</div></section>
+
+<section id="update">
+<span class="tag">04B &nbsp; Cohort updates &nbsp; / &nbsp; 2.4</span>
+<h2>Add a batch to a saved study</h2>
+<div class="duo">
+<ol>
+<li>Save your work first. In Mini or Standard, expand <strong>Try an editable cohort</strong> and choose <strong>Practice adding a batch</strong>. Confirm the workspace replacement. Keep the held-out ZIP intact.</li>
+<li>Choose <strong>Generate report</strong> and <strong>Project → Save</strong>. Reopen the file with <strong>Project → Open…</strong>.</li>
+<li>From the report, choose <strong>Add a batch → Choose files or ZIP</strong>. Select the held-out ZIP and click <strong>Review update</strong>. If needed, use <strong>Held-out ZIP</strong> to get a fresh copy.</li>
+<li>Check patient links, region labels, marker names, gates and model availability. After editing marker assignments, click <strong>Review mappings</strong>. Confirm any repeated patients or specimens.</li>
+<li>Choose <strong>Append and update report</strong>. Compare both versions under <strong>Session runs</strong>. Choose <strong>Save as…</strong> to keep the updated project.</li>
+</ol>
+<div class="panel"><h3>Expected changes</h3>
+<table class="outputs"><thead><tr><th scope="col">Measure</th><th scope="col">Mini</th><th scope="col">Standard</th></tr></thead><tbody>
+<tr><th scope="row">Patients</th><td>2 → 4</td><td>16 → 24</td></tr>
+<tr><th scope="row">Sections</th><td>5 → 8</td><td>32 → 52</td></tr>
+<tr><th scope="row">Old values checked</th><td>184</td><td>1,232</td></tr>
+</tbody></table>
+<p>Both exercises reuse 16 gates, IFM1 and IFM2 cutoffs and the fitted spatial LDA topics.</p>
+<p>Compare patient eligibility and estimates on the two update pages. Download the <code>update_</code> CSVs to check every contrast, model, patient and acquisition batch. Batch means describe available patients before visit pairing. A patient can appear in more than one batch.</p></div>
+</div>
+<div class="callout"><p><strong>For your own cohort</strong>, start with a cell-based report and select the new tables or Mosaic Data export. Only map equivalent measurements. Exact duplicates are skipped. Conflicting sections block the update. Repeat sections may change pooled IFM or a returning patient’s estimate. Earlier reports remain fixed. Regenerate any added analysis pages that should include new cells.</p></div>
 </section>
 
 <section id="modes">
@@ -402,16 +491,16 @@ footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
 </section>
 <section id="help">
 <span class="tag">Reference</span><h2>Troubleshooting</h2>
-<details><summary>Standard will not open or a ground-truth check fails.</summary><p>Use the original Standard ZIP from the 2.2.0 release. Do not extract or repack it. Choose <strong>Open Standard ZIP</strong> in Report. Select the intended comparison, generate a fresh report and repeat the check. Save the validation CSV if any rows still differ.</p></details>
+<details><summary>Standard will not open or a ground-truth check fails.</summary><p>Use a fresh ZIP from <strong>Report → Download Standard</strong>. Do not extract or repack it. Choose <strong>Open Standard ZIP</strong> in Report. Select the intended comparison, generate a fresh report and repeat the check. Save the validation CSV if any rows still differ.</p></details>
 <details><summary>Why does my preview say “Inputs changed”?</summary><p>The preview shows saved results. Review the new inputs, rerun affected analyses and rebuild the report before sharing. Save your updated project. The app does not monitor external CSV files. Import a revised file to use its new values.</p></details>
 <details><summary>I changed my data and an added result is out of date.</summary><p>Reopen the correct section, rerun the analysis, remove or exclude the older result and add the updated one. If the cohort changed, review its assignments again. Reusing a recipe may require reattaching models and adding saved analyses again.</p></details>
 <details><summary>The app cannot run a spatial method.</summary><p>Check <strong>Data → Edit</strong> for X and Y coordinates and a positive calibration. For pixels, enter micrometers per pixel. For coordinates already in micrometers, select that unit. Check training roles, vocabulary and any missing marker values.</p></details>
 <details><summary>How do I save and close the session?</summary><p>Choose <a href="#projects">Project → Save</a>. Check the download completed before selecting <strong>? → Stop local session</strong>. Keep your original files separately. In the next session, use <strong>Project → Open…</strong> to restore your draft and saved reports.</p></details>
-<details><summary>Which files can I reopen?</summary><p>Choose the intact <code>.mosaic-report</code> download under <strong>Project → Open…</strong>. Version 2.2 supports project format v1 up to 2 GiB compressed and 8 GiB unpacked. A PDF or coded tables ZIP contains report outputs only. For saved settings from 2.0 or 2.1, load the original data and choose <strong>Load recipe</strong>.</p></details>
+<details><summary>Which files can I reopen?</summary><p>Choose the intact <code>.mosaic-report</code> download under <strong>Project → Open…</strong>. Version 2.4 supports project format v1 up to 2 GiB compressed and 8 GiB unpacked. A PDF or coded tables ZIP contains report outputs only. For saved settings from 2.0 or 2.1, load the original data and choose <strong>Load recipe</strong>.</p></details>
 <details><summary>How can I change the guided study settings?</summary><p>Save your project, download the <strong>Input ZIP</strong> and choose <strong>Exit tutorial</strong>. Use <strong>Import Mosaic Data</strong> in a fresh session to open the ZIP as a regular batch. Ground-truth checks apply to the guided reports only.</p></details>
 <details><summary>What can I share?</summary><p>The report uses codes for sensitive labels. Captions are exported as typed. Review all labels, small groups, figures, and cell locations before sharing. Keep detailed tables, raw exports, models and any mapping key private. Coded data can still be linkable.</p></details>
 </section>
 </main>
-<footer><div class="wrap"><span>Mosaic Report 2.2 · Research use only</span><div class="row"><a href="https://github.com/jrlin1001/mosaic-report/issues">Report an issue</a><a href="#top">Back to top ↑</a></div></div></footer>
+<footer><div class="wrap"><span>Mosaic Report 2.4 · Research use only</span><div class="row"><a href="https://github.com/jrlin1001/mosaic-report/issues">Report an issue</a><a href="#top">Back to top ↑</a></div></div></footer>
 </body>
 </html>

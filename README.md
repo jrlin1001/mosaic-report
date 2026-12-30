@@ -1,10 +1,18 @@
-# Mosaic Report 2.2
+# Mosaic Report 2.4
 
-[Download for Windows x64](https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Report-2.2.0-Win64.zip) · [Release notes and checksum](https://github.com/jrlin1001/mosaic-report/releases/tag/v2.2.0) · [Illustrated tutorial](https://jrlin1001.github.io/mosaic-report/) · [Step-by-step guide](docs/TUTORIAL.md) · [Build and tests](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml)
+[Windows builds and checks](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) · [Published releases](https://github.com/jrlin1001/mosaic-report/releases) · [Changes in 2.4](docs/Release-2.4.0.md) · [Illustrated tutorial](https://jrlin1001.github.io/mosaic-report/) · [Step-by-step guide](docs/TUTORIAL.md)
 
 Mosaic Report turns single-cell tables from multiplexed tissue imaging into illustrated PDFs and downloadable CSVs. Run it locally with a CSV, a collection of sections, or [Mosaic Data](https://github.com/jrlin1001/mosaic-data) exports containing gates, ROIs and QC. Maps use cell centroids. Use Mosaic Data for image review and annotation.
 
+Use version **2.4** for the regional analysis and batch update exercises. Older published builds may predate them. From a source checkout with Python 3.12, run `python -m pip install -r requirements.txt` and then `python app.py`.
+
 Extract the entire Windows ZIP and run **MosaicReport.exe**. Keep the console open. Choose **Report → Try Mini** to start the built-in tutorial. The exercises run locally in a separate workspace and leave your loaded cells intact.
+
+## Compare regions and grow a cohort
+
+- **[Compare regions across slides](docs/TUTORIAL.md#compare-regions-across-slides)** in **Cohort → Compare patients**. Match different ROI names to the same anatomy. Review paired dots, patient heatmaps, regional volcano plots, enrichment, gradients and heterogeneity. Download the underlying section and patient tables.
+- **[Add a batch](docs/TUTORIAL.md#add-a-batch-to-a-saved-cohort)** from a saved cell-based cohort report. Check duplicates, patient links, marker names and region labels. Reuse compatible gates and frozen IFM and spatial LDA models. Compare batches, eligibility, effect sizes and uncertainty while keeping the previous PDF and tables.
+- **Practice locally** with **Try Mini → Try an editable cohort → Practice adding a batch**. Generate a report with two patients, save, reopen and add the other two. Save your current project first because the editable exercise replaces the loaded cells.
 
 ## Save a project and reopen it later
 
@@ -29,7 +37,7 @@ Select **Single slide**, **Compare ROIs** or **Cohort**, then choose **Generate 
 | Guided study | Patients | Sections | Cells passing QC | How to open |
 | --- | ---: | ---: | ---: | --- |
 | Mini | 4 | 8 | 7,125 of 7,500 | **Try Mini** works offline. |
-| Standard | 24 | 52 | 364,800 of 384,000 | [Download Standard](https://github.com/jrlin1001/mosaic-report/releases/download/v2.2.0/Mosaic-Standard.zip), then **Open Standard ZIP**. Keep the file intact. |
+| Standard | 24 | 52 | 364,800 of 384,000 | **Download Standard** generates `Mosaic-Standard.zip` locally, then **Open Standard ZIP**. Keep the file intact. |
 
 **Try this in Standard.** In Cohort, compare **Baseline · center** and **Baseline · margin**. CD8a positivity averages 6.80% across the whole section in both groups. The difference between groups A and B is +7.97 percentage points in the center and −7.97 at the margin. For **Paired visits · center**, the 20 patients with both visits average a +1.99 point change.
 
@@ -287,3 +295,5 @@ python interchange.py from-h5ad cohort.h5ad returned-batch
 ### Design references
 
 [Mosaic Data](https://github.com/jrlin1001/mosaic-data) provides the table, gate and ROI conventions. [cyt3](https://github.com/dpeerlab/cyt3) informed linked selections, set operations and distribution comparisons. [SCIMAP](https://github.com/labsyspharm/scimap) informed phenotype rules, neighborhood composition, distance and spatial topic features. The CyCIF tumorview, tumor kNN, general segmentation and four-grid LDA workflows guided the spatial implementation.
+
+To reproduce the regional and batch update checks locally, run `python tools/build_standard.py`, then `python tools/check_updates.py --out dist/examples`. The optional export directory receives simulated projects, held-out batches, PDFs and coded table ZIPs.

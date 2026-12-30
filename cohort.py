@@ -167,7 +167,10 @@ class Reports:
         demo=any(s.meta["demo"] for s in sections)
         self.study=dict(kind=kind,source=source,sections=sections,hashes=hashes,maps=maps,token=token,demo=demo,
                         features=features,columns=columns,mosaic=native,rois=roi_codes,review=review,simulation=simulation)
+        import regional
+        areas = regional.inspect(self.study, self.area_codes, self) if kind == "cells" else None
         return dict(token=token,kind=kind,review=review,simulation=simulation,mosaic=native,fields=columns,gates=binary,features=features,
+                    regional=areas,
                     labels={key:[dict(value=v,label=k) for k,v in table.items()] for key,table in maps.items()},
                     patients=len(set(r["patient"] for r in meta)),slides=len(set((r["source"],r["slide"]) for r in meta)),
                     samples=len(set((r["patient"],r["sample"]) for r in meta)),sections=len(meta),
@@ -243,6 +246,9 @@ class Reports:
                         ref[name]=dict(terms=item["terms"],cutoffs=[float(v) for v in item["cutoffs"]],n_reference=int(item["n_reference"]) if item.get("n_reference") is not None else None)
                     conf["reference"]=dict(format="Mosaic-IFM-1",region_method=region_method(conf),models=ref)
                 cfg["ifm_config"]=conf
+        if raw.get("regional"):
+            import regional
+            regional.configure(s, cfg, raw["regional"])
         return cfg
 
     def run(self, req):
@@ -282,6 +288,9 @@ class Reports:
             if study["review"]:
                 opts["continuous"]={m["name"] for m in study["review"]["markers"] if not m["binary"]}
             mosaic_audit.configure(study,included,opts)
+            if cfg.get("regional"):
+                import regional
+                regional.resolve(study, opts)
             source=from_cells(included,opts,coded)
             mosaic_audit.audit(self,included,cfg,source,coded)
             rules=cfg.get("preparation",{}).get("gates",[])
@@ -365,7 +374,7 @@ class Reports:
             raise ValueError("IFM markers or cutoffs changed. Reuse the earlier reference.json and gates, or start a separate run.")
         if previous and previous["graph"] and source.get("graph_basis") and previous["graph"]!=source["graph_basis"]:
             raise ValueError("Graph phenotype codes or edge settings changed. Review the definitions and start a separate run.")
-        changes,deltas=_change(previous and previous["results"],results)
+        changes=[]
         methods=list(source["methods"])
         repeat_text={"equal":"Equal section means","weighted":"Cell-weighted means","reject":"Single specimen, equal section means"}
         methods.append(f'{repeat_text[cfg["repeat"]]} within patients. Minimum eligible cells per measurement: {cfg["min_cells"]}.')
@@ -378,20 +387,14 @@ class Reports:
         import studio
         # Base measurements remain immutable when the user edits a PDF outline.
         ids=[s.meta["id"] for s in included] if study["kind"]=="cells" else []
-        base=dict(report)
-        studio.attach(ws,req,report,coded,ids,study["kind"])
-        pages=render(report,folder,figures=cfg["figures"])
-        studio.record_layout(report,recipe)
-        step(4,"Assembling coded exports…")
-        run_id=secrets.token_hex(4)
-        stamp=datetime.now(timezone.utc).isoformat(timespec="seconds")
-        settings=coded/"recipe.json"
-        settings.write_bytes(jsonbytes(recipe))
-        provenance=dict(run=run_id,created=stamp,version=VERSION,inputs=study["hashes"],methods=methods,
-                        warnings=warnings,counts=counts,regions=regions,changes=changes,previous=req.get("previous"))
-        if req.get("lda_model"):
-            provenance["lda_sha256"]=hashlib.sha256(base64.b64decode(req["lda_model"])).hexdigest()
-        (coded/"run.json").write_bytes(jsonbytes(provenance))
+        if cfg.get("regional"):
+            report["regional"] = regional.analyze(eligible, cfg, report, coded)
+        def combined_results(value):
+            extra = value.get("regional", {}).get("results", [])
+            present = {tuple(_scope_key(r)) for r in value["results"]}
+            return [*value["results"], *(r for r in extra if tuple(_scope_key(r)) not in present)]
+        changes, deltas = _change(combined_results(previous["base"]) if previous else None, combined_results(report))
+        report["changes"] = changes
         _write_csv(coded/"patients.csv",stats["patients"])
         _write_csv(coded/"results.csv",[{k:v for k,v in r.items() if k not in ("values_a","values_b")} for r in results])
         _write_csv(coded/"changes.csv",deltas)
@@ -408,6 +411,28 @@ class Reports:
                     components.append(dict(**meta,feature=key,**component))
         _write_csv(coded/"measurements.csv",measurements)
         _write_csv(coded/"ifm_components.csv",components)
+        if "_update" in req:
+            import update_report
+            update_report.audit(self, req, previous, report, coded, recipe)
+        base=dict(report)
+        studio.attach(ws,req,report,coded,ids,study["kind"])
+        pages=render(report,folder,figures=cfg["figures"])
+        studio.record_layout(report,recipe)
+        step(4,"Assembling coded exports…")
+        run_id=secrets.token_hex(4)
+        stamp=datetime.now(timezone.utc).isoformat(timespec="seconds")
+        settings=coded/"recipe.json"
+        settings.write_bytes(jsonbytes(recipe))
+        provenance=dict(run=run_id,created=stamp,version=VERSION,inputs=study["hashes"],methods=methods,
+                        warnings=warnings,counts=counts,regions=regions,changes=changes,previous=req.get("previous"))
+        if "update" in report:
+            provenance["update"] = report["update"]["summary"]
+        if req.get("lda_model"):
+            raw_model = req["lda_model"]
+            if isinstance(raw_model, dict):
+                raw_model = raw_model["data"]
+            provenance["lda_sha256"]=hashlib.sha256(base64.b64decode(raw_model)).hexdigest()
+        (coded/"run.json").write_bytes(jsonbytes(provenance))
         tables=report_csv.downloads(ws,coded,report)+studio.extra_tables(ws,coded)
         entry=dict(tables=tables,id=run_id,created=stamp,counts=counts,regions=regions,warnings=warnings,changes=changes,
                    recipe=recipe,pages=[ws.download(p)["download"] for p in pages],
@@ -416,6 +441,8 @@ class Reports:
         if cfg["figures"]:
             entry["figures"]=ws.archive(folder/"figures",f"figures-{run_id}.zip")
         entry.update(outline=report.get("_outline",[]),added=report.get("_added",[]))
+        if report.get("update"):
+            entry["update"] = report["update"]["summary"]
         self.history[run_id]=dict(coded=coded,results=results,recipe=recipe,basis=basis,labels=study["maps"],
                                   base=base,ids=ids,entry=entry,snapshot=studio._snapshot(ws,ids),
                                   immune=immune,graph=source.get("graph_basis"))

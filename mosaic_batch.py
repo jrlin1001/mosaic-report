@@ -326,8 +326,6 @@ class Batch:
         records=request.get("rows",self.rows)
         if not self.scanned or not self.rows or len(records)!=len(self.rows):
             raise ValueError("Check the batch before importing.")
-        if not request.get("replace",True) and any(getattr(s,"simulation",False) for s in ws.sections.values()):
-            raise ValueError("Replace the simulated study before importing your own cells.")
         used=set()
         inferred=set()
         fresh=[]
@@ -357,6 +355,8 @@ class Batch:
                     if key not in df or alias in df:raise ValueError("Check the manifest marker aliases.")
                     df[alias]=df[key]
             s=Section(df,meta)
+            if s.meta["dataset"] == "MosaicSynthetic":
+                s.simulation = True
             s.identity_columns=frame.identity_columns | {meta.get("id_column","CellID")}
             table=r.get("thresholds")
             try:
@@ -377,6 +377,9 @@ class Batch:
         combined={} if request.get("replace",True) else dict(ws.sections)
         combined.update((s.meta["id"],s) for s in fresh)
         ws.check(combined)
+        simulated = [getattr(s, "simulation", False) for s in combined.values()]
+        if any(simulated) and not all(simulated):
+            raise ValueError("Replace the simulated study before importing your own cells. Keep simulated and real cohorts separate.")
         if inferred:
             linked={}
             for s in combined.values():

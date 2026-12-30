@@ -14,7 +14,7 @@ import tables as cells
 from spatial import run_spatial
 
 BASE = Path(__file__).resolve().parent
-VERSION = "2.2.0"
+VERSION = "2.4.0"
 META = ("dataset", "slideName", "section", "patient", "sample", "timepoint", "cohort", "x", "y", "units", "role", "um_per_unit", "source", "batch", "response")
 KEY = META[:3]
 
@@ -106,7 +106,7 @@ class Section:
         self.dirty = False
 
     def describe(self):
-        return dict(self.meta, n=len(self.df), columns=list(self.df), rules=self.rules,
+        return dict(self.meta, n=len(self.df), simulation=getattr(self, "simulation", False), columns=list(self.df), rules=self.rules,
                     populations=list(self.populations), logs=self.logs[-12:], stale=self.dirty)
 
     def mask(self, ids):
@@ -555,6 +555,9 @@ class Workspace:
 
     def dispatch(self,p):
         a=p["action"]
+        if a.startswith("update_"):
+            import incremental
+            return incremental.dispatch(self,p)
         if a.startswith("project_"):
             import projects
             return projects.dispatch(self,p)

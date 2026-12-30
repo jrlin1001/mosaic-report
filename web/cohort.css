@@ -67,3 +67,22 @@
 .co-shell .co-trace{padding:14px 18px}
 @media(max-width:1050px){.cell-path li{flex-direction:column;align-items:start;gap:4px}}
 @media(max-width:640px){.cell-path,.co-steps{grid-template-columns:1fr 1fr}.cell-path{gap:14px 24px}.cell-path li:nth-child(3)::before{content:none}.cell-path li{flex-direction:row}.co-metrics{grid-template-columns:1fr 1fr}}
+/* The main cohort form stays compact until regions or a batch review are opened. */
+#regionalFields{min-width:0}
+.rg-mapping{max-height:290px}
+.rg-mapping td:first-child,#mdUpdate td{white-space:normal;overflow-wrap:anywhere}
+.rg-mapping td:last-child{width:44%}
+.rg-mapping select{width:100%;min-width:145px}
+#rgExceptions:empty{display:none}
+#rgStatus{font-variant-numeric:tabular-nums;color:var(--teal)}
+#rgConfirm{align-self:start}
+#mdUpdate h3{margin:0}
+#mdUpdate :is(.co-picks,.md-aliases){overflow-wrap:anywhere}
+#mdUpdate .tablebox,.md-aliases{max-height:230px;overflow:auto}
+#mdUpdate .md-aliases{padding:3px}
+#mdUpdate .co-picks b{color:var(--teal);font-size:16px}
+#mdUpdate .co-picks>div{font-size:13px}
+#mdUpdate .warning{overflow-wrap:anywhere}
+.co-shell .co-update{padding:14px 18px}
+.co-update .row{flex-shrink:0}
+@media(max-width:690px){.co-update .row{flex-shrink:1}.rg-mapping td{padding:6px}}

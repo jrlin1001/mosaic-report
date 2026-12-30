@@ -1,14 +1,24 @@
 # Mosaic Report 2.4
 
-[Windows downloads](https://github.com/jrlin1001/mosaic-report/releases) · [Build and test status](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) · [Changes in 2.4](docs/Release-2.4.0.md) · [Illustrated tutorial](https://jrlin1001.github.io/mosaic-report/) · [Step-by-step guide](docs/TUTORIAL.md)
+**[Open the illustrated 2.4 tutorial](docs/TUTORIAL.md)** · [Compare regions](docs/TUTORIAL.md#compare-regions-across-slides) · [Add a batch](docs/TUTORIAL.md#add-a-batch-to-a-saved-cohort) · [Windows releases](https://github.com/jrlin1001/mosaic-report/releases)
 
 Mosaic Report turns single-cell tables from multiplexed tissue imaging into illustrated PDFs and downloadable CSVs. Run it locally with a CSV, a collection of sections, or [Mosaic Data](https://github.com/jrlin1001/mosaic-data) exports containing gates, ROIs and QC. Maps use cell centroids. Use Mosaic Data for image review and annotation.
 
-For Windows x64, choose **v2.4.0** under **Windows downloads** and download `Mosaic-Report-2.4.0-Win64.zip`. To verify the ZIP, compare the output of `Get-FileHash .\Mosaic-Report-2.4.0-Win64.zip -Algorithm SHA256` with the matching `.sha256` file. The launcher is unsigned. Python is included. To run from source with Python 3.12, use `python -m pip install -r requirements.txt` followed by `python app.py`.
+## Get started with 2.4
+
+The [GitHub tutorial](docs/TUTORIAL.md) matches this source tree. If [GitHub Pages](https://jrlin1001.github.io/mosaic-report/) shows an earlier version, use the GitHub tutorial or open `docs/index.html` in the [source ZIP](https://github.com/jrlin1001/mosaic-report/archive/refs/heads/main.zip) after extracting it.
+
+- **Windows x64** — Look for **v2.4.0** under [Releases](https://github.com/jrlin1001/mosaic-report/releases). Download `Mosaic-Report-2.4.0-Win64.zip` and compare `Get-FileHash .\Mosaic-Report-2.4.0-Win64.zip -Algorithm SHA256` with the matching `.sha256` file. The unsigned launcher includes Python.
+- **From source** — If v2.4.0 is missing from Releases, [run the source with Python 3.12](#run-from-source) or [build and test the Windows ZIP locally](docs/Windows-local.md). An older release will lack the new exercises.
+- **Release checks** — [View the Windows and browser tests](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) and [read the 2.4 changes](docs/Release-2.4.0.md).
 
 Extract the entire Windows ZIP and run **MosaicReport.exe**. Keep the console open. Choose **Report → Try Mini** to start the built-in tutorial. The exercises run locally in a separate workspace and leave your loaded cells intact.
 
 ## Compare regions and grow a cohort
+
+In the simulated Standard cohort, both groups average **6.80% CD8a-positive cells** across whole slides. Looking separately at tumor center and invasive margin reveals differences in opposite directions.
+
+[![Baseline CD8a positivity in Standard. Group A has 12.00% in the tumor center and 4.01% at the margin. Group B has 4.02% in the center and 11.98% at the margin.](docs/figures/standard-cd8.svg)](docs/TUTORIAL.md#compare-regions-across-slides)
 
 - **[Compare regions across slides](docs/TUTORIAL.md#compare-regions-across-slides)** in **Cohort → Compare patients**. Match different ROI names to the same anatomy. Review paired dots, patient heatmaps, regional volcano plots, enrichment, gradients and heterogeneity. Download the underlying section and patient tables.
 - **[Add a batch](docs/TUTORIAL.md#add-a-batch-to-a-saved-cohort)** from a saved cell-based cohort report. Check duplicates, patient links, marker names and region labels. Reuse compatible gates and frozen IFM and spatial LDA models. Compare batches, eligibility, effect sizes and uncertainty while keeping the previous PDF and tables.

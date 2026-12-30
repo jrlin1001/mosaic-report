@@ -1,10 +1,12 @@
 # Mosaic Report 2.4 · From single cells to a report
 
-[Windows downloads](https://github.com/jrlin1001/mosaic-report/releases) · [Build and test status](https://github.com/jrlin1001/mosaic-report/actions/workflows/windows.yml) · [Changes in 2.4](Release-2.4.0.md) · [Illustrated tutorial](https://jrlin1001.github.io/mosaic-report/)
+[Mini](#run-the-built-in-mini-tutorial) · [Save and reopen](#save-and-reopen-the-mini-report) · [Standard](#explore-the-downloadable-standard-cohort) · [Compare regions](#compare-regions-across-slides) · [Add a batch](#add-a-batch-to-a-saved-cohort) · [Export](#edit-and-export)
 
-For Windows x64, choose **v2.4.0** under **Windows downloads** and download `Mosaic-Report-2.4.0-Win64.zip`. To verify the ZIP, compare the output of `Get-FileHash .\Mosaic-Report-2.4.0-Win64.zip -Algorithm SHA256` with the matching `.sha256` file. The launcher is unsigned. Python is included. To run from source with Python 3.12, use `python -m pip install -r requirements.txt` followed by `python app.py`.
+Start with four simulated patients in Mini. Next, use Standard to investigate why two groups with equal whole-slide averages have different regional patterns. Finally, add a second batch and check that the original measurements are preserved.
 
-Extract the entire ZIP to a writable folder and launch **MosaicReport.exe**. Keep the console open. The app opens in your browser and processes data locally. Select **Tutorial** in Report for the illustrated guide.
+**Open the app.** Look for `Mosaic-Report-2.4.0-Win64.zip` in [Windows releases](https://github.com/jrlin1001/mosaic-report/releases). [Verify the checksum](../README.md#get-started-with-24), extract the entire ZIP and launch **MosaicReport.exe**. Keep the console open. If the 2.4 package is unavailable, [run from source](../README.md#run-from-source) or [build it locally on Windows](Windows-local.md). The app opens in your browser and processes data locally.
+
+**Read offline.** Download and extract the [source ZIP](https://github.com/jrlin1001/mosaic-report/archive/refs/heads/main.zip) and open `docs/index.html` in your browser. No installation is needed to read the illustrated exercises.
 
 ## Run the built-in Mini tutorial
 
@@ -55,10 +57,16 @@ To practice reopening a larger project, save this checked report as `Standard-pa
 
 Use **Compare ROIs** to study one section. To compare corresponding anatomy across patients, use **Cohort** with cell-level inputs. Summary tables alone cannot establish cell membership.
 
+![The editable cohort menu in Mini offers Compare regions across slides and Practice adding a batch.](figures/editable-cohort.png)
+
 1. Save your project. Open **Report → Try Mini** or **Open Standard ZIP**, expand **Try an editable cohort**, then select **Compare regions across slides**. Confirm that the simulated sections can replace the current cell workspace. The guided ground-truth checks stay in the separate tutorial.
 2. Under **Compare patients**, review **Compare regions across slides**. The exercise selects baseline, QC, CD8ap, tumor center and invasive margin. With your own cells, enable the same option and select two or more categories. You can also choose epithelium, stroma, TLS or lymphoid aggregates, perivascular tissue or a custom category.
 3. Review the suggested matches for **All sections**. Choose an individual section to override or exclude an assignment. For example, assign two center masks to **Tumor center** and leave a tissue artifact unassigned. Local custom names stay in the private project. Exports use codes such as **Custom 1**.
 4. Select **Generate report**. In Standard, both groups average 6.80% CD8a positivity across whole tissue. The center comparison favors group A by 7.97 percentage points, while the margin comparison favors B by the same amount. Follow a regional estimate back to the contributing patients and sections in the report preview.
+
+![Standard at baseline. Paired CD8a percentages decline from center to margin in group A and rise in group B.](figures/standard-paired.svg)
+
+Each line joins two measurements from one simulated patient. The short horizontal bars mark group means. Look for the reversal between groups before checking `regional_results.csv`.
 
 Masks in one category form a union within a section. Different categories can overlap. A shared cell may contribute to each, so avoid summing regional counts. Whole tissue includes eligible unassigned cells. Missing or empty regions do not contribute zeroes. Check the QC selection, minimum measured cells, visit and repeat rules before comparing denominators. Each patient contributes once per arm for a given estimate.
 
@@ -79,6 +87,10 @@ Paired plots highlight center and margin when available. The paired differences 
 2. Choose **Generate report** and **Project → Save**. Reopen the saved project with **Project → Open…**. From the starting report, choose **Add a batch → Choose files or ZIP**. Select the held-out ZIP. With your own data, choose the incoming Mosaic Data exports or cell tables and check the section assignments.
 3. Choose **Review update**. Verify patient and specimen links, marker names, new regional labels and model availability. Match only equivalent markers with compatible units and preprocessing. Choose **Review mappings** after a change. Confirm any returning patients or specimens. Correct conflicting assignments using **Back to files**.
 4. Select **Append and update report**. Compare the new report with the original under **Session runs**. Use **Project → Save as…** to keep both runs and their downloads in a new project file.
+
+![Mini batch review showing two new patients, three specimens, zero duplicates, 16 gates and the saved IFM and spatial LDA models.](figures/mini-batch-review.png)
+
+**Why do three sections add only two patients?** In Mini, MS002 has two visits and MS004 has one. The saved baseline comparison excludes the follow-up visit from its estimate. All three sections stay in the project.
 
 | Exercise | Patients | Sections | Previously measured values checked |
 | --- | --- | --- | ---: |

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="404" font-family="Arial, Helvetica, sans-serif" viewBox="0 0 440 269" role="img" aria-labelledby="cd8-title cd8-desc">
+<title id="cd8-title">Baseline CD8a positivity in the Standard cohort</title>
+<desc id="cd8-desc">Groups A and B both average 6.80% positive cells across the whole section. Group A averages 12.00% in the center and 4.01% at the margin. Group B averages 4.02% in the center and 11.98% at the margin.</desc>
+<rect width="100%" height="100%" rx="8" fill="#f5f9fa"/>
+<g fill="#112f46" font-size="16" font-weight="700">
+<text x="12" y="24">CD8a-positive cells</text>
+<text x="260" y="24" font-size="13">Group A</text><text x="355" y="24" font-size="13">Group B</text></g>
+<rect x="243" y="13" width="11" height="11" fill="#006b60" rx="2"/>
+<rect x="338" y="13" width="11" height="11" fill="#2659a0" rx="2"/>
+<path d="M121 44V233 M201 44V233 M281 44V233 M361 44V233" stroke="#d1dfe6" fill="none"/>
+<g fill="#112f46" font-size="14" font-weight="620">
+<text x="12" y="79">Whole slide</text><text x="12" y="144">Tumor center</text><text x="12" y="209">Margin</text></g>
+<g fill="#006b60" font-weight="700" font-size="14">
+<rect x="121" y="56" width="136.06" height="16" rx="2"/><text x="265" y="69">6.80%</text>
+<rect x="121" y="121" width="239.91" height="16" rx="2"/><text x="369" y="134">12.00%</text>
+<rect x="121" y="186" width="80.15" height="16" rx="2"/><text x="209" y="199">4.01%</text></g>
+<g fill="#2659a0" font-weight="700" font-size="14">
+<rect x="121" y="77" width="136.06" height="16" rx="2"/><text x="265" y="90">6.80%</text>
+<rect x="121" y="142" width="80.46" height="16" rx="2"/><text x="209" y="155">4.02%</text>
+<rect x="121" y="207" width="239.61" height="16" rx="2"/><text x="369" y="220">11.98%</text></g>
+<g fill="#516b79" font-size="13" text-anchor="middle"><text x="121" y="253">0%</text><text x="201" y="253">4%</text><text x="281" y="253">8%</text><text x="361" y="253">12%</text></g>
+</svg>

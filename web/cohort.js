@@ -45,7 +45,7 @@
    volcano:false,figures:false};
   if(state.cfg.a===state.cfg.b)state.cfg.b=values.find(x=>x!==state.cfg.a);
  }
- async function inspect(kind,files=[],prepare=false){
+ async function inspect(kind,files=[],prepare=false,{rawExample=false}={}){
   await busy('Checking the cohort and matching tissue regions…',async()=>{
    setup(await api({action:'cohort_inspect',kind,files}));
    const s=state.study,q=state.cfg;
@@ -55,7 +55,10 @@
     if(!q.lda_markers.length)q.lda_markers=s.review.gates.slice();
     q.qc=s.review.qc===s.sections;
     if(!q.roi)q.scopes=['Whole'];
-    if(s.simulation&&!s.mosaic?.sections){
+    // The guided table and ordinary CSVs share the same batch importer.
+    // Apply example thresholds only when the user chose Try raw example.
+    if(rawExample&&s.simulation){
+     s.rawExample=true;
      q.markers=['CD8a'];
      q.preparation={gates:s.review.markers.filter(m=>['CD3e','CD8a','CD4','PD_L1','SMA','CD45'].includes(m.name)&&!s.fields.includes(m.name+'p')).map(m=>({marker:m.name,op:'>=',threshold:500}))};
      q.topics=4;q.window=80;
@@ -97,7 +100,7 @@
     panels=[];lastRun=null;
     await sync(loaded,loaded.active,true);
    });
-   await inspect('cells',[],true);
+   await inspect('cells',[],true,{rawExample:true});
   });
   if($('coUse'))bind('coUse',()=>visit());
   bind('coPick',()=>$('coFiles').click());

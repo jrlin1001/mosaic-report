@@ -31,6 +31,8 @@ def check_cell_path(page):
     assert "8 patients" in page.locator(".cell-path").inner_text()
     cutoff=page.locator('[data-marker="CD8a"]')
     assert cutoff.input_value()==""
+    assert all(field.input_value()=="" for field in page.locator(".prep-cut input").all())
+    assert "cutoff of 500" not in page.locator("#coBody").inner_text()
     click("prepNone")
     cutoff.fill("500")
     click("coContinue")
@@ -54,6 +56,10 @@ def check_cell_path(page):
     click("coWalk")
     until("#coContinue")
     assert cutoff.input_value()=="500"
+    assert "cutoff of 500" in page.locator("#coBody").inner_text()
+    assert {field.get_attribute("data-marker"): field.input_value()
+            for field in page.locator(".prep-cut input").all()} == {
+        name: "500" for name in ("CD3e", "CD8a", "CD4", "PD_L1", "SMA", "CD45")}
     click("coContinue")
     assert len(page.locator("#coVocabulary").input_value().split(","))==6
     click("coRun")

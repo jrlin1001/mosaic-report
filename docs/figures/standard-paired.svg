@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="735" height="412" font-family="Arial, Helvetica, sans-serif" viewBox="0 0 490 275" role="img" aria-labelledby="paired-title paired-desc"><title id="paired-title">CD8a-positive cells by region</title><desc id="paired-desc">Twelve simulated patients per group. Positivity decreases from center to margin in A and increases in B.</desc>
+<rect width="100%" height="100%" rx="8" fill="#f5f9fa"/>
+<path d="M47 229.0H237 M277 229.0H467" fill="none" stroke="#d2e0e6"/>
+<text x="23" y="233.0" font-size="13" fill="#415d6f" text-anchor="middle" font-weight="500">0%</text>
+<path d="M47 179.0H237 M277 179.0H467" fill="none" stroke="#d2e0e6"/>
+<text x="23" y="183.0" font-size="13" fill="#415d6f" text-anchor="middle" font-weight="500">4%</text>
+<path d="M47 129.0H237 M277 129.0H467" fill="none" stroke="#d2e0e6"/>
+<text x="23" y="133.0" font-size="13" fill="#415d6f" text-anchor="middle" font-weight="500">8%</text>
+<path d="M47 79.0H237 M277 79.0H467" fill="none" stroke="#d2e0e6"/>
+<text x="23" y="83.0" font-size="13" fill="#415d6f" text-anchor="middle" font-weight="500">12%</text>
+<text x="142" y="17" font-size="13" fill="#006e67" text-anchor="middle" font-weight="700">Group A  ·  n = 12</text>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="68.4" x2="202.4" y1="87.14" y2="175.96"/><circle cx="68.4" cy="87.14" r="2"/><circle cx="202.4" cy="175.96" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="69.6" x2="203.6" y1="83.85" y2="177.60"/><circle cx="69.6" cy="83.85" r="2"/><circle cx="203.6" cy="177.60" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="70.8" x2="204.8" y1="83.03" y2="180.89"/><circle cx="70.8" cy="83.03" r="2"/><circle cx="204.8" cy="180.89" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="72" x2="206" y1="83.03" y2="174.31"/><circle cx="72" cy="83.03" r="2"/><circle cx="206" cy="174.31" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="73.2" x2="207.2" y1="80.56" y2="179.25"/><circle cx="73.2" cy="80.56" r="2"/><circle cx="207.2" cy="179.25" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="74.4" x2="208.4" y1="79.33" y2="176.16"/><circle cx="74.4" cy="79.33" r="2"/><circle cx="208.4" cy="176.16" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="75.6" x2="209.6" y1="78.30" y2="183.77"/><circle cx="75.6" cy="78.30" r="2"/><circle cx="209.6" cy="183.77" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="76.8" x2="210.8" y1="77.27" y2="179.25"/><circle cx="76.8" cy="77.27" r="2"/><circle cx="210.8" cy="179.25" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="78" x2="212" y1="76.45" y2="173.08"/><circle cx="78" cy="76.45" r="2"/><circle cx="212" cy="173.08" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="79.2" x2="213.2" y1="73.78" y2="178.63"/><circle cx="79.2" cy="73.78" r="2"/><circle cx="213.2" cy="178.63" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="80.4" x2="214.4" y1="73.57" y2="184.59"/><circle cx="80.4" cy="73.57" r="2"/><circle cx="214.4" cy="184.59" r="2"/></g>
+<g stroke="#006e67" stroke-width="1.1" fill="#006e67" opacity=".44"><line x1="81.6" x2="215.6" y1="72.34" y2="183.36"/><circle cx="81.6" cy="72.34" r="2"/><circle cx="215.6" cy="183.36" r="2"/></g>
+<text x="75" y="60.1" font-size="13" fill="#006e67" text-anchor="middle" font-weight="700">12.00%</text>
+<text x="75" y="254" font-size="13" fill="#415d6f" text-anchor="middle" font-weight="500">Center</text>
+<path d="M64 79.05h22" stroke="#006e67" stroke-width="3"/>
+<text x="209" y="159.9" font-size="13" fill="#006e67" text-anchor="middle" font-weight="700">4.01%</text>
+<text x="209" y="254" font-size="13" fill="#415d6f" text-anchor="middle" font-weight="500">Margin</text>
+<path d="M198 178.90h22" stroke="#006e67" stroke-width="3"/>
+<text x="372" y="17" font-size="13" fill="#5750a1" text-anchor="middle" font-weight="700">Group B  ·  n = 12</text>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="298.4" x2="432.4" y1="186.24" y2="75.22"/><circle cx="298.4" cy="186.24" r="2"/><circle cx="432.4" cy="75.22" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="299.6" x2="433.6" y1="183.98" y2="77.68"/><circle cx="299.6" cy="183.98" r="2"/><circle cx="433.6" cy="77.68" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="300.8" x2="434.8" y1="183.77" y2="77.27"/><circle cx="300.8" cy="183.77" r="2"/><circle cx="434.8" cy="77.27" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="302" x2="436" y1="182.54" y2="74.39"/><circle cx="302" cy="182.54" r="2"/><circle cx="436" cy="74.39" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="303.2" x2="437.2" y1="180.48" y2="70.28"/><circle cx="303.2" cy="180.48" r="2"/><circle cx="437.2" cy="70.28" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="304.4" x2="438.4" y1="178.01" y2="76.45"/><circle cx="304.4" cy="178.01" r="2"/><circle cx="438.4" cy="76.45" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="305.6" x2="439.6" y1="177.19" y2="80.97"/><circle cx="305.6" cy="177.19" r="2"/><circle cx="439.6" cy="80.97" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="306.8" x2="440.8" y1="176.78" y2="87.55"/><circle cx="306.8" cy="176.78" r="2"/><circle cx="440.8" cy="87.55" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="308" x2="442" y1="174.72" y2="89.61"/><circle cx="308" cy="174.72" r="2"/><circle cx="442" cy="89.61" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="309.2" x2="443.2" y1="174.72" y2="82.62"/><circle cx="309.2" cy="174.72" r="2"/><circle cx="443.2" cy="82.62" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="310.4" x2="444.4" y1="174.31" y2="79.12"/><circle cx="310.4" cy="174.31" r="2"/><circle cx="444.4" cy="79.12" r="2"/></g>
+<g stroke="#5750a1" stroke-width="1.1" fill="#5750a1" opacity=".44"><line x1="311.6" x2="445.6" y1="171.85" y2="79.74"/><circle cx="311.6" cy="171.85" r="2"/><circle cx="445.6" cy="79.74" r="2"/></g>
+<text x="305" y="159.7" font-size="13" fill="#5750a1" text-anchor="middle" font-weight="700">4.02%</text>
+<text x="305" y="254" font-size="13" fill="#415d6f" text-anchor="middle" font-weight="500">Center</text>
+<path d="M294 178.72h22" stroke="#5750a1" stroke-width="3"/>
+<text x="439" y="60.2" font-size="13" fill="#5750a1" text-anchor="middle" font-weight="700">11.98%</text>
+<text x="439" y="254" font-size="13" fill="#415d6f" text-anchor="middle" font-weight="500">Margin</text>
+<path d="M428 79.24h22" stroke="#5750a1" stroke-width="3"/>
+</svg>

@@ -5,6 +5,10 @@ import json
 import tempfile
 import unittest
 import zipfile
+from pathlib import Path
+from unittest.mock import patch
+
+import projects
 
 import pandas as pd
 
@@ -133,6 +137,24 @@ class TestProjects(unittest.TestCase):
         self.assertTrue(self.call("demo_validate", token=token, run=roi["id"])["passed"])
         self.call("demo_close", token=token)
         self.assertEqual(self.call("state")["sections"], original["sections"])
+
+    def test_tutorial_reference_is_portable_across_windows_checkouts(self):
+        expected = projects._reference("Mini")
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "demo"
+            (root / "Mini").mkdir(parents=True)
+            for name in ("Mini/fitted.npz", "Mini/reference.json", "tutorial_truth.json"):
+                data = (projects.BASE / "demo" / name).read_bytes()
+                if name.endswith(".json"):
+                    data = data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+                (root / name).write_bytes(data)
+            with patch.object(projects, "BASE", Path(temp)):
+                self.assertEqual(projects._reference("Mini"), expected)
+                self.assertNotEqual(projects._reference("Mini", windows=False), expected)
+                for i, name in enumerate(("Mini/fitted.npz", "Mini/reference.json", "tutorial_truth.json")):
+                    with (root / name).open("ab") as f:
+                        f.write(b"changed")
+                    self.assertNotEqual(projects._reference("Mini")[i], expected[i])
 
     def test_bad_upload_keeps_previous_session(self):
         self.ws.jobs = [self.ws.newdir()]

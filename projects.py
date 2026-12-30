@@ -232,10 +232,17 @@ class Writer:
         self.archive.writestr("manifest.json", data)
 
 
-def _reference(size):
+def _reference(size, *, windows=True):
+    # Match the Windows package even when the source checkout uses LF.
+    # Git can convert text files to CRLF on checkout. Only line endings in
+    # bundled JSON are normalized. Always compare the exact binary LDA model.
     root = BASE / "demo"
-    return [hashlib.sha256(p.read_bytes()).hexdigest() for p in
-            (root / size / "fitted.npz", root / size / "reference.json", root / "tutorial_truth.json")]
+    model = (root / size / "fitted.npz").read_bytes()
+    inputs = [model]
+    for p in (root / size / "reference.json", root / "tutorial_truth.json"):
+        text = p.read_bytes().replace(b"\r\n", b"\n")
+        inputs.append(text.replace(b"\n", b"\r\n") if windows else text)
+    return [hashlib.sha256(data).hexdigest() for data in inputs]
 
 
 class FrozenPage:
@@ -362,7 +369,8 @@ class Reader:
             return None
         from tutorial_demo import Tutorial, check_batch
         size = data["size"]
-        _require(size in ("Mini", "Standard") and _reference(size) == data["reference"],
+        _require(size in ("Mini", "Standard") and data["reference"] in (
+                     _reference(size), _reference(size, windows=False)),
                  "Open this project with the matching tutorial data and answer key.")
         folder = self.ws.newdir()
         path = folder / ("Mosaic-" + size + ".zip")

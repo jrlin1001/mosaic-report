@@ -54,6 +54,7 @@ def run(exe):
                     assert brand.is_visible() and brand.text_content().strip() == "Mosaic Report"
                     wait()
                     page.locator("#coDemo").wait_for()
+                    click("mode-cohort")
                     click("coDemo")
                     page.locator("#coRun").wait_for()
                     assert page.locator("#coLDA").is_checked() and page.locator("#coIFM").is_checked()
@@ -209,6 +210,8 @@ def run(exe):
                     check_batch(page)
                     from cell_path_ui_test import check_cell_path
                     check_cell_path(page)
+                    from studio_ui_test import check_studio
+                    check_studio(page)
                     assert not errors,errors
                     print("PASS desktop UI")
                 except Exception:

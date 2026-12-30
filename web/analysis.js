@@ -81,7 +81,10 @@ function exportDlg(){
  }
 }
 function help(){
- modal('Mosaic Report · 1.2.0','<p>Start in Report to compare a cohort, preview pages and export a PDF. Open Data to import tables and edit section metadata. Select the section at left, or open it from Data.</p><p>In Explore, brush or lasso cells. Shift adds and Alt subtracts. Set a population filter separately to restrict the analysis scope.</p><p>Use Populations for gates, labels and phenotypes. Spatial runs on full sections unless a filter is chosen. Use Immune scores there for IFM1, IFM2 and custom scores. Pin plots to Figures and save your exports before stopping.</p><p class="small">All measurements stay on your computer. The example gates and repeated fields demonstrate software behavior. The launcher is unsigned.</p>'+btn('stopServer','Stop local session','warn'));
+ modal('Mosaic Report · 2.0.0','<p><a href="tutorial" target="_blank" rel="noopener">Open the illustrated tutorial ↗</a></p><p><b>Start in Report.</b> Choose a single slide, compare regions on one slide or summarize a cohort. Check cell counts, gates and QC before comparing results.</p>'+
+ '<p><b>Add a result.</b> Choose Add to report beside an analysis, then return to Report to organize the draft. For a custom layout, use + Figure on each plot and add the assembled figure from Figures.</p>'+
+ '<p><b>Check the scope.</b> Explore plots use the sidebar filter. Brushing or lassoing highlights cells. Save the selection as a population and set the filter to restrict a plot. Spatial has its own filter. Use Immune scores there for IFM1, IFM2 and custom scores.</p>'+
+ '<p><b>Save before closing.</b> Preview the PDF and check labels and small groups. Export the report and analytical tables before stopping this session.</p><p class="small">All measurements stay on your computer. The example gates and repeated fields demonstrate software behavior. The launcher is unsigned.</p>'+btn('stopServer','Stop local session','warn'));
  call('stopServer',async()=>{if(confirm('Stop now? Unsaved data in this session will be lost.')){await api({action:'quit'});closeModal();document.body.innerHTML='<div class="empty">Session closed. You can close this tab.</div>'}})
 }
 call('closeDialog',closeModal);call('export',exportDlg);call('help',help);
@@ -121,7 +124,7 @@ function advancedResults(){
  const st=M.advanced, c=st.columns;
  let intro='<div class="tip">Created '+esc(Object.values(c).join(', '))+' in '+st.sections.length+' section(s). Export the batch to save reports and settings.</div>';
  const views=['PCA','UMAP','tSNE'].filter(k=>c[k+'1']&&M.cols[c[k+'1']]);
- intro+='<div class="row">'+views.map(k=>btn('plot'+k,'Show '+k,'primary')).join('')+btn('advancedAgain','New analysis')+'</div>';
+ intro+='<div class="row">'+views.map(k=>btn('plot'+k,'Show '+k,'primary')).join('')+btn('advancedAgain','New analysis')+reportRunOptions('advancedScope',st.sections.map(s=>s.id))+reportButton('advancedReport','Add the results of this analysis')+'</div>';
  const table=(name,data,keys)=>!data.length?'':'<h3>'+name+'</h3><div class="tablebox" style="max-height:250px"><table><thead><tr>'+keys.map(k=>'<th>'+esc(k)+'</th>').join('')+'</tr></thead><tbody>'+data.slice(0,500).map(r=>'<tr>'+keys.map(k=>'<td>'+esc(display(r[k]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+(data.length>500?'<p>First 500 rows shown. Full results are in the export.</p>':'');
  let html=table('PCA loadings',st.pca,['feature','PCA1','PCA2','variance1','variance2'])+
   table('Delaunay graph',st.delaunay,['dataset','slideName','section','cells','edges','mean_degree','mean_edge_um','isolated']);
@@ -139,6 +142,7 @@ function advancedResults(){
   html+=table('Within-section permutation tests',st.interaction,['dataset','slideName','section','phenotype_a','phenotype_b','observed','expected','difference','p_value','q_value'])
  }
  modal('Analysis results',intro+html,true);
+ bindReport('advancedReport','Cell analysis',()=>reportRun('advanced','advancedScope'));
  call('advancedAgain',advancedDlg);
  views.forEach(k=>call('plot'+k,()=>{
   right={...right,kind:'embedding',x:c[k+'1'],y:c[k+'2'],color:c.PhenoGraph||right.color,log:'raw'};

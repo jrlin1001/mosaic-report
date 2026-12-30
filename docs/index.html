@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Build a slide, ROI or cohort report from single-cell measurements. Follow the MCMICRO Exemplar-001 tutorial and check your numbers.">
+<title>Mosaic Report 2.0 · From cells to a report</title>
+<style>
+:root{--ink:#112f46;--text:#304f63;--quiet:#516b79;--line:#d3e0e6;--mint:#e7f6f1;--teal:#006b60;--blue:#2659a0;--pale:#f2f6f8}
+*{box-sizing:border-box}html{scroll-padding-top:16px}body{margin:0;color:var(--text);background:#fff;font:16px/1.58 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--teal);text-underline-offset:.18em}a:hover{text-decoration-thickness:2px}a:focus-visible,summary:focus-visible{outline:3px solid #d7790b;outline-offset:4px}
+h1,h2,h3,b,strong,th{color:var(--ink)}h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{line-height:1.15;letter-spacing:-.03em;text-wrap:balance}h1{font-size:clamp(2.5rem,5.5vw,4.3rem);max-width:13ch}
+h2{font-size:clamp(1.65rem,3vw,2.2rem);margin-bottom:16px}h3{font-size:1.33rem;margin:10px 0}
+p+p{margin-top:.75em}p,li{max-width:76ch}ol,ul{padding-left:1.4em;margin:0}li+li{margin-top:10px}li::marker{font-weight:700;color:var(--teal)}
+small,figcaption,.note{font-size:.88rem;color:var(--quiet)}code{font-size:.9em;overflow-wrap:anywhere}svg{width:100%;display:block;height:auto}svg text{font-family:inherit}
+.wrap{width:min(1100px,91%);margin:auto}header{background:var(--ink);color:white}header .wrap,footer .wrap,.row,.brand{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header .wrap,footer .wrap{justify-content:space-between;padding:17px 0}header a{color:#ccebe4}header .brand{color:white;text-decoration:none;gap:9px;font-weight:700;font-size:1.14rem}header svg{width:25px}header small{color:#a2dccf}
+.hero{display:grid;grid-template-columns:1.12fr 1fr;gap:54px;align-items:center;padding:56px 0 46px}
+.tag{display:block;color:var(--teal);font-weight:750;text-transform:uppercase;letter-spacing:.115em;font-size:.76rem;margin-bottom:11px}
+.lede{font-size:1.12rem;margin:20px 0 26px;max-width:51ch}
+.button{display:inline-block;background:var(--teal);color:white;border-radius:7px;font-size:.96rem;padding:11px 18px;text-decoration:none;font-weight:640}.button:hover{background:#004f48}
+.hero .note{margin-top:10px}.hero figure{border:1px solid var(--line);border-radius:16px;background:var(--pale);padding:12px 17px 16px}
+.hero figcaption{padding:0 15px;font-size:.82rem}
+nav{display:flex;flex-wrap:wrap;gap:6px 24px;padding:16px 0;font-weight:650;border-block:1px solid var(--line);font-size:.93rem}
+nav a{text-decoration:none}nav a:hover{text-decoration:underline}
+section{padding:42px 0;border-bottom:1px solid var(--line)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:30px 56px;align-items:start}
+.intro{margin-bottom:24px}
+.choice{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:23px 0 32px}
+.choice a{text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:17px;color:var(--text);font-size:.92rem;display:block}
+.choice a:hover{background:var(--mint);border-color:#91c3b5}.choice b{display:block;font-size:1.07rem;margin-bottom:5px;color:var(--teal)}
+.mode{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:30px 42px;align-items:center;padding:30px 0;border-top:1px solid var(--line)}
+.mode h3{margin-top:0}.mode ol{margin:15px 0}.mode figure{border-radius:12px;background:var(--pale);padding:20px}
+.mode figcaption{margin-top:12px}.mode:last-child{padding-bottom:0}
+.stat{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-top:5px}.stat b{font-size:1.8rem;letter-spacing:-.04em;color:var(--teal)}.stat span{font-size:.87rem}
+.callout{border-left:4px solid var(--teal);background:var(--mint);padding:16px 20px;border-radius:0 8px 8px 0}
+.callout p{max-width:none}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.heat{font-size:.88rem;border-spacing:3px;border-collapse:separate}
+.heat :is(th,td){font-size:inherit;border:0;padding:7px 5px;vertical-align:middle;line-height:1.25}
+.heat td{text-align:center;border-radius:3px;background:var(--shade);color:var(--ink);font-weight:600}
+.heat tr:first-child th:not(:first-child){text-align:center}.heat td.high{color:white}.heat tfoot th{color:var(--teal)}
+.steps{margin-bottom:24px}.panel{padding:20px;border-radius:10px;background:var(--pale)}.panel h3{margin-top:0}
+details{border-top:1px solid var(--line);padding:16px 0}details>p,details>ol{margin:12px 20px;max-width:84ch}
+summary{font-weight:650;color:var(--ink);cursor:pointer}summary::marker{color:var(--teal)}summary span{font-weight:400;color:var(--quiet)}
+.module{display:grid;grid-template-columns:1fr 1fr;gap:0 34px;margin:24px 0 6px;align-items:start}
+.module summary span{display:block;margin:4px 0 0 18px;font-size:.94rem}
+.module details p{font-size:.95rem;margin-right:0}
+.outputs{margin-top:16px;font-size:.92rem}.outputs th{min-width:8em}
+footer{background:var(--pale)}footer .wrap{font-size:.87rem;padding-block:22px}
+@media(max-width:850px){.hero,.duo,.mode,.module{grid-template-columns:1fr}.hero{padding:38px 0;gap:28px}.hero figure,.mode figure{max-width:560px;margin:auto;width:100%}.mode{gap:12px}.duo{gap:20px}h1{max-width:none}.choice{grid-template-columns:1fr;gap:9px}.choice a{padding:12px}.module{margin-bottom:12px}nav{gap:7px 18px}}
+@media(max-width:520px){body{font-size:.96rem}.wrap{width:92%}.mode figure,.hero figure{padding:11px}.hero figcaption{padding:0 6px}.heat{font-size:.74rem}.heat :is(th,td){padding:5px 2px}.stat b{font-size:1.5rem}.stat{gap:4px 8px}.outputs{font-size:.82rem}.outputs th{min-width:6em}section{padding:28px 0}header .row{font-size:.88rem}details>p,details>ol{margin-left:8px;margin-right:4px}}
+@media print{nav,.button{display:none}.wrap{width:100%}body{font-size:10pt}details>*{display:block!important}h2,h3,summary{break-after:avoid}figure,.mode,.callout,details{break-inside:avoid}*{print-color-adjust:exact}section,.hero{padding:14px 0}header .wrap{padding:8px}}
+</style>
+</head>
+<body id="top">
+<header><div class="wrap">
+<a class="brand" href="#top"><svg viewBox="0 0 25 25" aria-hidden="true"><rect width="11" height="11" rx="2" fill="#edf6ff"/><rect x="14" width="11" height="11" rx="2" fill="#5ed4b7"/><rect y="14" width="11" height="11" rx="2" fill="#7eafe3"/><rect x="14" y="14" width="11" height="11" rx="2" fill="#f1a453"/></svg>Mosaic Report <small>2.0</small></a>
+<div class="row"><a href="https://github.com/jrlin1001/mosaic-report">GitHub</a><a href="https://github.com/jrlin1001/mosaic-report/releases/tag/v2.0.0">Release notes</a></div>
+</div></header>
+<main class="wrap">
+<div class="hero">
+<div>
+<span class="tag">Hands-on tutorial &nbsp; / &nbsp; MCMICRO Exemplar-001</span>
+<h1>From single cells to a report</h1>
+<p class="lede">Start with a slide, compare tissue regions, then see how repeated slides contribute to one patient result. Follow along with the cell table included in the app.</p>
+<div class="row"><a class="button" href="https://github.com/jrlin1001/mosaic-report/releases/download/v2.0.0/Mosaic-Report-2.0.0-Win64.zip">Download for Windows x64</a><a href="#modes">Try the examples ↓</a></div>
+<p class="note">Standalone ZIP · Local analysis · Research use</p>
+</div>
+<figure>
+<svg viewBox="0 0 442 315" role="img" aria-labelledby="map-title map-desc">
+<title id="map-title">Four example ROIs on MCMICRO Exemplar-001</title>
+<desc id="map-desc">A spatial sample of cell centroids with the rectangular CD45-rich field, oval ECAD-rich field, mixed interface polygon and southern ring. The rectangle and mixed interface overlap.</desc>
+<g transform="translate(8 -59) scale(.116)">
+<g fill="none" stroke="#a0b4c1" stroke-width="19" stroke-linecap="round">
+<path d="M1293 2927h.1M1468 1182h.1M1205 845h.1M840 1724h.1M1017 1610h.1M67 1553h.1M1583 1289h.1M686 1164h.1M1952 2590h.1M652 1086h.1M1817 2735h.1M835 2185h.1M1320 873h.1M823 857h.1M1310 1126h.1M1719 1539h.1M667 1584h.1M350 2438h.1M839 2771h.1M1795 845h.1M2014 2634h.1M1932 1475h.1M927 2977h.1M1090 2579h.1M1720 2165h.1M537 1540h.1M683 2266h.1M1944 2729h.1M1837 1724h.1M1443 732h.1M1059 1344h.1M2258 2180h.1M299 1926h.1M1755 1724h.1M957 1334h.1M931 1528h.1M1528 1920h.1M575 1156h.1M1093 1110h.1M1598 2047h.1M767 1136h.1M1353 1981h.1M1706 1938h.1M1820 2783h.1M1072 1694h.1M1371 916h.1M630 2292h.1M1648 2552h.1M1269 1226h.1M1942 2039h.1M1689 1059h.1M507 2605h.1M1650 1774h.1M1342 2885h.1M1548 2848h.1M1165 1990h.1M1194 2683h.1M1826 1449h.1M402 1030h.1M392 933h.1M1534 3051h.1M178 1572h.1M1716 1763h.1M458 1058h.1M1982 1583h.1M1431 1139h.1M827 2045h.1M2036 1726h.1M978 2266h.1M1726 2919h.1M2218 2003h.1M913 1353h.1M896 2031h.1M1993 1975h.1M1016 1506h.1M1151 3119h.1M1446 1680h.1M1111 2983h.1M1677 1036h.1M1915 2802h.1M780 2912h.1M1938 1384h.1M1756 2554h.1M844 1617h.1M1067 1357h.1M1117 2302h.1M768 2041h.1M608 1700h.1M1369 2931h.1M1198 2617h.1M713 1561h.1M762 1873h.1M1762 975h.1M110 1569h.1M1514 871h.1M1916 1846h.1M515 2109h.1M516 1695h.1M406 1009h.1M1275 1520h.1M1039 2662h.1M271 1845h.1M1126 1517h.1M1174 3010h.1M1904 2420h.1M1809 2094h.1M1771 2955h.1M2084 2290h.1M1058 1292h.1M1897 1682h.1M1640 1282h.1M1771 1617h.1M263 2636h.1M1078 2554h.1M1736 1669h.1M1932 2712h.1M1001 2192h.1M1667 2711h.1M1348 2101h.1M1232 1991h.1M2053 1540h.1M1819 1280h.1M1378 2452h.1M425 2394h.1M1025 1111h.1M1882 939h.1M1680 1177h.1M362 1323h.1M776 2888h.1M770 1351h.1M1862 2181h.1M1481 2771h.1M1231 1006h.1M1990 2058h.1M758 2052h.1M462 2747h.1M728 2325h.1M1016 2526h.1M1271 1637h.1M1764 2603h.1M1334 761h.1M149 1196h.1M439 2555h.1M403 1681h.1M1482 2940h.1M2312 1925h.1M1648 1184h.1M1668 1771h.1M1363 2217h.1M1384 1352h.1M2341 2282h.1M836 722h.1M119 1683h.1M489 2419h.1M1024 1412h.1M2041 2452h.1M478 1173h.1M1152 2873h.1M1053 1788h.1M1558 2934h.1M1326 2802h.1M2139 1475h.1M210 2031h.1M1176 1351h.1M694 2562h.1M1551 2530h.1M1238 684h.1M551 2774h.1M1813 1867h.1M1483 2384h.1M856 813h.1M871 1192h.1M1984 1999h.1M1049 1816h.1M225 1598h.1M891 987h.1M1997 1606h.1M1951 2651h.1M1552 1060h.1M1091 1084h.1M2253 2379h.1M1145 1019h.1M1226 2537h.1M1503 1232h.1M1267 1237h.1M972 3042h.1M2085 2346h.1M2254 2595h.1M1320 1363h.1M1215 1685h.1M1161 2518h.1M1336 2789h.1M805 2184h.1M1928 1518h.1M1332 2558h.1M1367 1479h.1M1948 1829h.1M1523 2100h.1M2416 2028h.1M2160 2232h.1M2039 2483h.1M591 2265h.1M1303 1213h.1M910 1625h.1M1823 1551h.1M311 1006h.1M2141 1914h.1M1751 816h.1M2082 2728h.1M1485 2612h.1M2280 1569h.1M1220 2723h.1M1401 1545h.1M1362 733h.1M360 1030h.1M645 2901h.1M1069 999h.1M1564 1574h.1M1380 1017h.1M1013 873h.1M965 1892h.1M1283 1029h.1M1185 2476h.1M1169 1595h.1M2077 1724h.1M1472 3103h.1M636 2374h.1M2194 1522h.1M1094 2555h.1M635 1253h.1M1084 2659h.1M1463 2686h.1M27 2342h.1M1506 1605h.1M2040 2336h.1M1732 2129h.1M1908 1452h.1M522 1114h.1M1420 1126h.1M793 3033h.1M1149 2203h.1M26 1969h.1M1476 2184h.1M1111 2141h.1M1301 2312h.1M506 968h.1M1209 2998h.1M1278 2965h.1M1537 1132h.1M481 998h.1M2423 2115h.1M2124 1926h.1M1069 1177h.1M430 1632h.1M1574 1458h.1M1332 1443h.1M1436 2550h.1M311 2260h.1M1079 1278h.1M172 1424h.1M261 1723h.1M980 2299h.1M1007 1630h.1M780 1046h.1M1198 2255h.1M634 2601h.1M1175 1128h.1M1465 955h.1M1723 2998h.1M482 2563h.1M1382 784h.1M823 1110h.1M941 1593h.1M1210 1372h.1M998 2126h.1M1353 2374h.1M2143 2361h.1M1830 1522h.1M1144 2111h.1M1852 987h.1M1181 1359h.1M1010 2053h.1M1274 701h.1M736 2080h.1M1615 1689h.1M1935 2277h.1M1400 1745h.1M2378 2180h.1M691 2623h.1M939 3052h.1M522 2386h.1M411 1333h.1M2142 1452h.1M853 1786h.1M1156 1528h.1M295 983h.1M1393 2689h.1M1388 2572h.1M366 996h.1M1085 1831h.1M529 993h.1M1604 950h.1M1997 2717h.1M727 2353h.1M1329 2429h.1M541 2532h.1M825 1343h.1M1520 978h.1M858 2448h.1M701 1069h.1M1838 1434h.1M1513 1020h.1M1409 2745h.1M279 1024h.1M1268 1581h.1M1950 2126h.1M2036 1211h.1M1841 2660h.1M746 1630h.1M2092 2697h.1M618 2742h.1M1897 905h.1M1710 2853h.1M1909 1067h.1M535 2168h.1M1530 3028h.1M2176 2701h.1M794 2644h.1M326 2503h.1M798 1844h.1M973 1665h.1M2115 1494h.1M1342 3107h.1M1528 1844h.1M1532 1598h.1M817 1680h.1M81 2092h.1M2183 1250h.1M1384 2955h.1M1879 1802h.1M2244 2281h.1M1809 1841h.1M1023 1044h.1M1327 751h.1M1791 2290h.1M1628 2861h.1M660 2646h.1M837 1139h.1M1837 1039h.1M1453 2558h.1M1203 1521h.1M1242 2437h.1M568 1262h.1M637 1955h.1M1185 1032h.1M1111 1620h.1M1493 2012h.1M2140 1743h.1M842 1345h.1M710 2224h.1M1367 2575h.1M1090 1802h.1M1574 2817h.1M742 3007h.1M220 2532h.1M1359 740h.1M1250 3093h.1M803 2606h.1M2330 1797h.1M1160 3064h.1M2091 1157h.1M1859 1263h.1M432 1196h.1M1192 1165h.1M1406 1331h.1M800 1705h.1M1005 1735h.1M857 2785h.1M1174 1509h.1M564 1931h.1M414 1488h.1M1230 2911h.1M702 1679h.1M623 2442h.1M436 2385h.1M2365 1642h.1M1345 952h.1M763 1107h.1M1392 2912h.1M697 1722h.1M1831 925h.1M1050 719h.1M950 1900h.1M1830 1259h.1M795 2920h.1M893 1674h.1M1200 1353h.1M1892 2243h.1M257 2600h.1M885 2197h.1M2212 2628h.1M790 759h.1M1921 1047h.1M1564 1312h.1M463 2582h.1M1401 890h.1M1937 2012h.1M662 2709h.1M1054 2601h.1M1028 1313h.1M736 2196h.1M315 1239h.1M1727 914h.1M78 1819h.1M403 2005h.1M814 905h.1M1862 1978h.1M2165 1513h.1M410 1634h.1M1117 3094h.1M1518 1155h.1M2036 1971h.1M231 2630h.1M1736 2857h.1M580 1335h.1M1339 1598h.1M172 1356h.1M1294 1403h.1M1358 2148h.1M1162 846h.1M354 1417h.1M2309 1901h.1M1443 2142h.1M1327 3115h.1M2161 1626h.1M1432 1342h.1M356 1168h.1M1684 2061h.1M880 901h.1M1036 2332h.1M801 1543h.1M1880 1484h.1M1960 2293h.1M132 1956h.1M2403 1810h.1M1107 1559h.1M911 1547h.1M1730 830h.1M1040 3045h.1M1614 1463h.1M1893 2102h.1M515 1878h.1M464 1733h.1M1911 1027h.1M1146 1734h.1M1900 1955h.1M1269 2937h.1M593 2465h.1M1043 2107h.1M574 1901h.1M1383 851h.1M345 1197h.1M1555 1681h.1M169 1410h.1M980 2702h.1M389 1682h.1M1361 895h.1M1225 1171h.1M605 2751h.1M736 2220h.1M1738 1941h.1M1123 1829h.1M2051 2224h.1M1903 2789h.1M2208 2458h.1M704 1201h.1M1266 2060h.1M2134 2687h.1M1180 1448h.1M492 1649h.1M997 936h.1M607 2219h.1M850 701h.1M259 2489h.1M1226 2554h.1M1267 3120h.1M1458 1472h.1M2120 2004h.1M506 2206h.1M1131 1025h.1M1270 3066h.1M832 1886h.1M1537 2864h.1M756 1844h.1M975 1231h.1M1437 1796h.1M1699 2445h.1M2253 1819h.1M1476 3088h.1M2064 2137h.1M1612 1873h.1M312 2118h.1M127 1784h.1M1513 2617h.1M1432 1239h.1M1222 1450h.1M126 2170h.1M1218 3071h.1M1217 2048h.1M1096 1388h.1M1057 2836h.1M1357 2665h.1M1640 1801h.1M820 2139h.1M1705 2595h.1M1107 680h.1M552 1807h.1M1212 1757h.1M680 1510h.1M1573 2199h.1M1497 2700h.1M1503 2790h.1M783 3007h.1M1618 1860h.1M1907 2309h.1M1609 2232h.1M1312 2238h.1M1551 1522h.1M76 2465h.1M1499 2341h.1M917 1385h.1M1195 3032h.1M1839 1086h.1M1427 1739h.1M743 2477h.1M960 3069h.1M957 2906h.1M1087 2847h.1M1477 1911h.1M1140 1115h.1M312 1585h.1M2295 1829h.1M1352 1548h.1M807 1469h.1M1070 1306h.1M1740 834h.1M1357 931h.1M926 1614h.1M1057 2341h.1M726 2825h.1M1073 1031h.1M148 2283h.1M1596 2163h.1M527 2900h.1M1170 2676h.1M1211 1455h.1M1489 2055h.1M2269 2395h.1M331 2105h.1M1475 1614h.1M1581 1305h.1M1422 3029h.1M1143 729h.1M1327 1176h.1M264 2190h.1M473 1542h.1M323 1399h.1M862 2485h.1M1560 2310h.1M1873 950h.1M650 2626h.1M389 1630h.1M1458 1219h.1M1827 2279h.1M1252 1257h.1M141 2311h.1M1397 3092h.1M551 2527h.1M1866 2624h.1M344 2749h.1M2271 1846h.1M601 2233h.1M1251 2816h.1M1219 2439h.1M2042 2199h.1M1633 2593h.1M714 2252h.1M1014 1344h.1M1840 2339h.1M1303 2266h.1M625 1663h.1M252 1628h.1M1868 2928h.1M1872 1721h.1M2125 2500h.1M2245 2367h.1M1038 2878h.1M1314 1603h.1M2105 1713h.1M1424 2234h.1M1135 1052h.1M353 1756h.1M2211 1584h.1M1675 1705h.1M2022 1912h.1M1206 1856h.1M507 2567h.1M796 1066h.1M216 1276h.1M949 1317h.1M2032 1570h.1M1233 2052h.1M1143 1324h.1M118 1519h.1M1629 1006h.1M1473 2154h.1M2018 2130h.1M1632 1890h.1M927 2572h.1M595 2316h.1M1122 2164h.1M966 1010h.1M1059 1498h.1M1043 2170h.1M53 2082h.1M1166 2708h.1M1403 812h.1M1700 2684h.1M509 2058h.1M1278 2349h.1M1236 727h.1M413 1962h.1M2252 1798h.1M1549 2073h.1M1462 2166h.1M389 2560h.1M1561 2585h.1M1576 2783h.1M1368 1540h.1M272 2385h.1M1980 1534h.1M1970 1709h.1M787 2214h.1M873 859h.1M1520 2068h.1M676 1912h.1M1067 3102h.1M1884 2118h.1M273 1366h.1M2319 2324h.1M923 1238h.1M1280 2862h.1M1591 847h.1M1474 2088h.1M873 2736h.1M1977 2648h.1M977 3064h.1M1363 851h.1M1704 1079h.1M1574 2950h.1M2061 2197h.1M253 1269h.1M1613 2307h.1M1323 1416h.1M1302 952h.1M1632 1666h.1M351 1878h.1M809 1512h.1M1716 2271h.1M1355 1876h.1M2169 1919h.1M2055 1722h.1M2114 2173h.1M1240 1637h.1M1539 1069h.1M1361 2339h.1M569 812h.1M370 969h.1M2082 1955h.1M1492 1552h.1M686 2979h.1M658 1025h.1M1752 2991h.1M1865 908h.1M896 868h.1M716 1624h.1M234 1478h.1M1338 815h.1M916 2860h.1M1295 1317h.1M999 1590h.1M504 1236h.1M2128 2336h.1M1307 3105h.1M918 1194h.1M544 2636h.1M1474 1532h.1M2094 2308h.1M398 1653h.1M2251 2015h.1M1158 1376h.1M866 2795h.1M1092 2790h.1M624 1361h.1M2372 1825h.1M1174 2686h.1M1036 848h.1M1584 1837h.1M1845 2688h.1M2277 2030h.1M2314 2099h.1M1372 1468h.1M465 1046h.1M651 2729h.1M1395 2883h.1M1177 1619h.1M903 1160h.1M952 1803h.1M1863 2763h.1M1646 1219h.1M1885 2644h.1M1207 923h.1M2025 1945h.1M1791 2538h.1M867 2194h.1M1350 3046h.1M1976 2018h.1M1593 1025h.1M1269 2440h.1M1066 2967h.1M1991 1927h.1M819 777h.1M668 2175h.1M1613 2395h.1M409 1161h.1M389 2220h.1M1906 1996h.1M1048 2916h.1M2290 2295h.1M1319 1323h.1M748 2217h.1M1049 1398h.1M2211 2501h.1M642 2984h.1M1434 1695h.1M2011 2836h.1M1413 2567h.1M1044 2367h.1M2112 2316h.1M764 2226h.1M787 2742h.1M454 1692h.1M2104 1868h.1M452 1613h.1M2079 1098h.1M560 1733h.1M531 2268h.1M201 1609h.1M1651 2313h.1M311 2665h.1M1017 2818h.1M1312 3097h.1M2327 1909h.1M1717 850h.1M2149 2404h.1M1252 1866h.1M2014 1427h.1M959 2382h.1M363 1520h.1M595 1975h.1M1332 1670h.1M718 1926h.1M410 1728h.1M866 2751h.1M1643 1722h.1M778 2615h.1M684 760h.1M1454 2479h.1M1193 1450h.1M1822 1085h.1M1805 1605h.1M1858 2614h.1M1772 1599h.1M250 2348h.1M932 2956h.1M1844 2389h.1M2416 2258h.1M890 801h.1M785 1116h.1M591 1772h.1M1855 1546h.1M51 2123h.1M1123 1606h.1M1246 1814h.1M1122 3070h.1M684 2705h.1M197 2014h.1M2028 2339h.1M859 2605h.1M1817 2542h.1M1151 1936h.1M2123 2185h.1M2047 2595h.1M1029 1894h.1M461 1964h.1M127 2271h.1M287 1700h.1M338 1812h.1M992 1628h.1M2256 1569h.1M1267 1215h.1M1331 1452h.1M2304 1839h.1M147 1209h.1M775 2551h.1M129 1434h.1M893 1460h.1M1518 1527h.1M1669 2376h.1M1805 1721h.1M1920 2728h.1M1824 2509h.1M328 2752h.1M1777 1736h.1M972 1140h.1M1832 1465h.1M1182 1777h.1M1100 1564h.1M385 1994h.1M441 1411h.1M345 1803h.1M1440 776h.1M2072 1236h.1M1347 1713h.1M1231 938h.1M763 980h.1M302 2607h.1M1067 1774h.1M1585 2924h.1M313 2404h.1M742 1144h.1M1295 769h.1M454 2676h.1M2399 1747h.1M1020 2326h.1M1054 2349h.1M551 2230h.1M171 1927h.1M1102 1431h.1M1279 954h.1M57 1643h.1M1019 2353h.1M931 1193h.1M1468 1011h.1M374 2110h.1M1237 2393h.1M1410 1037h.1M1614 2690h.1M1289 2894h.1M1213 965h.1M1391 1320h.1M611 1314h.1M529 2636h.1M177 1098h.1M2224 1622h.1M88 1208h.1M373 2623h.1M946 2165h.1M387 2791h.1M634 2755h.1M1035 2851h.1M401 1554h.1M890 2506h.1M1168 2269h.1M1633 2238h.1M1804 1786h.1M1313 2727h.1M1450 2198h.1M418 1808h.1M362 2659h.1M664 2860h.1M257 989h.1M506 2810h.1M502 1136h.1M1039 1499h.1M1545 2874h.1M1326 1506h.1M2233 1676h.1M1145 3042h.1M1140 1065h.1M754 1335h.1M1971 1597h.1M1532 1394h.1M1934 2607h.1M1648 1046h.1M1866 1343h.1M1391 708h.1M647 2138h.1M855 2741h.1M2046 2324h.1M650 1770h.1M943 880h.1M1971 1572h.1M2166 1769h.1M78 1738h.1M1661 2279h.1M1106 1027h.1M434 1576h.1M1963 1679h.1M608 2873h.1M1645 2729h.1M1178 3047h.1M1681 1466h.1M1954 1209h.1M1291 2574h.1M1654 1553h.1M1260 2965h.1M1386 1311h.1M1273 1678h.1M865 1289h.1M272 996h.1M791 1367h.1M1195 1816h.1M442 2663h.1M977 1759h.1M416 2227h.1M114 1238h.1M2259 2318h.1M670 1805h.1M1478 2116h.1M2170 1703h.1M1765 2421h.1M2053 2564h.1M568 2405h.1M139 2235h.1M298 1069h.1M462 2767h.1M1630 2208h.1M2343 1625h.1M703 846h.1M1123 1100h.1M1213 2678h.1M452 2715h.1M1738 815h.1M1256 1694h.1M1600 2683h.1M1735 1395h.1M1755 2328h.1M1703 2495h.1M1162 2991h.1M1850 2249h.1M1144 1415h.1M2137 2719h.1M1423 2216h.1M1341 2912h.1M734 1105h.1M2288 2328h.1M984 1947h.1M1814 2135h.1M1485 1896h.1M1305 1862h.1M1303 3116h.1M343 1155h.1M1395 1352h.1M1486 1883h.1M134 2149h.1M1322 2401h.1M858 1765h.1M1195 3056h.1M1397 2107h.1M1363 2601h.1M380 892h.1M291 2282h.1M1989 1093h.1M2322 1839h.1M1486 1637h.1M1289 1864h.1M1779 1200h.1M2110 2124h.1M985 2468h.1M989 692h.1M1277 3030h.1M715 2579h.1M264 2305h.1M539 2149h.1M912 969h.1M1871 1447h.1M1633 2484h.1M1821 1990h.1M1385 2864h.1M398 2410h.1M1226 2880h.1M675 2237h.1M1402 956h.1M636 1699h.1M476 2593h.1M1099 1251h.1M2148 1757h.1M2245 2225h.1M755 2375h.1M1472 1217h.1M1317 857h.1M1217 2894h.1M717 2801h.1M1493 1599h.1M802 1343h.1M1630 1830h.1M1314 2600h.1M1069 788h.1M1557 2600h.1M2080 2136h.1M1604 1110h.1M1898 1195h.1M504 2315h.1M2180 1207h.1M1505 2969h.1M1708 1330h.1M1481 2425h.1M1931 1778h.1M1584 2455h.1M1995 1709h.1M337 2160h.1M1857 2364h.1M755 2341h.1M480 1620h.1M1839 2289h.1M1676 2599h.1M1565 1296h.1M624 2060h.1M159 1449h.1M897 2761h.1M1813 2446h.1M1594 1272h.1M1646 1025h.1M114 2156h.1M697 1924h.1M574 2449h.1M1975 1686h.1M1338 702h.1M706 1737h.1M1971 1797h.1M1438 2720h.1M1472 2697h.1M1027 3055h.1M1878 2390h.1M1518 1313h.1M1100 2253h.1M1798 2563h.1M1723 2383h.1M2433 1942h.1M1381 1900h.1M1585 2603h.1M2281 2578h.1M1990 2036h.1M106 2275h.1M1884 1863h.1M2030 1454h.1M602 1596h.1M1093 2671h.1M448 2060h.1M1205 1578h.1M1746 2145h.1M1489 921h.1M596 1854h.1M2183 2049h.1M1574 2070h.1M1136 3064h.1M1629 3001h.1M771 1325h.1M238 2410h.1M1622 890h.1M420 2427h.1M1156 2731h.1M1767 1898h.1M257 1150h.1M1741 2231h.1M1453 1137h.1M2024 2513h.1M586 2279h.1M781 790h.1M1456 1303h.1M725 2137h.1M1390 3004h.1M1045 1326h.1M1693 1043h.1M1554 2330h.1M1982 1914h.1M1950 2866h.1M362 2096h.1M1603 2983h.1M1491 1062h.1M1926 1889h.1M2136 2554h.1M2141 2047h.1M1192 1848h.1M1717 2887h.1M2325 2384h.1M980 2575h.1M1329 890h.1M1243 2839h.1M1073 1018h.1M48 1584h.1M1095 2895h.1M1386 1755h.1M1255 1112h.1M257 2214h.1M1584 2908h.1M518 1146h.1M1866 2242h.1M1226 1368h.1M571 1796h.1M1779 855h.1M1274 935h.1M1184 1872h.1M1350 978h.1M726 1781h.1M802 1979h.1M1780 2033h.1M253 2202h.1M1099 1297h.1M829 1612h.1M296 2145h.1M1391 1418h.1M1059 1379h.1M1335 1389h.1M1721 1057h.1M1341 2806h.1M1155 2849h.1M1009 1598h.1M1708 2413h.1M911 2706h.1M222 1294h.1M384 1574h.1M723 2293h.1M1894 2921h.1M992 1637h.1M867 2294h.1M1754 1644h.1M1319 3087h.1M1355 746h.1M1401 2317h.1M1026 1760h.1M1272 2593h.1M2239 1346h.1M1057 1043h.1M1496 2234h.1M646 1943h.1M868 2719h.1M702 1799h.1M1584 2184h.1M1703 1629h.1M2264 2282h.1M462 1800h.1M1102 1476h.1M154 2063h.1M359 2374h.1M833 1164h.1M462 1595h.1M2325 2052h.1M1529 2669h.1M705 2681h.1M1427 1779h.1M198 1781h.1M1457 822h.1M1206 3027h.1M525 1717h.1M769 751h.1M1777 946h.1M904 2793h.1M524 2410h.1M203 1754h.1M1394 2791h.1M299 1970h.1M115 1534h.1M1739 2915h.1M1207 1446h.1M1927 2853h.1M852 1637h.1M1298 3032h.1M1075 1268h.1M813 2887h.1M331 1132h.1M771 2967h.1M1085 919h.1M186 1820h.1M633 2231h.1M443 877h.1M450 2687h.1M1842 1251h.1M1649 1105h.1M48 1782h.1M178 1885h.1M1233 1394h.1M1501 1485h.1M238 1255h.1M2230 2010h.1M1676 2531h.1M721 2424h.1M133 1711h.1M810 1371h.1M1276 1649h.1M1070 2365h.1M773 1918h.1M2141 1196h.1M2177 2330h.1M209 1052h.1M359 1285h.1M2086 1556h.1M1737 2101h.1M393 2625h.1M1318 2005h.1M519 1101h.1M1284 2087h.1M835 781h.1M831 1683h.1M2296 2559h.1M1136 1231h.1M1181 2007h.1M416 1676h.1M1468 2048h.1M1085 2926h.1M357 2018h.1M1182 1172h.1M1239 1575h.1M1941 2325h.1M793 838h.1M1474 2860h.1M480 2634h.1M1222 1883h.1M1140 2805h.1M1383 1561h.1M1346 2964h.1M843 1006h.1M941 2917h.1M832 2303h.1M2302 1801h.1M1204 2975h.1M1429 2128h.1M1587 1205h.1M2200 1278h.1M1460 933h.1M916 895h.1M1386 1809h.1M799 2405h.1M1478 1202h.1M530 1128h.1M1113 2552h.1M131 1272h.1M1112 2079h.1M2305 2278h.1M130 2022h.1M1291 3120h.1M614 2574h.1M1891 2169h.1M1582 2720h.1M534 1334h.1M1201 3009h.1M218 1141h.1M1505 2396h.1M648 2837h.1M232 2133h.1M1416 1728h.1M648 875h.1M1734 2028h.1M1100 1536h.1M280 2251h.1M620 2244h.1M1735 1588h.1M1069 1998h.1M979 1135h.1M1610 2005h.1M596 2577h.1M1015 2956h.1M496 1985h.1M1987 995h.1M1923 2102h.1M961 1715h.1M970 1448h.1M1661 1222h.1M1916 2270h.1M1694 1108h.1M1604 3063h.1M745 2938h.1M1839 2931h.1M448 2760h.1M748 818h.1M36 1616h.1M1484 1232h.1M1060 2640h.1M257 1493h.1M1083 2608h.1M377 1500h.1M726 2721h.1M1375 1525h.1M1069 1578h.1M676 2759h.1M1259 713h.1M1186 1725h.1M686 1303h.1M2099 1250h.1M1645 1411h.1M963 1180h.1M882 3047h.1M664 845h.1M1006 1252h.1M983 789h.1M1570 1979h.1M839 1592h.1M490 2733h.1M2013 1868h.1M1287 792h.1M936 1396h.1M2247 1686h.1M1851 964h.1M1279 1237h.1M415 2172h.1M2258 2518h.1M1189 1190h.1M1484 1001h.1M1159 2348h.1M402 2255h.1M1548 1990h.1M1377 2466h.1M1220 2744h.1M1210 1177h.1M1006 2265h.1M534 2436h.1M1784 1554h.1M1079 2828h.1M1342 919h.1M1562 3040h.1M873 2493h.1M2041 2290h.1M900 2951h.1M1402 867h.1M1219 996h.1M1328 2354h.1M728 2113h.1M2350 2191h.1M1454 1168h.1M1786 2389h.1M1336 2243h.1M1557 1039h.1M1150 1061h.1M107 1861h.1M1072 2810h.1M366 1309h.1M899 1011h.1M450 1233h.1M300 1710h.1"/>
+</g>
+<g stroke-width="15" stroke-linejoin="round" fill-opacity=".16">
+<rect x="1065" y="1235" width="370" height="270" fill="#00876e" stroke="#006b60"/>
+<ellipse cx="350" cy="1850" rx="200" ry="160" fill="#e38a1e" stroke="#b35708"/>
+<path d="M800 1250L1070 1260 1180 1410 1135 1605 935 1695 765 1495Z" fill="#5279d0" stroke="#285caa"/>
+<path d="M985 2100L1300 2030 1480 2210 1430 2490 1125 2590 910 2390Z M1110 2210L1080 2380 1250 2430 1340 2280 1260 2170Z" fill="#985bb8" stroke="#824894" fill-rule="evenodd"/>
+</g>
+<path d="M110 2930h308" stroke="#132e46" stroke-width="16"/>
+</g>
+<g fill="#112f46" font-size="12" font-weight="600">
+<text x="16" y="298">200 µm</text>
+<text x="304" y="67">Regions of interest</text>
+<text x="322" y="94">CD45-rich field</text>
+<text x="322" y="130">ECAD-rich field</text>
+<text x="322" y="166">Mixed interface</text>
+<text x="322" y="202">Southern ring</text>
+</g>
+<g fill="#516b79" font-size="11"><text x="322" y="108">406 cells</text><text x="322" y="144">221 cells</text><text x="322" y="180">451 cells</text><text x="322" y="216">513 cells</text></g>
+<g fill="#fff" font-size="12" font-weight="700" text-anchor="middle">
+<g fill="#006b60"><circle cx="153" cy="100" r="10"/><circle cx="307" cy="90" r="9"/></g><text x="153" y="104">1</text><text x="307" y="94">1</text>
+<g fill="#b35708"><circle cx="49" cy="156" r="10"/><circle cx="307" cy="126" r="9"/></g><text x="49" y="160">2</text><text x="307" y="130">2</text>
+<g fill="#285caa"><circle cx="116" cy="115" r="10"/><circle cx="307" cy="162" r="9"/></g><text x="116" y="119">3</text><text x="307" y="166">3</text>
+<g fill="#824894"><circle cx="149" cy="184" r="10"/><circle cx="307" cy="198" r="9"/></g><text x="149" y="188">4</text><text x="307" y="202">4</text>
+</g></svg>
+<figcaption>Exemplar-001 with four example regions. Dots show a sample of centroids. All 10,991 cells contribute to the unfiltered slide summary.</figcaption>
+</figure>
+</div>
+<nav aria-label="Tutorial sections">
+<a href="#start">Start</a><a href="#modes">Three examples</a><a href="#import">Your data</a><a href="#analysis">Add an analysis</a><a href="#export">Edit &amp; export</a><a href="#help">Troubleshooting</a>
+</nav>
+
+<section id="start" class="duo">
+<div><span class="tag">01 &nbsp; Launch</span><h2>Open the included example</h2>
+<ol>
+<li>Download and extract the entire Windows ZIP into a writable folder. Leave the <code>runtime</code> folder beside <code>MosaicReport.exe</code>.</li>
+<li>Run <strong>MosaicReport.exe</strong>. Keep the launcher open while you work. The interface opens in a browser on your computer.</li>
+<li>Open <strong>Report</strong>. The example loads one Exemplar-001 field and two copies, each with its own section ID.</li>
+</ol></div>
+<div class="panel"><h3>What the example contains</h3>
+<p>The <a href="https://github.com/jrlin1001/mosaic-data/tree/v1.7.0/demo">Mosaic Data example</a> includes quantified cells, marker calls, UMAP coordinates, cluster labels and four demonstration ROIs. Image files are optional for upstream review in <a href="https://github.com/jrlin1001/mosaic-data">Mosaic Data</a>.</p>
+<p>CD45 and ECAD use raw cutoffs of ≥ 1,500 for this exercise. The pixel size is 0.65 µm. Check both settings for your own assay.</p></div>
+</section>
+
+<section id="modes">
+<span class="tag">02 &nbsp; Choose a question</span><h2>Run three example reports</h2>
+<p>Choose a mode in <strong>Report</strong>, then select <strong>Use loaded cells</strong>. For each exercise below, keep the demo measurements unchanged and the QC filter off. Return to the mode chooser to start the next exercise.</p>
+<div class="choice">
+<a href="#slide"><b>Single slide ↘</b>What fraction of cells is positive?</a>
+<a href="#roi"><b>Compare ROIs ↘</b>How do two regions differ?</a>
+<a href="#cohort"><b>Cohort ↘</b>How are repeated sections combined?</a>
+</div>
+<article id="slide" class="mode">
+<div><h3>Single slide</h3>
+<ol>
+<li>Choose the original <strong>Exemplar-001</strong> section. Each profile covers one physical coordinate frame.</li>
+<li>Include <strong>CD45p</strong>, <strong>ECADp</strong> and the double-positive call <strong>CD45pECADp</strong>. Choose <strong>CD45p</strong> as the <strong>Lead measurement</strong>.</li>
+<li>Select <strong>Generate report</strong>. Check the overview and marker profile. Compare the positive counts with the measured denominator in <code>measurements.csv</code>.</li>
+</ol><p class="note">A gate reports a positive fraction. A continuous marker such as CD45 reports mean intensity.</p></div>
+<figure><span class="tag">Slide check &nbsp; / &nbsp; 10,991 measured cells</span>
+<svg viewBox="0 0 430 142" role="img" aria-label="CD45-positive 2,198 cells or 20.0 percent. ECAD-positive 5,907 cells or 53.7 percent. Both positive 510 cells or 4.6 percent.">
+<g fill="#112f46" font-size="14" font-weight="600"><text x="0" y="21">CD45+</text><text x="0" y="57">ECAD+</text><text x="0" y="93">Both</text></g>
+<g fill="#dce6eb"><rect x="72" y="8" width="300" height="16" rx="3"/><rect x="72" y="44" width="300" height="16" rx="3"/><rect x="72" y="80" width="300" height="16" rx="3"/></g>
+<g fill="#006b60"><rect x="72" y="8" width="59.99" height="16" rx="3"/><rect x="72" y="44" width="161.23" height="16" rx="3"/><rect x="72" y="80" width="13.92" height="16" rx="3"/></g>
+<g fill="#112f46" font-size="14" text-anchor="end" font-weight="600"><text x="430" y="21">20.0%</text><text x="430" y="57">53.7%</text><text x="430" y="93">4.6%</text></g>
+<path d="M72 111H372 M72 111v4M222 111v4M372 111v4" fill="none" stroke="#9aadb8"/>
+<g fill="#516b79" font-size="12" text-anchor="middle"><text x="72" y="130">0%</text><text x="222" y="130">50%</text><text x="372" y="130">100%</text></g>
+</svg>
+<figcaption>2,198 CD45-positive cells and 5,907 ECAD-positive cells include the same 510 double-positive cells. Each percentage uses the full slide as its denominator.</figcaption>
+</figure>
+</article>
+<article id="roi" class="mode">
+<div><h3>Compare ROIs</h3>
+<ol>
+<li>Choose <strong>Exemplar-001</strong> and the same three gates. Keep <strong>CD45p</strong> as the <strong>Lead measurement</strong>.</li>
+<li>Select the four named regions shown on the map. Leave the combined <code>ROI</code> column unchecked. Put <strong>CD45-rich field</strong> first and <strong>ECAD-rich field</strong> second.</li>
+<li>Select <strong>Generate report</strong>. The first two regions define the contrast in the overview. Reversing them changes the sign of the difference.</li>
+</ol><p class="note">Local region names become codes in the report. Check the order before sharing. The hand-picked regions illustrate a descriptive comparison within one specimen.</p></div>
+<figure>
+<span class="tag">Regional check &nbsp; / &nbsp; Percent positive</span>
+<table class="heat" aria-label="Percent positive across four regions and their union"><thead><tr><th scope="col">Region</th><th scope="col">CD45+</th><th scope="col">ECAD+</th><th scope="col">Both</th></tr></thead>
+<tbody>
+<tr><th scope="row">1 · CD45-rich</th><td class="high" style="--shade:#15786e">75.4%</td><td style="--shade:#b2d9d4">23.9%</td><td style="--shade:#d4e9e7">10.6%</td></tr>
+<tr><th scope="row">2 · ECAD-rich</th><td style="--shade:#e6f3f1">3.2%</td><td class="high" style="--shade:#006158">87.3%</td><td style="--shade:#eff8f7">1.8%</td></tr>
+<tr><th scope="row">3 · Mixed</th><td style="--shade:#7cbeb5">47.0%</td><td style="--shade:#64b1a6">56.1%</td><td style="--shade:#c3e2de">16.9%</td></tr>
+<tr><th scope="row">4 · Ring</th><td style="--shade:#83c2ba">44.4%</td><td style="--shade:#83c2ba">44.4%</td><td style="--shade:#d4e9e7">10.9%</td></tr>
+</tbody>
+<tfoot><tr><th scope="row">Union</th><td style="--shade:#80c1b9">45.1%</td><td style="--shade:#74b9b0">50.0%</td><td style="--shade:#d4e9e7">11.1%</td></tr></tfoot>
+</table>
+<div class="stat"><b>+72.2</b><span>percentage points for CD45</span></div>
+<figcaption>306 of 406 cells in region 1 versus 7 of 221 in region 2. Across all four regions, 99 cells belong to multiple ROIs. The union counts each of its 1,492 cells once.</figcaption>
+</figure>
+</article>
+<article id="cohort" class="mode">
+<div><h3>Cohort</h3>
+<ol>
+<li>Keep the three Exemplar sections together. Check that all three carry the same patient code.</li>
+<li>Proceed to <strong>Compare patients</strong>. Use the descriptive option and mean of sections. Include whole tissue and <strong>CD45p</strong>.</li>
+<li>Select <strong>Generate report</strong>. Trace the whole-tissue result to confirm one patient value. Open <code>patients.csv</code> to verify the number of contributing sections.</li>
+</ol><p class="note">Use the prepared IFM and LDA example to explore comparisons between independent simulated patients. The Exemplar copies support descriptive reporting only.</p></div>
+<figure>
+<span class="tag">Cohort check &nbsp; / &nbsp; Repeated sections</span>
+<svg viewBox="0 0 428 163" role="img" aria-label="The original section and its two identical copies each contribute 20 percent CD45 positive, producing one patient mean of 20 percent.">
+<g fill="white" stroke="#bfd4de"><rect x="1" y="2" width="173" height="44" rx="6"/><rect x="1" y="59" width="173" height="44" rx="6"/><rect x="1" y="116" width="173" height="44" rx="6"/></g>
+<g fill="#112f46" font-size="14"><text x="12" y="29">Exemplar-001</text><text x="12" y="86">Copy 1</text><text x="12" y="143">Copy 2</text></g>
+<g fill="#006b60" text-anchor="end" font-size="14" font-weight="700"><text x="164" y="29">20.0%</text><text x="164" y="86">20.0%</text><text x="164" y="143">20.0%</text></g>
+<path d="M174 24H205V138H174M174 81H242" fill="none" stroke="#006b60" stroke-width="2"/><path d="M241 76L249 81L241 86Z" fill="#006b60"/>
+<rect x="250" y="22" width="177" height="118" rx="10" fill="#112f46"/>
+<g text-anchor="middle"><text x="338" y="49" fill="white" font-weight="600" font-size="14">1 patient</text><text x="338" y="94" fill="#85e5ce" font-size="31" font-weight="750">20.0%</text><text x="338" y="117" fill="white" font-size="13">CD45 positive</text></g>
+</svg>
+<figcaption>Three copies produce 32,973 rows. They all represent one biological sample, so they cannot establish differences between patients.</figcaption></figure>
+</article>
+</section>
+<section id="import">
+<span class="tag">03 &nbsp; Replace the example</span><h2>Bring your own data</h2>
+<p class="intro">Select the report type first. Save anything you want to keep before replacing the demo. The app reads data locally. It does not require a tissue image to generate a report.</p>
+<div class="duo">
+<div><h3>Single-cell tables</h3>
+<ol>
+<li>Choose <strong>Import cells</strong>. Select a CSV, TSV, folder or ZIP. A combined table can contain multiple sections. Each row represents one cell.</li>
+<li>Check the column matches. Map the cell ID, slide, section and any patient, specimen or visit fields. Each cell ID must be a unique positive integer within its physical section.</li>
+<li>Choose <strong>Review sections</strong>. Confirm the assignments. Set coordinate units and calibration for spatial analysis under the section details.</li>
+<li>Import the sections. Select measurements and review any QC filter. A raw cutoff in Report adds a positive fraction to that report and leaves the source table unchanged.</li>
+</ol></div>
+<div><h3>Mosaic Data batch</h3>
+<ol>
+<li>In Mosaic Data, export <strong>All cells</strong> or <strong>Export merged CSV</strong> for each section. Keep its gates, ROI membership or geometry, and QC exports together. Give each section its own folder when filenames repeat.</li>
+<li>Choose <strong>Import Mosaic Data</strong>. Select the batch folder, files or ZIP. Inspect the assignments under <strong>Section details</strong> and resolve unmatched files.</li>
+<li>Verify the scale and comparison operator for any recorded cutoff table. Membership and QC tables use section-local cell IDs. Geometry needs the original coordinate frame.</li>
+<li>After importing, check the number passing QC. For a cohort, review whether the intended ROI or the union is selected.</li>
+</ol></div>
+</div>
+<div class="module">
+<details><summary>How should a clinical cohort be linked?</summary><p>Use a consistent coded patient ID across sites and slides. Assign a specimen code and visit when applicable. Review group assignment for each patient. Group comparisons require independent patients. For paired analyses use the same patient codes at both visits.</p><p>Under <strong>Compare patients</strong>, choose independent groups, paired visits or descriptive reporting. Check A and B, the minimum measured cells, the repeated-section rule and the primary source. The default averages eligible sections within patients. Weighting by eligible cells changes the contribution of each section within a patient.</p></details>
+<details><summary>What if a marker or ROI is missing?</summary><p>A marker percentage uses the number of measured cells after filtering. Review the denominator for each gate. A missing call does not count as a negative result.</p><p>Use <strong>Data → Import regions</strong> for matching area geometry or <strong>Join columns</strong> for cell membership. Binary membership columns can overlap. A categorical region column such as <code>Region</code> can distinguish disjoint compartments.</p></details>
+</div>
+</section>
+
+<section id="analysis">
+<span class="tag">04 &nbsp; Build the story</span><h2>Add an analysis to the report</h2>
+<div class="duo steps">
+<ol>
+<li>Generate the basic report from loaded cells. In the preview choose <strong>+ Add analysis</strong>, then open a tool. You can also open a tool directly from the top bar.</li>
+<li>For a first example, go to <strong>Explore</strong> and select the same section used in the profile. Set the plot to a cell map and the column to <strong>CD45p</strong>. Check the sidebar filter.</li>
+<li>Choose <strong>Add to report</strong> beside that plot. Go back to <strong>Report</strong>, review <strong>Edit outline</strong> and choose <strong>Update report</strong>. If you added the result before the first preview, choose <strong>Generate report</strong> instead.</li>
+</ol>
+<div class="callout"><h3>Check the scope before adding</h3><p>Added results keep the cells, filters and cutoffs used when they were computed. A new report filter cannot retroactively change an earlier analysis.</p><p>For a single slide or regional profile, choose the same section in the analysis tool. Use <strong>Current section</strong> for a multi-section run when that option appears. Reserve full-batch results for a compatible cohort.</p></div>
+</div>
+<p>Open a tool below for instructions. These steps apply to reports using the loaded cell workspace. Slide summaries cannot reconstruct the original cells.</p>
+<div class="module">
+<details><summary>Explore <span>Cell maps, embeddings, histograms and density</span></summary>
+<p>Set the plot type and measurement. Use <strong>Style</strong> for scaling or map display. Click <strong>Add to report</strong> on either plot. Sampling affects the preview. The saved plot uses all cells in the selected scope.</p>
+<p>Brushing highlights cells. To restrict the plot, choose <strong>Save selection</strong>, name the population and select it in the sidebar before adding.</p></details>
+<details><summary>Analyze <span>PCA, UMAP, t-SNE, clustering and interactions</span></summary>
+<p>From <strong>Data</strong> or <strong>Explore</strong>, open <strong>Analyze</strong>. Choose sections, the population, marker features and methods. Select <strong>Run selected methods</strong>, then <strong>Add to report</strong> in the results dialog. For an embedding map, choose its Show button and add that view in Explore.</p>
+<p>Graph analyses need calibrated coordinates. For interaction testing choose phenotype labels, maximum edge length and permutations. Keep neighborhood calculations inside each section.</p></details>
+<details><summary>Populations <span>Gates, phenotypes, labels and QC</span></summary>
+<p>Use <strong>Set gates</strong> to inspect one marker or a pair. Adding the preview records the plot. Choose <strong>Apply gates</strong> to classify cells. Then add the measured gate and population counts from Populations.</p>
+<p>Define phenotypes or annotate clusters. Choose the label column and add its composition. To include a QC audit, first apply QC or import flags, then use <strong>Add to report</strong> next to the QC settings. These summaries use the full section.</p></details>
+<details><summary>Compare <span>Distributions, heatmaps and patient tests</span></summary>
+<p>Group by region, population, label or selection. Choose A and B and decide whether to exclude shared cells. Add the comparison to include marker medians, the distribution and descriptive Kolmogorov–Smirnov distances. The group heatmap has its own <strong>Add to report</strong> button.</p>
+<p>Under <strong>Across datasets</strong>, summarize a marker across all sections. For <strong>Patient tests</strong>, choose the design and groups, select markers, run the test and add the results. These tests pool measured cells for each patient and group, which can give different answers from averaging section means in Cohort.</p></details>
+<details><summary>Spatial <span>kNN areas, cell clusters, neighborhoods and LDA</span></summary>
+<p>Choose sections, the analysis population and the methods to run. Confirm the tumor gate and border for kNN areas, the gate and link distance for clusters, and the source and target for neighborhood analysis. Spatial has its own population filter.</p>
+<p>For spatial LDA, choose the same ordered vocabulary of gates or counts across sections. Set the training and application roles or reuse a fitted model. Select <strong>Run analysis</strong>. Check skipped steps and use <strong>Add to report</strong> in Latest batch. Add a specific map from its preview, or compose topic heatmaps and word clouds in Figures.</p></details>
+<details><summary>Immune scores <span>IFM1, IFM2 and custom specimen scores</span></summary>
+<p>Open <strong>Spatial → Immune scores</strong>. Check binary gates, tumor center (CT) and invasive margin (IM) definitions and the reference cutoffs. Choose <strong>Calculate</strong>, then add the specimen scores and their component fractions.</p>
+<p>The standard kNN border is outside the tumor only. Use explicit CT and IM labels, validated masks or the two-sided estimate required by your analysis. The Exemplar demo lacks the full panel. Under <strong>Cohort</strong>, use the prepared IFM and LDA example to inspect these research prototypes.</p></details>
+<details><summary>Figures <span>Volcano, forest, bubble and multi-panel figures</span></summary>
+<p>Use <strong>+ Figure</strong> to pin plots, or add panels in Figures. Choose a plot type, source and axes. Under Patient tests, the forest and volcano buttons pin the results. Immune score results can supply a bubble plot.</p>
+<p>Order the panels, set dimensions, then <strong>Preview</strong>. Choose <strong>Add to report</strong> to include the assembled figure using its pinned sections. Per-section batch export is a separate ZIP option.</p></details>
+<details><summary>Cohort options <span>Include modules during report generation</span></summary>
+<p>Under <strong>Compare patients</strong>, select the relevant tissue scopes. Enable spatial LDA, immune scores or cell interactions to run those modules as part of the patient analysis. Confirm the inputs before generating the report.</p>
+<p>Check patients per comparison. Paired tests use complete pairs per measurement. Open <strong>Trace a result from sections to patients</strong> to follow one result back to its contributing measurements.</p></details>
+</div>
+</section>
+
+<section id="export">
+<span class="tag">05 &nbsp; Finish the draft</span><h2>Edit, verify and export</h2>
+<div class="duo">
+<div>
+<ol>
+<li>In the preview, select <strong>Edit outline</strong>. Move sections with the arrows, uncheck sections to hide them and add short captions. Choose <strong>Update report</strong> after editing.</li>
+<li>Inspect counts, warnings, labels and plots in the refreshed preview. For a group difference, verify the direction of A minus B. Percentage differences use percentage points.</li>
+<li>Choose <strong>Save PDF</strong>. Save any individual CSVs or the <strong>Coded tables</strong> ZIP. Save the recipe with the source inputs and fitted models needed for a later run.</li>
+<li>For print figures, enable the PDF, PNG and JPG option before generating. Use the resulting <strong>Figures</strong> download. The Figures workspace also supports custom dimensions and publication layouts.</li>
+</ol></div>
+<div class="panel">
+<h3>Find the underlying numbers</h3>
+<table class="outputs" aria-label="Where to verify report results">
+<tbody>
+<tr><th scope="row">Cell counts</th><td><code>region_counts.csv</code> and available QC summaries</td></tr>
+<tr><th scope="row">Slide or ROI</th><td><code>measurements.csv</code> and, for multiple regions, <code>roi_contrasts.csv</code></td></tr>
+<tr><th scope="row">Cohort</th><td><code>patients.csv</code> and <code>results.csv</code></td></tr>
+<tr><th scope="row">Added analyses</th><td>Supporting tables in the corresponding analysis folder</td></tr>
+<tr><th scope="row">Settings</th><td><code>recipe.json</code> and <code>run.json</code></td></tr>
+</tbody></table>
+<p class="note">Core analytical tables may remain in the ZIP when you hide a PDF section. Check the contents of each file before distributing it.</p>
+</div>
+</div>
+</section>
+<section id="help">
+<span class="tag">Reference</span><h2>Troubleshooting</h2>
+<details><summary>I changed my data and an added result is out of date.</summary><p>Reopen the correct section, rerun the analysis, remove or exclude the older result and add the updated one. If the cohort changed, review its assignments again. Reusing a recipe may require reattaching models and adding saved analyses again.</p></details>
+<details><summary>The app cannot run a spatial method.</summary><p>Check <strong>Data → Edit</strong> for X and Y coordinates and a positive calibration. For pixels, enter micrometers per pixel. For coordinates already in micrometers, select that unit. Check training roles, vocabulary and any missing marker values.</p></details>
+<details><summary>How do I save and close the session?</summary><p>Save the PDF, tables, recipe and any full working data you need. Keep original files separately. The draft and its run history are temporary. To close, use <strong>? → Stop local session</strong>. A batch export retains measurements and outputs, but does not reopen an entire editing session.</p></details>
+<details><summary>What can I share?</summary><p>The report uses codes for sensitive labels. Captions are exported as typed. Review all labels, small groups, figures, and cell locations before sharing. Keep detailed tables, raw exports, models and any mapping key private. Coded data can still be linkable.</p></details>
+</section>
+</main>
+<footer><div class="wrap"><span>Mosaic Report 2.0 · Research use only</span><div class="row"><a href="https://github.com/jrlin1001/mosaic-report/issues">Report an issue</a><a href="#top">Back to top ↑</a></div></div></footer>
+</body>
+</html>

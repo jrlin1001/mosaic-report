@@ -14,7 +14,7 @@ import tables as cells
 from spatial import run_spatial
 
 BASE = Path(__file__).resolve().parent
-VERSION = "1.2.0"
+VERSION = "2.0.0"
 META = ("dataset", "slideName", "section", "patient", "sample", "timepoint", "cohort", "x", "y", "units", "role", "um_per_unit", "source", "batch", "response")
 KEY = META[:3]
 
@@ -185,6 +185,8 @@ class Workspace:
         self.progress={}
         self.files={}
         self.cohort=None
+        self.attachments={}
+        self._analysis_versions={}
 
     def newdir(self):
         folder=self.root/uuid.uuid4().hex
@@ -276,6 +278,20 @@ class Workspace:
             section.dirty=bool(section.spatial_cols)
         return self.state()
 
+    @staticmethod
+    def _current_fingerprint(section,columns):
+        from copy import copy
+        from cohort import _fingerprint
+        if not columns or not set(columns).issubset(section.df.columns):
+            return None
+        part=copy(section)
+        part.df=section.df.loc[:,columns]
+        return _fingerprint(part)
+
+    def record_analysis(self,name,sections):
+        from cohort import _fingerprint
+        self._analysis_versions[name]={s.meta["id"]:(list(s.df),_fingerprint(s)) for s in sections}
+
     def run(self,p,sections):
         out=self.newdir()
         conf=dict(p["settings"])
@@ -313,6 +329,7 @@ class Workspace:
         self.reports["ids"]=list(calculated)
         self.analysis=out
         self.jobs.append(out)
+        self.record_analysis("spatial",sections)
         if (out/"fitted.npz").exists():self.lda=out
         conf["filter"]=p.get("filter") or None
         (out/"settings.json").write_bytes(jsonbytes(conf))
@@ -342,6 +359,7 @@ class Workspace:
             s.df=pd.concat([s.df,frame],axis=1,verify_integrity=True)
             s.logs.append("Analysis · "+", ".join(names.values()))
         self.advanced.append(stats)
+        self.record_analysis("advanced",sections)
         return self.state(note="Added "+", ".join(names.values()))
 
     def mutate(self,p,sections):
@@ -437,6 +455,7 @@ class Workspace:
             s.df[name] = annotations[s.meta["id"]]
             s.logs.append(f"Immune scores · run {report['run']} · {name}")
         self.ifm.append(report)
+        self.record_analysis("ifm",sections)
         return self.state(ifm=report)
 
     def figure(self,p,sections):
@@ -534,6 +553,9 @@ class Workspace:
 
     def dispatch(self,p):
         a=p["action"]
+        if a in ("profile_inspect","profile_run","report_add","report_revise","report_status"):
+            import studio
+            return studio.dispatch(self,p)
         if a.startswith("mosaic_"):
             import mosaic_batch
             return mosaic_batch.dispatch(self,p)

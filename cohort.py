@@ -375,7 +375,13 @@ class Reports:
         report=dict(mode=mode,primary=stats["primary"],a=cfg["a"],b=cfg["b"],results=results,counts=counts,
                     regions=regions,batches=batches,changes=changes,methods=methods,warnings=warnings,
                     weights=source.get("weights") if "topic" in cfg["families"] else {},volcano=cfg["volcano"])
+        import studio
+        # Base measurements remain immutable when the user edits a PDF outline.
+        ids=[s.meta["id"] for s in included] if study["kind"]=="cells" else []
+        base=dict(report)
+        studio.attach(ws,req,report,coded,ids,study["kind"])
         pages=render(report,folder,figures=cfg["figures"])
+        studio.record_layout(report,recipe)
         step(4,"Assembling coded exports…")
         run_id=secrets.token_hex(4)
         stamp=datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -402,14 +408,16 @@ class Reports:
                     components.append(dict(**meta,feature=key,**component))
         _write_csv(coded/"measurements.csv",measurements)
         _write_csv(coded/"ifm_components.csv",components)
-        tables=report_csv.downloads(ws,coded,report)
+        tables=report_csv.downloads(ws,coded,report)+studio.extra_tables(ws,coded)
         entry=dict(tables=tables,id=run_id,created=stamp,counts=counts,regions=regions,warnings=warnings,changes=changes,
                    recipe=recipe,pages=[ws.download(p)["download"] for p in pages],
                    report=ws.download(folder/"report.pdf"),settings=ws.download(settings),
                    data=ws.archive(coded,f"coded-{run_id}.zip"),tests=len(results))
         if cfg["figures"]:
             entry["figures"]=ws.archive(folder/"figures",f"figures-{run_id}.zip")
+        entry.update(outline=report.get("_outline",[]),added=report.get("_added",[]))
         self.history[run_id]=dict(coded=coded,results=results,recipe=recipe,basis=basis,labels=study["maps"],
+                                  base=base,ids=ids,entry=entry,snapshot=studio._snapshot(ws,ids),
                                   immune=immune,graph=source.get("graph_basis"))
         step(5,"Report ready")
         return entry

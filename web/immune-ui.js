@@ -89,7 +89,8 @@ function immuneResults(ids,filter){
     '<h3>Component fractions</h3>'+
     table(['ID','Model','Gate','Region','Positive','Total','Fraction','Cutoff','Point'],r.components.map(o=>[o.specimen,o.model,o.column,o.region,o.positive,o.denominator,pct(o.fraction),pct(o.cutoff),o.vote]))+
     '<div class="tiny">Full precision in CSV · '+esc(col)+' codes 1 = center, 2 = margin, 0 = outside. Recalculate after changes to gates or sections.</div>'+
-    '<div class="row">'+btn('ifAgain','New run')+(M.cols[col]?btn('ifMap','Show regions'):'')+btn('ifBubble','+ Bubble plot')+'</div>',true);
+    '<div class="row">'+btn('ifAgain','New run')+(M.cols[col]?btn('ifMap','Show regions'):'')+btn('ifBubble','+ Bubble plot')+reportButton('ifReport','Add all specimen scores and component fractions')+'</div>',true);
+  bindReport('ifReport','Immune scores',()=>({type:'ifm',run:r.run}));
   call('ifExport',()=>action({action:'export',mode:'ifm',run:r.run},'Preparing scores…'));
   call('ifAgain',()=>immuneDialog(ids,filter));
   if($('ifMap'))call('ifMap',()=>{Object.assign(left,{kind:'map',marker:col,mode:5});closeModal();go('Explore')});

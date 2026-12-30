@@ -391,7 +391,7 @@
   window.figureTab=function(host) {
     const current=selectedSections??M.sections.map(m=>m.id);
     host.innerHTML='<div class="bar">'+title('Figures','Compose plots from cell tables and export at the final print size.')+
-      '<div class="row">'+btn('previewFigure','Preview')+btn('renderFigure',queue?'Export batch ZIP':'Export figure ZIP','primary')+'</div></div>'+
+      '<div class="row">'+btn('previewFigure','Preview')+reportButton('figureReport','Add the complete layout using the pinned sections shown in Preview')+btn('renderFigure',queue?'Export batch ZIP':'Export figure ZIP','primary')+'</div></div>'+
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px;align-items:start">'+
       '<div class="panel stack"><div class="split"><h2>Panels</h2><span class="chip">'+panels.length+' / 26</span></div>'+
       '<div class="controlrow">'+sel('figureKind','Plot type',Object.entries(kinds),adding)+btn('addPanel','+ Add panel')+'</div>'+
@@ -413,7 +413,13 @@
     change('figureKind',()=>{adding=val('figureKind')});
     call('addPanel',()=>{adding=val('figureKind');return edit(-1)});
     $('addPanel').disabled=panels.length>=26;
-    $('previewFigure').disabled=$('renderFigure').disabled=!panels.length;
+    $('figureReport').disabled=$('previewFigure').disabled=$('renderFigure').disabled=!panels.length;
+    bindReport('figureReport',panels.length===1?kinds[panels[0].spec.kind]:'Scientific figure',()=>{
+      remember();
+      validate(false,M.sections.map(m=>m.id));
+      if(!Object.keys(sizes).every(id=>$(id).checkValidity()&&val(id)!==''))throw Error('Check the figure dimensions and layout fields.');
+      return {type:'figure',panels,style:prefs};
+    });
     call('previewFigure',()=>output(true));call('renderFigure',()=>output(false));
     $('figConfig').onchange=()=>{
       remember();$('figTargets').hidden=!queue;

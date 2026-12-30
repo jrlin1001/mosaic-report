@@ -51,9 +51,12 @@
     const parent=preferred('CD45p')||(choices.length?'c:'+choices[0]:'');
     const secondary=preferred('ECADp')||(choices.length>1?'c:'+choices[1]:'');
     const flags=M.cols.QC_Status;
+    const labels=groups.filter(name=>!/^QC_|^ROI_/.test(name)&&
+      (/phenotype|cluster|celltype|annotation|class|label|lineage/i.test(name)||!bins.includes(name)));
+    const firstLabel=labels.find(n=>/phenotype|annotation|celltype/i.test(n))||labels.find(n=>/cluster/i.test(n));
     host.innerHTML='<div class="bar">'+title('Populations','Define gates and named sets across sections. Counts below use the full current section.')+
       '<div class="row">'+btn('qcStart','Quality control')+btn('gateImport','Import gates')+btn('gateExport','Export gates')+btn('gateOpen','Set gates','primary')+'</div></div>'+
-      '<div class="stack"><div class="panel"><div class="split"><h3>Applied gates</h3><small>Choose a name to select matching cells in scope.</small></div>'+
+      '<div class="stack"><div class="panel"><div class="split"><h3>Applied gates and populations</h3>'+reportButton('popReport','Add full-section gate and population counts')+'</div>'+
       (rules.length?'<div class="tablebox"><table><thead><tr><th>Output</th><th>Rule</th><th>Positive / measured</th><th>Positive</th><th></th></tr></thead><tbody>'+
         rules.map(renderRule).join('')+'</tbody></table></div>':'<div class="empty">Use Set gates to preview one or two markers, or import thresholds by slide.</div>')+
       '</div><div class="two"><div class="panel stack"><h3>Build a population</h3>'+
@@ -67,10 +70,15 @@
       (saved.length?'<div class="scroll">'+saved.map((name,i)=>'<button class="railItem" data-pop="'+i+'"><span>'+esc(name)+'</span><span>'+fmt(M.cols[name].filter(x=>x===1).length)+'</span></button>').join('')+'</div>':
         '<div class="small">Brush a plot to save a selection or use the population builder.</div>')+'</div>'+
       '<div class="panel stack"><h3>Cell labels</h3><div class="small">Build phenotypes from positive and negative calls or assign labels to existing clusters. Original columns are preserved.</div>'+
-      '<div class="row">'+btn('phenotypeOpen','Define phenotypes')+btn('annotateOpen','Annotate clusters')+'</div></div>'+
+      '<div class="row">'+btn('phenotypeOpen','Define phenotypes')+btn('annotateOpen','Annotate clusters')+'</div>'+
+      (labels.length?'<div class="controlrow">'+sel('popReportColumn','Summarize labels',labels,firstLabel)+reportButton('labelReport','Add full-section counts by label')+'</div>':'')+'</div>'+
       '<div class="panel stack"><h3>Quality control</h3>'+(flags?'<div class="row">'+['Pass','Fail','Review'].map(s=>btn('show'+s,s+' · '+fmt(flags.filter(v=>v===s).length),qcFilter===s?'onbtn':'')).join('')+btn('showAllQC','All','flat')+'</div>':
         '<div class="small">Review area, DNA intensity, cycle consistency and ROI membership.</div>')+
-      btn('qcManage',flags?'Review QC settings':'Set QC rules')+'</div></div></div></div>';
+      '<div class="row">'+btn('qcManage',flags?'Review QC settings':'Set QC rules')+
+      (flags||M.cols.QC_Pass?reportButton('qcReport','Add the current QC results'):'')+'</div>'+'</div></div></div></div>';
+    bindReport('popReport','Gates and populations',()=>({type:'populations',id:M.meta.id,ids:null}));
+    bindReport('labelReport','Cell labels',()=>({type:'labels',id:M.meta.id,column:val('popReportColumn')}));
+    bindReport('qcReport','Quality control',()=>({type:'qc',id:M.meta.id}));
     call('gateOpen',()=>gateDlg());call('qcStart',qcDlg);call('qcManage',qcDlg);call('popSnapshot',saveSelection);
     call('gateImport',importGates);call('gateExport',()=>action({action:'export',mode:'gates',ids_sections:activeOnly()},'Exporting gates…'));
     call('phenotypeOpen',phenotypes);call('annotateOpen',annotate);
@@ -169,7 +177,7 @@
       row('X',x)+row('Y',y)+'<div class="plot" style="height:240px"><canvas id="gPreview" aria-label="Gate preview"></canvas></div>'+
       '<div id="gStats" class="tip"></div><div class="small">Preview uses the current scope. Applying classifies every row in each chosen section. CyCIF uses raw intensity &gt; exp(cutoff). Missing values remain blank.</div>'+
       '<div class="row">'+chooseTarget()+check('gReplace','Recalculate existing source calls')+'</div>'+
-      '<div class="row right">'+btn('gExplore','Preview in Explore')+btn('gApply','Apply gates','primary')+'</div>',true);
+      '<div class="row right">'+btn('gExplore','Preview in Explore')+reportButton('gateReport','Add the gate preview without applying the proposed thresholds')+btn('gApply','Apply gates','primary')+'</div>',true);
     const original={},lastUnit={};
     function fill(axis){
       const name=val('g'+axis),saved=current(name),values=M.cols[name].filter(Number.isFinite).sort((a,b)=>a-b);
@@ -229,8 +237,8 @@
         const labels=b?['−−','+−','−+','++']:['Negative','Positive'];
         $('gStats').textContent=labels.map((label,j)=>label+' '+fmt(nums[j])+' ('+percent(nums[j],n)+')').join('  ·  ')+'  ·  Missing '+fmt(M.rows.length-n);
         window.drawChart($('gPreview'),spec);
-        $('gApply').disabled=$('gExplore').disabled=false;
-      }catch(e){$('gStats').textContent=e.message;$('gApply').disabled=$('gExplore').disabled=true;}
+        $('gateReport').disabled=$('gApply').disabled=$('gExplore').disabled=false;
+      }catch(e){$('gStats').textContent=e.message;$('gateReport').disabled=$('gApply').disabled=$('gExplore').disabled=true;}
     }
     for(const axis of ['X','Y']){
       fill(axis);
@@ -249,6 +257,7 @@
       });
     }
     for(const id of ['gDim','gScale','gLock'])change(id,redraw);
+    bindReport('gateReport','Gate preview',()=>reportPlot(plan().spec));
     call('gExplore',()=>{right={...right,...plan().spec};delete right.group;if(right.kind==='hist')delete right.gate_y;closeModal();go('Explore');});
     call('gApply',()=>action({action:'gates',ids_sections:target(),spec:{version:1,gates:plan().rules},overwrite:checked('gReplace')},'Applying gates…'));
     requestAnimationFrame(()=>{if($('gPreview'))redraw();});
@@ -327,12 +336,13 @@
     const status=M.cols.QC_Status;
     modal('Cell quality control',
       '<div class="small">Enable each test to apply it to the full section. Leave both limits blank to estimate per section using the median and MAD, or enter inclusive bounds. Missing and nonpositive values require review. Explicit failures take priority.</div>'+
-      (status?'<div class="row">'+['Pass','Review','Fail'].map(k=>btn('qcView'+k,k+' · '+fmt(status.filter(s=>s===k).length),qcFilter===k?'onbtn':'')).join('')+btn('qcViewAll','All QC statuses')+btn('qcExport','QC CSV','flat')+'</div>':'')+
+      (status?'<div class="row">'+['Pass','Review','Fail'].map(k=>btn('qcView'+k,k+' · '+fmt(status.filter(s=>s===k).length),qcFilter===k?'onbtn':'')).join('')+btn('qcViewAll','All QC statuses')+btn('qcExport','QC CSV','flat')+reportButton('qcRunReport','Add the previously applied QC results')+'</div>':'')+
       '<div class="two"><div class="stack">'+limits('area','Cell area · raw',all.find(k=>/^area$|^cellarea$/i.test(k))||all[0])+
       limits('dna','DNA intensity · ln',dna[0]||all[0])+'</div>'+limits('cycle','Cycle consistency',dna[0]||all[0])+'</div>'+
       (rois.length?'<div class="panel stack"><h3>Region roles</h3><div class="small">Include keeps the union. Exclude wins in overlaps. Annotation is neutral.</div><div class="three scroll">'+
         rois.map((r,i)=>sel('qcR'+i,r.slice(4),[['annotation','Annotation'],['include','Include'],['exclude','Exclude']],role(r))).join('')+'</div></div>':'')+
       '<div class="split">'+chooseTarget()+btn('qcApply','Apply QC','primary')+'</div>',true);
+    bindReport('qcRunReport','Quality control',()=>({type:'qc',id:M.meta.id}));
     if(status){
       for(const k of ['Pass','Review','Fail','All'])call('qcView'+k,()=>{qcFilter=k==='All'?'':k;closeModal();scopeChange();});
       call('qcExport',()=>{

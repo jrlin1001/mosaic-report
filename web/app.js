@@ -93,7 +93,7 @@ function rail(){
  const bins=binaries(),calls=bins.filter(k=>!k.startsWith('ROI')&&!k.startsWith('QC_')&&k!=='tied'&&!/^Group\d/.test(k)),rois=bins.filter(k=>k.startsWith('ROI_'));
  let list=(names)=>names.map(c=>'<button class="railItem '+(c===selectionLabel?'picked':'')+'" data-call="'+esc(c)+'"><span>'+esc(c.replace(/^ROI_/,''))+'</span><span>'+fmt(M.rows.reduce((n,i)=>n+(M.cols[c][i]===1),0))+'</span></button>').join('');
  side.innerHTML='<div class="split"><div class="cap">Sections · '+M.sections.length+'</div>'+btn('railAdd','+ Import','mini flat')+'</div><div class="list">'+M.sections.map(m=>'<button data-sec="'+m.id+'" class="railItem '+(s.id===m.id?'active':'')+'"><span>'+esc(m.slideName)+'<br><small>'+esc(m.dataset)+' / '+esc(m.section)+'</small></span><span>'+fmt(m.n)+'</span></button>').join('')+'</div>'+
- btn('manage','Manage datasets','full flat')+'<hr><div class="cap">Analysis scope</div><div class="stack">'+sel('scope','Population',[['','All cells'],...bins],scope)+(M.cols.QC_Status?sel('qcFilter','Quality',[['','All QC statuses'],'Pass','Review','Fail'],qcFilter):'')+'</div><hr><div class="cap">Populations</div><div class="list">'+list([...new Set([...s.populations,...calls])])+'</div>'+btn('popNav','+ New population','full flat')+(rois.length?'<hr><div class="cap">Regions</div><div class="list">'+list(rois)+'</div>':'')+'<hr>'+btn('qcOpen','Quality control','full')+'<div class="tiny" style="margin:14px 5px">Local session · v1.2.0<br>'+fmt(M.rows.length)+' of '+fmt(s.n)+' cells in scope</div>';
+ btn('manage','Manage datasets','full flat')+'<hr><div class="cap">Analysis scope</div><div class="stack">'+sel('scope','Population',[['','All cells'],...bins],scope)+(M.cols.QC_Status?sel('qcFilter','Quality',[['','All QC statuses'],'Pass','Review','Fail'],qcFilter):'')+'</div><hr><div class="cap">Populations</div><div class="list">'+list([...new Set([...s.populations,...calls])])+'</div>'+btn('popNav','+ New population','full flat')+(rois.length?'<hr><div class="cap">Regions</div><div class="list">'+list(rois)+'</div>':'')+'<hr>'+btn('qcOpen','Quality control','full')+'<div class="tiny" style="margin:14px 5px">Local session · v2.0.0<br>'+fmt(M.rows.length)+' of '+fmt(s.n)+' cells in scope</div>';
  side.scrollTop=prev;
  side.querySelectorAll('[data-sec]').forEach(b=>b.onclick=guard(()=>busy('Opening table…',()=>sync({sections:M.sections,reports:report},b.dataset.sec))));
  side.querySelectorAll('[data-call]').forEach(b=>b.onclick=()=>{let k=b.dataset.call;select(M.rows.filter(i=>M.cols[k][i]===1),k)});
@@ -103,7 +103,8 @@ function rail(){
 function go(tab){activeTab=tab;render()}
 function render(){
  pageSerial++;views=[];M.hovered=null;
- $('tabs').innerHTML=tabs.map(t=>'<button '+(!M.meta&&t!=='Data'&&t!=='Report'?'disabled':'')+' class="'+(t===activeTab?'on':'')+'">'+t+(t==='Figures'&&panels.length?' ('+panels.length+')':'')+'</button>').join('');
+ $('tabs').innerHTML=tabs.map(t=>'<button data-tab="'+t+'" '+(!M.meta&&t!=='Data'&&t!=='Report'?'disabled':'')+' class="'+(t===activeTab?'on':'')+'">'+t+(t==='Figures'&&panels.length?' ('+panels.length+')':'')+'</button>').join('');
+ $('tabs').firstElementChild.dataset.count=window.reportAdditions?.length||'';
  $('tabs').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>go(tabs[i]));$('export').disabled=!M.meta;
  const host=$('workspace');host.innerHTML='';
  const reporting=activeTab==='Report';document.body.classList.toggle('reporting',reporting);$('export').hidden=reporting;
@@ -113,11 +114,52 @@ function render(){
  const view=document.createElement('div');host.append(view);
  ({Data:renderData,Explore:explore,Populations:populationTab,Compare:window.renderCompare,Spatial:spatialTab,Figures:figureTab})[activeTab](view);
 }
+// Export the same cells and figure settings through both destinations.
+function figurePanel(spec,ids){
+ return {id:M.meta.id,spec:JSON.parse(JSON.stringify(spec)),
+  ids:ids===undefined?(M.rows.length<M.meta.n?M.rows.map(i=>M.cols.CellID[i]):null):ids};
+}
 function add(spec,ids){
- panels.push({id:M.meta.id,spec:JSON.parse(JSON.stringify(spec)),ids:ids===undefined?(M.rows.length<M.meta.n?M.rows.map(i=>M.cols.CellID[i]):null):ids});
+ panels.push(figurePanel(spec,ids));
  $('tabs').lastElementChild.textContent='Figures ('+panels.length+')';toast('Panel '+panels.length+' added to Figures')
 }
 Object.assign(M,{data,toast,select,hover,add});
+
+// Generate the spec on click, so the last edit and current scope always travel together.
+function reportButton(id,subject){
+ return '<button id="'+id+'" type="button" title="'+esc(subject)+'" class="mini">Add to report</button>';
+}
+function bindReport(id,title,build){
+ const button=$(id);
+ if(!button)return;
+ call(id,async()=>{
+  if(busyDepth)return;
+  if($('dialog').open)$('problem').hidden=true;
+  button.disabled=true;
+  try{
+   const spec=build();
+   if(await window.addToReport(structuredClone(spec),title)===false)return;
+   // The global toast is behind the native dialog while a result is open.
+   if($('dialog').open){
+    button.textContent='Added';
+    setTimeout(()=>{button.textContent='Add to report'},2000);
+   }
+  }finally{button.disabled=false}
+ })
+}
+function reportPlot(spec,ids){
+ const panel=figurePanel(spec,ids);
+ if(panel.ids&&!panel.ids.length)throw Error('Choose a scope containing cells.');
+ return {type:'figure',panels:[panel],style:{cols:1,letters:false}};
+}
+function reportRunOptions(id,ids){
+ const current=ids.includes(M.meta.id);
+ if(ids.length<2||!current)return '';
+ return sel(id,'Report scope',[['current','Current section'],['all','Full batch']],'current');
+}
+function reportRun(type,id){
+ return val(id)==='current'?{type,id:M.meta.id}:{type};
+}
 const modes=['Intensity · automatic','Positive / negative','Positive density','Categories','Category percentages','Four groups','Raw intensity','Dots + contours','Category labels','Contours','Density + contours','Category colors','Dots + ROI','Contours + ROI'];
 function plotHtml(k,spec){
  const map=spec.kind==='map',hist=spec.kind==='hist',names=Object.keys(M.cols);
@@ -125,7 +167,7 @@ function plotHtml(k,spec){
  const opts=map?sel(k+'marker','Column',names,spec.marker)+sel(k+'mode','Display',modes.map((v,i)=>[i+1,v]),spec.mode):
  hist?sel(k+'marker','Measurement',M.numeric,spec.marker)+sel(k+'log','Scale',['raw','ln','asinh'],spec.log):
  sel(k+'x','X axis',M.numeric,spec.x)+sel(k+'y','Y axis',M.numeric,spec.y)+(spec.kind==='density'?'':sel(k+'color','Color by',[['','Uniform'],...names],spec.color));
- return '<div class="panel"><div class="row charthead">'+sel(k+'kind','',types,spec.kind)+'<div class="grow"></div>'+btn(k+'settings','Style','mini')+btn(k+'pin','+ Figure','mini flat')+'</div><div class="controlrow">'+opts+'</div><div class="plot"><canvas aria-label="'+(map?'Cell map':esc(spec.kind))+'" id="'+k+'canvas"></canvas></div><div class="plotLegend" id="'+k+'legend"></div></div>'
+ return '<div class="panel"><div class="row charthead">'+sel(k+'kind','',types,spec.kind)+'<div class="grow"></div>'+btn(k+'settings','Style','mini')+btn(k+'pin','+ Figure','mini flat')+reportButton(k+'Report','Add this plot using all cells in the current scope')+'</div><div class="controlrow">'+opts+'</div><div class="plot"><canvas aria-label="'+(map?'Cell map':esc(spec.kind))+'" id="'+k+'canvas"></canvas></div><div class="plotLegend" id="'+k+'legend"></div></div>'
 }
 function plotEvents(k,spec){
  const canvas=$(k+'canvas');spec.tool=tool;views.push([canvas,spec]);
@@ -146,6 +188,8 @@ function plotEvents(k,spec){
    render()
   })
  }
+ const names={map:'Cell map',scatter:'Scatter plot',embedding:'Cell embedding',hist:'Distribution',density:'Density plot'};
+ bindReport(k+'Report',names[spec.kind],()=>reportPlot(spec));
  call(k+'pin',()=>add(spec));call(k+'settings',()=>styleDlg(spec));
  const leg=$(k+'legend');if(spec.kind==='map'){
   leg.textContent=(M.meta.um_per_unit?'Calibrated · '+M.meta.um_per_unit+' µm/unit':'Coordinates in pixels')+'   ·   Y down';

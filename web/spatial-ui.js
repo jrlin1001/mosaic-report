@@ -191,6 +191,7 @@ function spatialTab(host) {
       '</div>Correct the inputs, then retry using the settings above.</div>':'';
     return '<section class="panel stack" id="spatialResults"><div class="split"><h2>Latest batch <span class="chip">'+complete.length+
       ' of '+report.summary.length+' sections</span></h2><div class="row">'+(weights.length?btn('spatialModel','Save model'):'')+
+      (complete.length?reportRunOptions('spReportScope',complete)+reportButton('spatialReport','Add completed analyses from the latest spatial run'):'')+
       btn('spatialExport','Export batch','primary')+'</div></div>'+problems+'<div id="spatialSummary">'+summary+'</div>'+
       (report.neighbors?.some(n=>n.source)?'<div class="tiny">Within radius uses source cells with a valid nearest target. Each section is analyzed independently.</div>':'')+
       (weights.length?topicResults():'')+'</section>';
@@ -229,7 +230,7 @@ function spatialTab(host) {
       (plot?sel('spMap','',maps.map(([id,label])=>[id,label]),selectedMap[0]):'')+'</div>'+
       (plot?'<div class="plot" style="height:clamp(210px,30vh,370px)"><canvas id="spMapCanvas" aria-label="Spatial coordinates"></canvas></div>'+
         '<div class="split"><span class="tiny">Preview · '+fmt(M.rows.length)+' cells in sidebar scope</span><div class="row">'+
-        btn('spatialExplore','Explore','mini')+btn('spatialPin','+ Figure','mini flat')+'</div></div>':
+        btn('spatialExplore','Explore','mini')+btn('spatialPin','+ Figure','mini flat')+reportButton('spMapReport','Add the current spatial map using the sidebar scope')+'</div></div>':
        '<div class="empty">Choose calibrated coordinates and a gate to preview a cell map.</div>')+
       '</section></div><div class="warning" id="spFailure" hidden></div>'+results()+'</div>';
   function refresh(){render()}
@@ -275,7 +276,9 @@ function spatialTab(host) {
     change('spMap',()=>{f.map=val('spMap');refresh()});
     call('spatialExplore',()=>{Object.assign(left,plot);go('Explore')});
     call('spatialPin',()=>add(plot));
+    bindReport('spMapReport','Spatial map',()=>reportPlot(plot));
   }
+  bindReport('spatialReport','Spatial analysis',()=>reportRun('spatial','spReportScope'));
   if($('spatialExport')) call('spatialExport',()=>action({action:'export',mode:'all',ids_sections:chosen('all')},'Preparing batch tables…'));
   if($('spatialModel')){
     call('spatialModel',()=>action({action:'export',mode:'model'},'Saving LDA model…'));

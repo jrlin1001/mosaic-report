@@ -2,9 +2,9 @@
 
 // Files are staged in bounded pieces on the local server. Relative paths serve only
 // to group the exports. The server never opens a path supplied by a manifest.
-window.mosaicImport = (after = null, raw = false) => {
+window.mosaicImport = (after = null, raw = false, profile = false) => {
   const labels={rules:'Gate rules',thresholds:'Gate table',membership:'ROI membership',geometry:'ROI geometry',qc:'QC calls'};
-  const report=Boolean(after);
+  const report=Boolean(after)&&!profile;
   modal(raw?'Import single-cell tables':'Import Mosaic Data', (raw?
     '<p>Choose a combined table or a batch of tables. Use one row per cell and a cell ID unique within each physical section.</p>':
     '<p>Choose a folder, ZIP or files from the same export. Include All cells or Export merged CSV for every section.</p>')+
@@ -73,16 +73,16 @@ window.mosaicImport = (after = null, raw = false) => {
         keys.map(k=>sel('md'+k+i,labels[k],[['','None'],...plan.choices[k]],r[k])).join('')+
         (plan.choices.thresholds.length?'<div id="mdGateRow'+i+'"></div>':'')+'</div></details></div>';
     };
-    $('mdReview').innerHTML='<div class="tip"><b>'+list.length+' section'+(list.length===1?'':'s')+'</b> · Review file assignments below. Reuse the same patient code for repeated specimens. Blank groups allow descriptive reports.</div>'+
+    $('mdReview').innerHTML='<div class="tip"><b>'+list.length+' section'+(list.length===1?'':'s')+'</b> · Review file assignments below. '+(profile?'Choose a physical section after importing. Patient codes are optional.':'Reuse the same patient code for repeated specimens. Blank groups allow descriptive reports.')+'</div>'+
       (plan.ignored.length?'<details><summary>'+plan.ignored.length+' files outside the import</summary><div class="small">'+plan.ignored.map(esc).join('<br>')+'</div></details>':'')+
       (keys.includes('thresholds')?sel('mdCutoffs','Apply recorded cutoffs using',[['cycif','CyCIF · greater than exp(cutoff)'],['ln','Natural log · at least exp(cutoff)'],['raw','Raw · at least cutoff']],'cycif')+
       '<div class="small">Gate tables do not store comparison operators. Check the scale. Existing calls and JSON rules must agree.</div>':'')+
       '<div class="md-sections">'+list.map(detail).join('')+'</div>'+
       '<div id="mdLoose" class="warning" hidden></div>'+
-      (list.some(r=>!r.meta.patient)?check('mdBySlide','Use slide IDs for missing patient codes. I confirm one distinct patient per slide.',false):'')+
+      (!profile&&list.some(r=>!r.meta.patient)?check('mdBySlide','Use slide IDs for missing patient codes. I confirm one distinct patient per slide.',false):'')+
       '<details '+(raw&&M.sections.some(m=>!m.demo)?'open':'')+'><summary>Batch settings</summary><div class="two">'+input('mdCal','µm per pixel for uncalibrated sections','','number','min="0" step="any"')+
       check('mdReplace','Replace cell workspace',M.sections.every(m=>m.demo))+'</div></details>'+
-      '<div class="row right">'+(raw?btn('mdRemap','Change mapping','flat'):'')+btn('mdImport',report?'Import and continue':'Import sections','primary')+'</div>';
+      '<div class="row right">'+(raw?btn('mdRemap','Change mapping','flat'):'')+btn('mdImport',after?'Import and continue':'Import sections','primary')+'</div>';
     if(raw)call('mdRemap',async()=>match(await api({action:'mosaic_headers',token})));
     const assignments=()=>{
       const used=new Set(list.flatMap((r,i)=>keys.map(k=>val('md'+k+i))));

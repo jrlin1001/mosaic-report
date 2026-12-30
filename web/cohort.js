@@ -2,7 +2,7 @@
 // Report drafts and completed runs live in this browser tab only.
 (() => {
  const stepNames=['Import','Prepare cells','Compare patients','Report & tables'];
- const types={demo:'Synthetic study',summary:'Slide summaries',cells:'Cell workspace'};
+ const types={slide:'Single slide',roi:'Compare ROIs',demo:'Synthetic study',summary:'Slide summaries',cells:'Cell workspace'};
  const families={gate:'Single gates',double:'Co-expression',mean:'Means',topic:'Spatial LDA',ifm:'IFM scores',pair:'Directional scores',graph:'Graph interactions'};
  const scopes={Whole:'Whole tissue',InsideROI:'Inside ROI',OutsideROI:'Outside ROI'};
  const state={step:0,study:null,cfg:{},history:[],selected:null,prior:'',page:0,model:null,files:[]};
@@ -31,7 +31,7 @@
   const modes=groups.length>1?'groups':times.length>1?'paired':'descriptive';
   const values=modes==='paired'?times:groups;
   const first=items=>items.find(v=>fields.includes(v))||'';
-  state.study=study;state.token=null;state.model=null;state.prior='';
+  studio.setMode('cohort');state.study=study;state.token=null;state.model=null;state.prior='';
   state.cfg={mode:copies?'descriptive':modes,a:values.includes('R')?'R':values[0],b:values.includes('NR')?'NR':values[1],
    timepoint:'',repeat:'equal',min_cells:1,primary:'',sensitivity:false,
    scopes:kind==='summary'?study.regions:Object.keys(scopes),families:Object.keys(families),
@@ -63,22 +63,22 @@
   })
  }
  function cohort(host){
-  const demo=M.sections.length&&M.sections.every(s=>s.demo);
-  host.innerHTML='<div class="co-intro"><div class="cap">Mosaic Report · 1.2</div><h1>From cells to a cohort report</h1>'+
-   '<p>Choose your starting point. Repeated sections contribute to one result per patient and comparison arm.</p></div>'+cellPath()+
-   '<div class="panel stack co-import"><div class="bar"><div><h2>Single-cell tables</h2><div class="small">Use a combined CSV or TSV, separate files, a folder or ZIP. Map columns once, then choose raw means or positive fractions.</div></div>'+btn('coData','Import cells','primary')+'</div>'+
-   (M.sections.length?'<div class="row">'+btn('coUse',demo?'Use Exemplar copies':'Use '+fmt(M.sections.length)+' loaded sections','flat')+'</div>':'')+'</div>'+
-   '<div class="panel stack co-import"><div class="bar"><div><h2>Mosaic Data batch</h2><div class="small">Reuse gates, QC and ROI exports. Choose a folder, files or ZIP. Prepared batches go directly to comparison.</div></div>'+btn('coBatch','Import Mosaic Data')+'</div></div>'+
+  host.innerHTML=studio.home()+'<div id="coExtras" class="stack">'+
    '<div class="panel stack co-import"><div class="bar"><div><h2>Import slide summaries</h2><div class="small">Choose a coded study ZIP, regional CSVs or a portable MAT summary.</div></div>'+btn('coPick','Choose files')+'</div>'+
    '<input hidden type="file" id="coFiles" multiple accept=".csv,.mat,.zip"><div id="coFileList"></div>'+
    group('coFormat','Which files can I use?',
    '<p class="small">Choose the original coded study ZIP, or use Whole.csv, InsideROI.csv and OutsideROI.csv or assign a scope to each CSV. Include slideName, patient_id, GroupCount, Response and mean_&lt;gate&gt;p or mean_topicN. A scope column overrides the file role. Use source, batch and timepoint to split the analysis. A matching Cohort.mat can add directional scores. Convert v7.3 workspaces to portable summaries first.</p>',false)+'</div>'+
    '<div class="panel co-demo stack"><h2>Walk through a simulated study</h2><p>Follow 2,372 cells across nine slides from eight patients. The first patient has two slides.</p>'+
    '<div class="row">'+btn('coWalk','Try raw example')+btn('coExampleCSV','Example CSV','flat')+btn('coDemo','Try prepared IFM and LDA','flat')+'</div></div>'+
-   '<p class="co-private">Local session · Reports use coded labels. Review small groups and feature names before sharing. Export runs before closing.</p>';
-  bind('coBatch',()=>mosaicImport(()=>inspect('cells')));
-  bind('coDemo',()=>inspect('demo'));
-  bind('coData',()=>mosaicImport(()=>inspect('cells',[],true),true));
+   '</div><p class="co-private">Local session · Reports use coded labels. Review small groups and feature names before sharing. Export runs before closing.</p>';
+  studio.list();
+  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{studio.selectMode(b.dataset.mode);rail()});
+  const visit=(prep=true)=>studio.mode()==='cohort'?inspect('cells',[],prep):studio.open(M.meta.id,()=>goStep(4));
+  const importing=raw=>mosaicImport(()=>visit(raw),raw,studio.mode()!=='cohort');
+  bind('coBatch',()=>importing(false));
+  bind('coData',()=>importing(true));
+  bind('coDemo',()=>{studio.reset();return inspect('demo')});
+  studio.selectMode(studio.mode());
   bind('coExampleCSV',async()=>download(await api({action:'cell_example_csv'})));
   bind('coWalk',async()=>{
    if(M.sections.some(s=>!s.demo)&&!confirm('Replace the current cell workspace with simulated cells? Export unsaved changes first.'))return;
@@ -89,7 +89,7 @@
    });
    await inspect('cells',[],true);
   });
-  if($('coUse'))bind('coUse',()=>inspect('cells',[],true));
+  if($('coUse'))bind('coUse',()=>visit());
   bind('coPick',()=>$('coFiles').click());
   $('coFiles').onchange=()=>{
    state.files=Array.from($('coFiles').files);
@@ -153,11 +153,12 @@
    (labels('source').length>1?check('coSensitivity','Compare each source with the pooled cohort',q.sensitivity):'')+
    '<div class="small">Patients carry equal weight. Effects are A minus B. Group and source names shown here are local. Check their coded labels after loading a recipe.</div></div>'+
    '<div class="panel stack"><h2>Measurements</h2>'+picks('scopes',Object.entries(scopes).filter(([k])=>!summary||s.regions.includes(k)),q.scopes)+extra+'</div>'+
+   (s.kind==='cells'?'<div id="addedList"></div>':'')+
    '<div class="panel stack"><h2>Output</h2><div class="row">'+check('coVolcano','Volcano plots',q.volcano)+check('coFigures','Separate PDF, PNG and JPG figures',q.figures)+'</div>'+
    sel('coPrev','Compare against a previous run',[['','No previous run'],...state.history.filter(r=>r.recipe.kind===s.kind).map(r=>[r.id,'Run '+r.id+' · '+r.created])],state.prior)+
    '<p class="small">The PDF may include unlabeled patient dots. Check small groups and feature labels before sharing. Detailed CSVs and fitted models are separate.</p></div>'+
    '<div class="row right">'+btn('coBack','Change input','flat')+btn('coBottom','Generate report','primary')+'</div>';
-  arms();change('coMode',arms);
+  studio.list();arms();change('coMode',arms);
   if(!summary){
    const toggle=()=>{
     $('coStandard').hidden=val('coIFMModel')==='custom';$('coCustom').hidden=!$('coStandard').hidden;
@@ -171,10 +172,10 @@
   $('coJSON').onchange=async()=>{
    try{
     let cfg=JSON.parse(await $('coJSON').files[0].text());
-    if(!['1.0.0','1.1.0','1.2.0'].includes(cfg.version)||cfg.kind!==s.kind||!Array.isArray(cfg.scopes)||!Array.isArray(cfg.families))throw Error('Select a version 1.0, 1.1 or 1.2 recipe from this input type.');
+    if(!['1.0.0','1.1.0','1.2.0','2.0.0'].includes(cfg.version)||cfg.kind!==s.kind||!Array.isArray(cfg.scopes)||!Array.isArray(cfg.families))throw Error('Select a compatible v1 or v2 recipe from this input type.');
     const orig=state.cfg;
     try{state.cfg={...orig,preparation:null,...cfg};state.model=null;goStep(2)}catch(e){state.cfg=orig;goStep(2);throw Error('This recipe could not be loaded.')}
-    toast('Review group labels, ROI codes, source roles and model inputs before running.')
+    toast('Check group and ROI codes, roles and models. Re-add any saved analyses.')
    }catch(e){fail(e)}
   };
   bind('coRun',generate);bind('coBottom',generate)
@@ -209,10 +210,18 @@
   if(back){Object.assign(q,cfg);goStep(1);return}
   await busy('Generating cohort report…',async()=>{
    const entry=await api({action:'cohort_run',settings:cfg,token:s.token,previous:state.prior,
+    ...(s.kind==='cells'?studio.payload():{}),layout:studio.cleanLayout(q),
     lda_model:cfg.lda?state.model?.data:null});
-   state.history.unshift(entry);state.selected=entry.id;state.token=entry.id;state.page=0;
-   state.cfg={...q,...entry.recipe};goStep(3)
+   finish(entry)
   })
+ }
+ function finish(entry){
+  state.history.unshift(entry);state.selected=entry.id;state.token=entry.id;state.page=0;
+  if(!entry.request)state.cfg={...state.cfg,...entry.recipe};
+  studio.reset(entry.added);goStep(3)
+ }
+ function profile(host){
+  studio.profile(host,bind,()=>goStep(4),()=>goStep(0),finish)
  }
  function preview(host){
   const r=run();
@@ -223,13 +232,15 @@
    '<select aria-label="Page" id="coPage">'+opt(r.pages.map((v,i)=>[i,'Page '+(i+1)+' of '+r.pages.length]),state.page)+'</select>'+
    btn('coNextPage','Next ›','flat')+'</div><img id="coPreview" alt="Current report page"></div>'+
    '<div class="stack"><div class="panel stack"><h2>Included in this run</h2>'+
+   (r.request?'<div><b>'+fmt(r.eligible)+' / '+fmt(r.total)+'</b> eligible cells'+(r.regions?' · '+r.regions+' ROIs':'')+'</div>':'')+
    r.counts.map(c=>'<div><b>'+esc(c.group)+'</b><br>'+fmt(c.patients)+' patients · '+fmt(c.slides)+' slides<br><span class="small">'+fmt(c.cells)+' cells</span></div>').join('')+
+   (r.local&&(r.local.regions.length||r.local.classes.length)?'<details><summary>Local label key</summary><p class="small">'+[...r.local.regions.map((v,i)=>'ROI '+(i+1)+' · '+esc(v)),...r.local.classes.map((v,i)=>'Class '+(i+1)+' · '+esc(v))].join('<br>')+'</p></details>':'')+
    '<div class="small">'+esc(r.created)+'</div></div>'+
    r.changes.map(t=>'<div class="tip">'+esc(t)+'</div>').join('')+
    r.warnings.map(t=>'<div class="warning">'+esc(t)+'</div>').join('')+
    '<div class="panel stack"><h3>Before sharing</h3><p class="small">Review labels, patient dots and small groups in the PDF. Keep the ZIP private. Coded values may still be linkable.</p>'+
-   btn('coEdit','Back to comparisons')+btn('coNew','Choose another cohort','flat')+'</div></div></div>';
-  window.renderCsvDownloads(host,r);window.showPatientTrace(host,r);
+   btn('coEdit',r.request?'Edit measurements':'Back to comparisons')+btn('coNew','New report','flat')+'</div></div></div>';
+  window.renderCsvDownloads(host,r);if(!r.request)window.showPatientTrace(host,r);
   const turn=i=>{
    if(i<0||i>=r.pages.length)return;
    state.page=i;$('coPreview').src='file/'+r.pages[i];$('coPage').value=String(i);
@@ -238,8 +249,10 @@
   turn(state.page);bind('coPrevPage',()=>turn(state.page-1));bind('coNextPage',()=>turn(state.page+1));change('coPage',()=>turn(num('coPage')));
   for(const [id,key] of [['coPDF','report'],['coSettings','settings'],['coDataZip','data'],['coPlates','figures']])
    if($(id))bind(id,()=>download(r[key]));
-  $('coEdit').hidden=state.token!==r.id;
-  bind('coEdit',()=>goStep(2));bind('coNew',()=>goStep(0))
+  studio.outline(host,r,bind,finish,turn);
+  $('coEdit').hidden=!r.request&&state.token!==r.id;
+  bind('coEdit',()=>r.request?studio.open(r.section,()=>goStep(4),structuredClone(r.recipe)):goStep(2));
+  bind('coNew',()=>{studio.reset();state.study=null;state.token=null;goStep(0)})
  }
  window.prepareWorkspace=async()=>{go('Report');await inspect('cells',[],true)};
  let savePreparation=null;
@@ -247,23 +260,27 @@
   savePreparation=cellPreparation(host,state.study,state.cfg,bind,()=>goStep(2));
   bind('coContinue',savePreparation);bind('prepNext',savePreparation)
  }
- window.renderCohort=host=>{
+ function rail(){
   const h=state.history;
   $('rail').innerHTML='<div class="cap">Report workflow</div><div class="co-steps">'+
-   stepNames.map((t,i)=>'<button class="railItem '+(state.step===i?'active':'')+'" data-step="'+i+'" '+(i===1&&!state.study?.review||i===2&&!state.study||i===3&&!run()?'disabled':'')+'><b>'+(i+1)+'</b>'+esc(t)+'</button>').join('')+'</div><hr>'+
+   (studio.mode()==='cohort'?stepNames.map((t,i)=>[i,t]):[[0,'Start'],[4,'Measurements'],[3,'Report & tables']]).map(([i,t],n)=>'<button class="railItem '+(state.step===i?'active':'')+'" data-step="'+i+'" '+(i===4&&(!studio.current()||studio.current().q.mode!==studio.mode())||i===1&&!state.study?.review||i===2&&!state.study||i===3&&!run()?'disabled':'')+'><b>'+(n+1)+'</b>'+esc(i===0?'Start':t)+'</button>').join('')+'</div><hr>'+
    '<div class="cap">Session runs</div>'+(h.length?h.map(r=>'<button class="railItem '+(r===run()&&state.step===3?'active':'')+'" data-run="'+r.id+'"><span>'+esc(types[r.recipe.kind])+'<br><small>'+r.id+' · '+r.pages.length+' pages</small></span></button>').join(''):'<p class="small">Completed reports appear here until you close the session.</p>')+
-   '<hr><p class="tiny">Mosaic Report 1.2.0<br>Local analysis · Research use</p>';
+   '<hr><p class="tiny">Mosaic Report 2.0.0<br>Local analysis · Research use</p>';
   $('rail').querySelectorAll('[data-step]').forEach(el=>el.onclick=async()=>{
    const i=Number(el.dataset.step);
    if(i===state.step)return;
+   if(i===3)studio.setMode(run().request?run().recipe.kind:'cohort');
    try{
     if(i===2&&state.step===1)return savePreparation();
     if(i===1&&state.step===2)return await generate(true);
     goStep(i);
    }catch(e){fail(e)}
   });
-  $('rail').querySelectorAll('[data-run]').forEach(el=>el.onclick=()=>{state.selected=el.dataset.run;state.page=0;goStep(3)});
+  $('rail').querySelectorAll('[data-run]').forEach(el=>el.onclick=()=>{state.selected=el.dataset.run;state.page=0;studio.restore(run());goStep(3)});
+ }
+ window.renderCohort=host=>{
+  rail();
   host.innerHTML='<section class="co-shell"><div hidden id="coError" class="warning" role="alert"></div><div id="coBody" class="stack"></div></section>';
-  [cohort,prepare,comparisons,preview][state.step]($('coBody'))
+  [cohort,prepare,comparisons,preview,profile][state.step]($('coBody'))
  }
 })();

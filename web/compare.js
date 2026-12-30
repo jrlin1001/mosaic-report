@@ -169,13 +169,21 @@
       result.innerHTML='<div class="mc-title">'+esc(output.test)+' · A '+esc(output.a)+' vs B '+esc(output.b)+'</div>'+
         grid(headers,values.map(row=>'<tr>'+row.map((v,j)=>'<td>'+esc(j<2?v:fmt(v))+'</td>').join('')+'</tr>').join(''))+
         '<div class="mc-note">A − B is the difference between group means. The pointwise 95% percentile intervals resample patients 10,000 times, retaining matched pairs. Binary effects are differences in fractions. N counts patients used per marker. Omissions reflect missing measurements or unmatched pairs. Benjamini–Hochberg correction covers this run only.</div>'+
-        '<div class="row"><button id="ptCSV">Full results CSV</button><button id="ptVolcano">+ Volcano plot</button><button id="ptForest">+ Forest plot</button></div>';
-      for(const kind of ['volcano','forest'])call(kind==='volcano'?'ptVolcano':'ptForest',()=>{
+        '<div class="row"><button id="ptCSV">Full results CSV</button><button id="ptVolcano">+ Volcano plot</button><button id="ptForest">+ Forest plot</button>'+
+        reportButton('ptReport','Add the patient comparison with confidence intervals and adjusted significance')+'</div>';
+      const patientPlot=kind=>{
         const spec={kind,source_kind:'patient',summary_rows:M.patientResults,effect:'effect',label:'marker',
           title:output.a+' vs '+output.b,xlabel:'Difference (A − B)'};
         if(kind==='volcano')Object.assign(spec,{p:'q',alpha:0.05,threshold:0,top_n:8});
         else Object.assign(spec,{low:'low',high:'high',null:0});
-        add(spec,null);closeModal()
+        return spec;
+      };
+      for(const kind of ['volcano','forest'])call(kind==='volcano'?'ptVolcano':'ptForest',()=>{
+        add(patientPlot(kind),null);closeModal()
+      });
+      bindReport('ptReport','Patient comparison',()=>{
+        const kinds=M.patientResults.every(r=>Number.isFinite(r.q)&&r.q>0)?['forest','volcano']:['forest'];
+        return {type:'figure',panels:kinds.map(k=>figurePanel(patientPlot(k),null)),style:{cols:kinds.length}};
       });
       result.hidden=false;
       call('ptCSV',()=>exportCsv('patient-tests.csv',[
@@ -264,7 +272,7 @@
         ${btn('pin','Pin A as B')}
         ${st.mode==='selection'?btn('refresh','Refresh selection'):''}
         ${select('marker','Marker',markers,st.marker)}
-        ${btn('csv','Summary CSV','primary')}
+        ${btn('csv','Summary CSV','primary')}${reportButton('cmpReport','Add the distribution and marker comparison for groups A and B')}
       </div>
       <div class="mc-legend">
         <button data-act="a" style="color:${teal}">A · ${esc(a.name)} (${count(x.length)})</button>
@@ -285,7 +293,7 @@
       </div></div>
       <div class="mc-panel"><div class="mc-tools">
         <div class="mc-title">Group × marker</div>${select('metric','Summarize by',[['mean','Mean'],['median','Median']],st.metric)}
-        ${btn('heatcsv','Heatmap CSV')}${st.mode==='column'&&st.metric==='mean'?btn('add','+ Add mean heatmap to figure'):''}
+        ${btn('heatcsv','Heatmap CSV')}${reportButton('groupReport','Add the group by marker summary for all displayed groups')}${st.mode==='column'&&st.metric==='mean'?btn('add','+ Add mean heatmap to figure'):''}
       </div>
       <div class="mc-note">Color scales separately per marker. Each row includes all its members, including overlaps. Select a value to compare that group and marker.</div>
       ${grid(['Group','Cells',...shown],groups.map((g,i)=>`<tr><td><button class="mc-cell" data-group="${i}" aria-pressed="${g.name===st.a}">${esc(g.name)}</button></td><td>${count(g.rows.length)}</td>`+
@@ -300,6 +308,13 @@
         ${btn('summary','Summarize '+st.marker,'primary')}${btn('patients','Patient tests')}</div>
         <div class="mc-note">Uses all cells in every loaded section, independently of the current section’s filter. Patient means give each patient equal weight within a group.</div>
         <div data-report></div></div>`;
+      const cellIds=rows=>rows.map(i=>cols.CellID[i]);
+      $('cmpReport').disabled=!x.length||!y.length;
+      bindReport('cmpReport','Population comparison',()=>({type:'compare',id:meta.id,
+        a:cellIds(x),b:cellIds(y),marker:st.marker,markers:shown,shared:overlap.size,remove:st.remove}));
+      $('groupReport').disabled=!groups.some(g=>g.rows.length);
+      bindReport('groupReport','Group by marker',()=>({type:'groups',id:meta.id,
+        groups:groups.map(g=>cellIds(g.rows)),markers:shown,metric:st.metric}));
       root.onchange=e=>{
         const k=e.target.dataset.field;if(!k)return;
         st[k]=k==='remove'?e.target.checked:e.target.value;
@@ -363,7 +378,8 @@
         const rows=summary(stats,group);
         report.innerHTML=`<div class="mc-note"><strong>${esc(marker)}</strong> · ${skipped} sections missing a group label omitted · ${empty} sections without measurements. Patient-weighted means require complete patient IDs for measured cells.</div>`+
           (rows.length?grid(header,rows.map(row=>'<tr>'+row.map((v,j)=>'<td>'+(!j?esc(v):j===4||j===6?fmt(v):count(v))+'</td>').join('')+'</tr>').join(''))+
-          btn('report','Export summary CSV'):'Assign group labels in Data to compare these sections.');
+          '<div class="row">'+btn('report','Export summary CSV')+reportButton('acrossReport','Add the summary across all sections')+'</div>':'Assign group labels in Data to compare these sections.');
+        bindReport('acrossReport','Across sections',()=>({type:'across',marker,group}));
         const save=report.querySelector('button');if(save)save.onclick=()=>exportCsv('section-summary.csv',[
           ['Marker',...header],...rows.map(r=>[marker,...r])]);
       }catch(error){if(token===epoch)report.textContent=error.message;}

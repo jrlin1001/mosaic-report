@@ -108,6 +108,7 @@ def _wrap(s, w, size=10):
 class _Page:
     """Letter paper. All positions are points from the upper left."""
     def __init__(self, section, title, sub):
+        self.heading=title
         self.fig = Figure(figsize=(_WIDTH/72, _HEIGHT/72), facecolor='white')
         FigureCanvasAgg(self.fig)
         self.box(40, 27, 6, 6, _INK)
@@ -163,9 +164,14 @@ class _Page:
 
     def footer(self, i, today, primary):
         self.line(_L, 742, _R, 742)
-        self.text(_L, 760, f'Research use    /    {today}    /    Primary set    {primary}', 8,
+        y=760
+        if getattr(self,'caption',''):
+            for j,text in enumerate(_wrap(self.caption,532,8)):
+                self.text(_L,754+j*10,text,8,_INK)
+            y=780
+        self.text(_L, y, f'Research use    /    {today}    /    Primary set    {primary}', 8,
                   _MUTED, width=458)
-        self.text(_R, 760, f'{i:02}', 9, _TEAL, True, 'right')
+        self.text(_R, y, f'{i:02}', 9, _TEAL, True, 'right')
 
 
 def _overview(report, rows):
@@ -183,8 +189,8 @@ def _overview(report, rows):
                        [[c['group'], *[f'{c[k]:,}' for k in ('patients','samples','slides','cells')]]
                         for c in part])
         if not ix:
-            page.text(_L, y+38, 'Primary results', 13, bold=True)
-            y = page.paragraph(y+59, 'One measurement per family, selected by largest absolute group difference. '
+            page.text(_L, y+38, 'Selected measurements', 13, bold=True)
+            y = page.paragraph(y+59, 'First eligible measurement in each family, in report order. '
                                'These examples are exploratory. The following pages show the full comparisons.'
                                if not descriptive else 'First available measurement in each family. Values are means '
                                'of patient summaries. The following pages detail the measurements.', size=9.6)
@@ -194,7 +200,7 @@ def _overview(report, rows):
                               r.get('a' if descriptive else 'effect') is not None]
                 if not candidates:
                     continue
-                r = candidates[0] if descriptive else max(candidates, key=lambda x: abs(x['effect']))
+                r = candidates[0]
                 units = ('%' if descriptive else ' pp') if kind in _PCT else ''
                 selected.append([title, _feature(r), _scope(r['scope']),
                                  _num(r['a' if descriptive else 'effect'])+units, _q(r.get('q'))])
@@ -563,28 +569,59 @@ def _volcano(rows, kind):
     yield page
 
 
-def _pages(report):
-    rows = [r for r in report['results'] if r['set']==report['primary']]
-    yield from _overview(report,rows)
-    yield from _qc(report)
-    for kind in _TITLES:
-        subset = [r for r in rows if _kind(r)==kind]
-        if kind=='topic' and report.get('weights'):
-            yield from _weights(report['weights'])
-        if kind in ('graph','pair'):
-            yield from _interactions(report,subset,kind)
-        else:
-            yield from _forests(report,subset,kind)
-    yield from _sensitivity(report)
-    if report.get('volcano'):
-        for kind in _TITLES:
-            yield from _volcano([r for r in rows if _kind(r)==kind],kind)
-    if report.get('changes') or report.get('methods'):
+def _groups(report):
+    from itertools import chain
+    rows=[r for r in report["results"] if r["set"]==report["primary"]]
+    yield "overview","Cohort overview",_overview(report,rows)
+    yield "qc","Regions and QC",_qc(report)
+    for kind,title in _TITLES.items():
+        subset=[r for r in rows if _kind(r)==kind]
+        weights=_weights(report["weights"]) if kind=="topic" and report.get("weights") else ()
+        charts=(_interactions if kind in ("graph","pair") else _forests)(report,subset,kind)
+        yield kind,title,chain(weights,charts)
+    yield "sources","Source comparison",_sensitivity(report)
+    if report.get("volcano"):
+        yield "volcano","Volcano plots",chain.from_iterable(
+            _volcano([r for r in rows if _kind(r)==kind],kind) for kind in _TITLES)
+    if report.get("changes") or report.get("methods"):
         def new():
-            return _Page('Appendix','Analysis methods',
-                         'Keep the study settings and analytical tables with this run to reproduce the comparisons.')
-        changes = ['Since the previous run. '+s for s in report.get('changes',[])]
-        yield from _notes(new(),162,'Run details',changes+report.get('methods',[]),new)
+            return _Page("Appendix","Analysis methods",
+                         "Keep the study settings and analytical tables with this run to reproduce the comparisons.")
+        changes=["Since the previous run. "+s for s in report.get("changes",[])]
+        yield "methods","Analysis methods",_notes(new(),162,"Run details",changes+report.get("methods",[]),new)
+
+
+def _pages(report):
+    """Apply the same section order, captions and exclusions to PDF and previews."""
+    groups=report.get("_profile") or _groups(report)
+    parts={k:(name,pages) for k,name,pages in groups}
+    end=parts.pop("methods",None)
+    for block in report.get("_analyses",[]):
+        parts[block["key"]]=(block["title"],block["pages"])
+    if end:parts["methods"]=end
+    layout=report.get("_layout",{})
+    order=list(dict.fromkeys([*layout,*parts]))
+    outline=report["_outline"]=[]
+    count=0
+    for key in order:
+        if key not in parts:continue
+        title,pages=parts[key]
+        rule=layout.get(key,{})
+        caption=rule.get("caption","")
+        visible=rule.get("visible",True)
+        start=count
+        exists=False
+        for page in pages:
+            exists=True
+            if not visible:
+                page.fig.clear()
+                continue
+            page.caption=caption if start==count else ""
+            count+=1
+            yield page
+        if exists:
+            outline.append(dict(key=key,title=title,visible=visible,caption=caption,start=start,pages=count-start))
+    if not count:raise ValueError("Include at least one section in the report.")
 
 
 def render(report, folder, figures=False):
@@ -593,7 +630,7 @@ def render(report, folder, figures=False):
     folder.mkdir(exist_ok=True,parents=True)
     if figures:
         (folder/'figures').mkdir(exist_ok=True)
-    metadata = dict(Title='Mosaic Report | Cohort analysis', Creator='Mosaic Report')
+    metadata = dict(Title='Mosaic Report | '+report.get('_name','Cohort analysis'), Creator='Mosaic Report')
     today = datetime.now(timezone.utc).strftime('%Y-%m-%d UTC')
     style = {'pdf.fonttype':42, 'font.family':'DejaVu Sans', 'text.parse_math':False,
              'axes.unicode_minus':True, 'savefig.facecolor':'white'}
@@ -601,7 +638,7 @@ def render(report, folder, figures=False):
     with _LOCK, mpl.rc_context(style), PdfPages(folder/'report.pdf',metadata=metadata) as pdf:
         for i,page in enumerate(_pages(report),1):
             try:
-                if figures and page.fig.axes:
+                if figures and (page.fig.axes or report.get("_profile")):
                     base = folder/'figures'/f'plate-{i:02}'
                     page.fig.savefig(base.with_suffix('.pdf'),metadata=metadata)
                     page.fig.savefig(base.with_suffix('.png'),dpi=300)
